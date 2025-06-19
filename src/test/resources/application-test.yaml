@@ -1,0 +1,42 @@
+server:
+  port: 0
+
+spring:
+  jpa:
+    properties:
+      hibernate:
+        default_schema: test
+    show-sql: ${SHOW_SQL:true}
+
+  liquibase:
+    change-log: db/changelog/changelog-test.xml
+    default-schema: test
+
+kafka:
+  bootstrap-servers: 127.0.0.1:9092
+  mode: 'PLAINTEXT'
+  producer:
+    value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    topic:
+      telegram: send-telegram-message-topic
+      audit-topic: audit.save-event-test
+      send-email-message-topic: send-email-message-topic
+      notification-topic: notification.save
+  consumer:
+    group-id: medical_service_test
+
+eureka:
+  instance:
+    instance-id: ${spring.application.name}:${random.value}
+  client:
+    service-url:
+      defaultZone: http://localhost:8762/eureka
+
+jwt:
+  access:
+    secret: 9CeoZ+XP0l4Bc+nHo9zZEM2Fv6vXby2WtptPE6XZVEoEQAieZK0r+ns3eiho7uu9j3mUv3gSeW+pCXKvBcq5ng==
+
+app:
+  init-fake-data: false
+  registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES:5}

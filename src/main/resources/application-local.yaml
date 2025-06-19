@@ -1,0 +1,64 @@
+server:
+  port: 8098
+
+spring:
+  jpa:
+    properties:
+      hibernate:
+        default_schema: public
+    show-sql: ${SHOW_SQL:true}
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mis_medical_service?currentSchema=public
+    username: postgres
+    password: 123
+  liquibase:
+    default-schema: public
+  application:
+    name: medical-service
+
+
+kafka:
+  bootstrap-servers: 127.0.0.1:9092
+  mode: 'PLAINTEXT'
+  producer:
+    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    topic:
+      telegram: send-telegram-message-topic
+      audit-topic: audit.save-event
+      dead-letter-topic: dead-letter-queue
+      send-email-message-topic: send-email-message-topic
+      notification-topic: notification.save
+  consumer:
+    bootstrap-servers: 127.0.0.1:9092
+    topic:
+      replica-topic: replica.directory
+    group-id: medical_service_local
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+eureka:
+  instance:
+    instance-id: ${spring.application.name}:${random.value}
+  client:
+    service-url:
+      defaultZone: http://localhost:8762/eureka
+
+jwt:
+  access:
+    secret: 9CeoZ+XP0l4Bc+nHo9zZEM2Fv6vXby2WtptPE6XZVEoEQAieZK0r+ns3eiho7uu9j3mUv3gSeW+pCXKvBcq5ng==
+
+app:
+  init-fake-data: ${INIT_FAKE_DATA:false}
+  registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES:5}
+
+patient:
+  talon:
+    visibility:
+      days: 14
+
+

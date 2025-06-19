@@ -1,0 +1,85 @@
+server:
+  port: ${PORT}
+
+spring:
+  application:
+    name: medical-service
+  cloud:
+    config:
+      enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        default_schema: ${APP_POSTGRESQL_SCHEMA}
+        order_inserts: true
+        enable_lazy_load_no_trans: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          lob:
+            non_contextual_creation: true
+          batch_size: 20
+        generate_statistics: false
+    show-sql: false
+    database: postgresql
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  liquibase:
+    enabled: true
+    change-log: db/changelog/changelog-master.xml
+    default-schema: ${APP_POSTGRESQL_SCHEMA}
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+logging:
+  level:
+    academy.kata.mis.medicalservice: DEBUG
+
+kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+  mode: ${KAFKA_MODE}
+  producer:
+    topic:
+      audit-topic: ${KAFKA_AUDIT_TOPIC}
+      dead-letter-topic: ${KAFKA_DEAD_LETTER_TOPIC}
+      send-email-message-topic: ${KAFKA_SEND_EMAIL_MESSAGE_TOPIC}
+  consumer:
+    topic:
+      replica-topic: ${KAFKA_REPLICA_TOPIC}
+    group-id: ${KAFKA_GROUP}
+
+eureka:
+  instance:
+    instance-id: ${spring.application.name}:${random.value}
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL}
+
+jwt:
+  access:
+    secret: ${JWT_ACCESS_SECRET}
+
+app:
+  init-fake-data: ${INIT_FAKE_DATA:false}
+  registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+patient:
+  talon:
+    visibility:
+      days: 14
+
+doctor:
+  talon:
+    visibility:
+      days: ${DOCTOR_VISIBILITY_DAYS:14}

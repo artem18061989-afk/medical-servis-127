@@ -51,7 +51,7 @@ public class DoctorController {
         log.debug("[getCurrentUserDoctors request] principal={}", principal);
 
         /*
-        тут возвможна валидация
+        тут возможна валидация
          */
 
         //бизнес сервис выполняет основную бизнес задачу

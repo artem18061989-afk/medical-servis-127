@@ -6,7 +6,7 @@ spring:
     properties:
       hibernate:
         default_schema: public
-    show-sql: ${SHOW_SQL:true}
+    show-sql: ${SHOW_SQL:false}
   datasource:
     url: jdbc:postgresql://localhost:5432/mis_medical_service?currentSchema=public
     username: postgres

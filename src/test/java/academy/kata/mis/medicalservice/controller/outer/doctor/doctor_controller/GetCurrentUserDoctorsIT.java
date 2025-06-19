@@ -3,6 +3,7 @@ package academy.kata.mis.medicalservice.controller.outer.doctor.doctor_controlle
 import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
+import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
@@ -12,7 +13,6 @@ import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import org.hamcrest.core.Is;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -28,8 +28,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-
-@Nested
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, value = "/scripts/controller/outer/doctor/doctor_controller/GetCurrentUserDoctors.sql")
 @Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
 class GetCurrentUserDoctorsIT extends ContextIT {
@@ -80,9 +78,21 @@ class GetCurrentUserDoctorsIT extends ContextIT {
                 .lastName("Doe")
                 .build();
 
+        OrganizationDto organization1Dto = OrganizationDto.builder()
+                .id(1L)
+                .name("Organization 1")
+                .address("Organization 1 address")
+                .build();
+        OrganizationDto organization2Dto = OrganizationDto.builder()
+                .id(2L)
+                .name("Organization 2")
+                .address("Organization 2 address")
+                .build();
+
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet())).thenReturn(employeeStatuses);
-        when(structureFeignClient.getDepartmentNamesByIds(anySet()))
-                .thenReturn(new GetDepartmentNamesByIds(departmentNames));
+        when(structureFeignClient.getOrganizationById(1L)).thenReturn(organization1Dto);
+        when(structureFeignClient.getOrganizationById(2L)).thenReturn(organization2Dto);
+        when(structureFeignClient.getDepartmentNamesByIds(anySet())).thenReturn(new GetDepartmentNamesByIds(departmentNames));
         when(structureFeignClient.getDoctorsPositionsByEmployeeId(anySet())).thenReturn(positions);
         when(personFeignClient.getPersonShortDto(anyLong())).thenReturn(mockPerson);
 

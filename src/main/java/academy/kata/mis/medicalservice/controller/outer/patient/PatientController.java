@@ -20,7 +20,7 @@ public class PatientController {
         return null;
     }
 
-    /*
+    /* todo Супхонидин Супхонидинов
     пациент получает информацию о себе
 
     необходимо проверить:

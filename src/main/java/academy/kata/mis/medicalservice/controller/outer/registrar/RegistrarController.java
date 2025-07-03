@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/medical/registrar")
 public class RegistrarController {
 
-    /*
+    /* todo Кутманбек Рыскулов
     текущий авторизованный пользователь получает информацию о медрегистраторах которыми он является
 
     необходимо:

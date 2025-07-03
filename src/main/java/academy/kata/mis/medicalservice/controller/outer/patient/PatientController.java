@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/medical/patient")
 public class PatientController {
 
-    /*
+    /* todo Сергей Литвиненко
      авторизованный пользователь получает всех пациентов которыми он является
 
      необходимо:

@@ -35,8 +35,8 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, value = "/scripts/controller/outer/doctor/doctor_controller/GetCurrentDoctorInfo.sql")
-@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS, value = "/scripts/controller/outer/doctor/doctor_controller/GetCurrentDoctorInfo.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS, value = "/scripts/clear.sql")
 class GetCurrentDoctorInfoIT extends ContextIT {
 
     @MockBean
@@ -109,7 +109,8 @@ class GetCurrentDoctorInfoIT extends ContextIT {
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         mockMvc.perform(
-                get("/api/medical/doctor/by/user/{id}", employeeId)
+                get("/api/medical/doctor/by/doctor")
+                        .param("doctorId", String.valueOf(employeeId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken)
         )
@@ -160,7 +161,8 @@ class GetCurrentDoctorInfoIT extends ContextIT {
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         mockMvc.perform(
-                        get("/api/medical/doctor/by/user/{id}", employeeId)
+                        get("/api/medical/doctor/by/doctor")
+                                .param("doctorId", String.valueOf(employeeId))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", accessToken)
                 )
@@ -185,7 +187,8 @@ class GetCurrentDoctorInfoIT extends ContextIT {
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         mockMvc.perform(
-                get("/api/medical/doctor/by/user/{id}", employeeId)
+                        get("/api/medical/doctor/by/doctor")
+                                .param("doctorId", String.valueOf(employeeId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken)
         )
@@ -214,7 +217,8 @@ class GetCurrentDoctorInfoIT extends ContextIT {
         when(structureFeignClient.getEmployeeStatusByEmployeeId(employeeId)).thenReturn(mockStatusDto);
 
         mockMvc.perform(
-                get("/api/medical/doctor/by/user/{id}", employeeId)
+                        get("/api/medical/doctor/by/doctor")
+                                .param("doctorId", String.valueOf(employeeId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken)
         )

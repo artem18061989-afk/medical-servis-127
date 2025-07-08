@@ -93,10 +93,10 @@ public class DoctorController {
      - авторизованный пользователь является переданным доктором
      - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
      */
-    @GetMapping("/by/user/{id}")
+    @GetMapping("/by/doctor")
     @Operation(summary = "Получить информацию",
             description = "Авторизованный доктор получает информацию о себе, занимаемой позици, организации, здании и кабинете")
-    public GetCurrentDoctorInfoResp getCurrentDoctorInfo(@PathVariable("id") Long doctorId) {
+    public GetCurrentDoctorInfoResp getCurrentDoctorInfo(@RequestParam("doctorId") Long doctorId) {
 
         //логируем входные параметры
         log.debug("[getCurrentDoctorInfo request] doctorId={}", doctorId);

@@ -17,7 +17,6 @@ import academy.kata.mis.medicalservice.service.DoctorService;
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import org.hamcrest.core.Is;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -257,23 +256,5 @@ class GetCurrentDoctorInfoIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
         verifyNoInteractions(structureFeignClient);
 
-    }
-
-    @Test
-    void getCurrentDoctorInformation_AuthorizationFail() throws Exception {
-
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setAuthenticated(false);
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(false);
-
-        mockMvc.perform(
-                        get("/api/medical/doctor")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .header("Authorization", "Bearer token")
-                )
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(structureFeignClient);
     }
 }

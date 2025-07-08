@@ -6,21 +6,12 @@ import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentDoctorInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
-import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
-import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
-import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
-import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
-import academy.kata.mis.medicalservice.feign.StructureFeignClient;
-import academy.kata.mis.medicalservice.model.entity.Doctor;
-import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.aspectj.lang.annotation.Before;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -36,10 +27,10 @@ import java.util.UUID;
 @RequestMapping("/api/medical/doctor")
 @Tag(name = "Doctor API", description = "API для докторов")
 public class DoctorController {
+
     private final DoctorBusinessService doctorBusinessService;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
     private final DoctorService doctorService;
-    private final StructureFeignClient structureFeignClient;
 
     @Value("${spring.application.name}")
     private String appName;

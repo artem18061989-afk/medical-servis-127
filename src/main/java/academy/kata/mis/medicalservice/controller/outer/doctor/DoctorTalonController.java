@@ -58,7 +58,7 @@ public class DoctorTalonController {
         return null;
     }
 
-    /*
+    /* todo Михаил Солодейников
      доктор получает полную информацию о талоне
 
      необходимо проверить:

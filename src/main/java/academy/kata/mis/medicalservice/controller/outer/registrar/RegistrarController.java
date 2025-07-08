@@ -21,7 +21,7 @@ public class RegistrarController {
         return null;
     }
 
-    /*
+    /* todo Даниил Дудко
     медрегистратор получает информацию о себе
 
     необходимо проверить что:

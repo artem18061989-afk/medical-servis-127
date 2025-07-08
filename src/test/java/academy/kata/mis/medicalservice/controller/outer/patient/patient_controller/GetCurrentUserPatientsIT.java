@@ -28,10 +28,6 @@ import java.util.UUID;
 
 
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, value = "/scripts/controller/outer/patient/patient_controller/GetCurrentUserPatients.sql")
-//@Sql(statements = {
-//        "DROP TABLE IF EXISTS patients CASCADE",
-//        "DROP TABLE IF EXISTS medical_organizations CASCADE"
-//}, executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
 class GetCurrentUserPatientsIT extends ContextIT {
 
@@ -55,7 +51,6 @@ class GetCurrentUserPatientsIT extends ContextIT {
         jwtInfoToken.setRoles(Set.of(new Role("PATIENT")));
         jwtInfoToken.setAuthenticated(true);
 
-        // Подготовка тестовых данных организаций
         OrganizationDto organization1Dto = OrganizationDto.builder()
                 .id(1L)
                 .name("Organization 1")
@@ -74,20 +69,17 @@ class GetCurrentUserPatientsIT extends ContextIT {
                 .address("Address 3")
                 .build();
 
-        // Подготовка тестовых данных пациента
         PersonShortDto mockPerson = PersonShortDto.builder()
                 .personId(1001L)
                 .firstName("John")
                 .lastName("Doe")
                 .build();
 
-        // Мокаем фейгин клиентов
         when(structureFeignClient.getOrganizationById(1L)).thenReturn(organization1Dto);
         when(structureFeignClient.getOrganizationById(2L)).thenReturn(organization2Dto);
         when(structureFeignClient.getOrganizationById(3L)).thenReturn(organization3Dto);
         when(personFeignClient.getPersonShortDto(anyLong())).thenReturn(mockPerson);
 
-        // Мокаем jwtProvider
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);

@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.service.impl;
 
 
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
+import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithPatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
@@ -32,23 +33,13 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         if (patients.isEmpty()) {
             return emptyAnswer();
         }
-
-        // Получаем организации
-        Set<Long> orgIds = patients.stream()
+        Set<Long> organizationIds = patients.stream()
                 .map(p -> p.getMedicalOrganization().getMedicalOrganizationId())
                 .collect(Collectors.toSet());
-
-        Map<Long, OrganizationShortDto> orgMap = orgIds.stream()
-                .map(id -> {
-                    var fullOrg = structureFeignClient.getOrganizationById(id);
-                    return OrganizationShortDto.builder()
-                            .id(fullOrg.id())
-                            .name(fullOrg.name())
-                            .build();
-                })
+        Map<Long, OrganizationShortDto> organizationMap = organizationIds.stream()
+                .map(this::toShortOrganization)
                 .collect(Collectors.toMap(OrganizationShortDto::id, Function.identity()));
 
-        // Получаем персоны
         Map<Long, PersonShortDto> personMap = patients.stream()
                 .map(Patient::getPersonId)
                 .distinct()
@@ -57,10 +48,17 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
                         personFeignClient::getPersonShortDto
                 ));
 
-        // Передаем все данные в маппер
-        List<OrganizationWithPatientShortDto> dtoList = patientMapper.toOrganizationWithPatientDtos(patients, orgMap, personMap);
-
+        List<OrganizationWithPatientShortDto> dtoList = patientMapper.toOrganizationWithPatientDtos(patients, organizationMap, personMap);
         return new GetCurrentUserPatientsResp(dtoList);
+    }
+
+
+    private OrganizationShortDto toShortOrganization(Long id) {
+        OrganizationDto fullOrganization = structureFeignClient.getOrganizationById(id);
+        return OrganizationShortDto.builder()
+                .id(fullOrganization.id())
+                .name(fullOrganization.name())
+                .build();
     }
 
     private GetCurrentUserPatientsResp emptyAnswer() {

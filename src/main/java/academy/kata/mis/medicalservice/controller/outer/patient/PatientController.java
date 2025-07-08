@@ -4,7 +4,6 @@ import academy.kata.mis.auditclient.annotation.AuditClient;
 import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
-import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
@@ -17,7 +16,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 
 import java.security.Principal;
 import java.util.UUID;
@@ -46,21 +44,17 @@ public class PatientController {
     @Operation(summary = "Получить информацию",
             description = "Авторизованный пользователь получит всех пациентов которыми он является")
     public GetCurrentUserPatientsResp getCurrentUserPatients(Principal principal) {
-        //логируем входные параметры
         log.debug("[getCurrentUserPatient request] principal={}", principal);
 
         /*
         тут возможна валидация
          */
 
-        //бизнес сервис выполняет основную бизнес задачу
         GetCurrentUserPatientsResp response =
                 patientBusinessService.getCurrentUserPatient(UUID.fromString(principal.getName()));
 
-        //логируем респонс
         log.debug("[getCurrentUserPatient] response={}", response);
 
-        //отправляем запись в аудит
         kafkaAuditMessageClient.sendMessage(
                 kafkaAuditMessageClient.createAuditMessageDto(
                         response.patients().get(0).organization().id(),
@@ -72,10 +66,6 @@ public class PatientController {
                         response.toString(),
                         Status.SUCCESS));
         return response;
-
-
-
-
     }
 
     /* todo Супхонидин Супхонидинов

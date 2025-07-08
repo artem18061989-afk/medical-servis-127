@@ -42,7 +42,7 @@ public class PatientTalonController {
         return null;
     }
 
-    /*
+    /* todo Дольский Николай
      пациент отменяет запись на прием к врачу
 
      необходимо проверить:

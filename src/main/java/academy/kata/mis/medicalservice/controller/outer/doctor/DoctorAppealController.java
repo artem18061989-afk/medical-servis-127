@@ -34,7 +34,7 @@ public class DoctorAppealController {
         return null;
     }
 
-    /*
+    /* todo Евгений Куракин
      доктор получает информацию о обращении пациента
 
      необходимо проверить:

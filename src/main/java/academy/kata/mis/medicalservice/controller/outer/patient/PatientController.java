@@ -34,7 +34,7 @@ public class PatientController {
     @Value("${spring.application.name}")
     private String appName;
 
-    /*
+    /* todo Сергей Литвиненко
      авторизованный пользователь получает всех пациентов которыми он является
 
      необходимо:

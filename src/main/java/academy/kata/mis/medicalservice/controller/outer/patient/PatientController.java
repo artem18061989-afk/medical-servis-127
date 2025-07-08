@@ -47,56 +47,27 @@ public class PatientController {
     @GetMapping("/current")
     public GetCurrentPatientInfoResp getCurrentPatientInfo(@RequestParam Long patientId,
                                                            Principal principal) {
+        log.debug("PatientId: {}. Principal: {}", patientId, principal);
         UUID authenticatedUserId = extractAuthenticatedUserId(principal);
         Patient patient = checkPatientAccess(patientId, authenticatedUserId);
         return patientService.getCurrentPatientInfo(patient);
+
     }
 
 
-    //получение аутентифицированного пользователя
     private UUID extractAuthenticatedUserId(Principal principal) {
-        if(principal == null) {
-            log.error("Principal is null");
-            throw new AuthException("Authentication data is missing");
-        }
-
-        String userId;
-        try {
-            userId = principal.getName();
-        } catch (Exception e) {
-            log.error("Failed to extract authenticated user id", e);
-            throw new AuthException("Unable to extract authentication data");
-        }
-
-        if(userId == null || userId.isEmpty()) {
-            log.error("User id is null or empty");
-            throw new AuthException("Authentication data is missing");
-        }
-
-        try {
-            return UUID.fromString(userId);
-        } catch (IllegalArgumentException e) {
-            log.error("Failed to parse user ID as UUID: {}", userId, e);
-            throw new AuthException("Invalid user ID format");
-        }
+        String userId = principal.getName();
+        return UUID.fromString(userId);
     }
 
-    //проверка авторизованный пользователь является этим пациентом и пациент существует
     private Patient checkPatientAccess(Long patientId, UUID authenticatedUserId) {
-        Patient patient;
+        Patient patient = patientService.findPatientById(patientId);
 
-        if(patientId != null) {
-            patient = patientService.findPatientById(patientId);
-
-            if (!patient.getUserId().equals(authenticatedUserId)) {
-                log.error("User {} is not authorized to access patient with ID: {}",
-                        authenticatedUserId, patientId);
-                throw new AuthException("User is not authorized to access patient with ID: " + patientId);
-            }
-        } else {
-            patient = patientService.findPatientByUserId(authenticatedUserId);
+        if (!patient.getUserId().equals(authenticatedUserId)) {
+            log.error("User {} is not authorized to access patient with ID: {}",
+                    authenticatedUserId, patientId);
+            throw new AuthException("User is not authorized to access patient");
         }
-
         return patient;
 
     }

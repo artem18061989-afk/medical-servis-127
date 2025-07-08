@@ -37,25 +37,20 @@ public class PatientServiceImpl implements PatientService {
     @Override
     public Patient findPatientById(Long patientId) {
         return patientRepository.findById(patientId).orElseThrow(
-                () -> new PatientNotFoundException(String.format("Patient with id %s not found", patientId))
+                () -> new PatientNotFoundException(String.format("Patient with id not found"))
         );
     }
 
     @Override
     public Patient findPatientByUserId(UUID authenticatedUserId) {
         return patientRepository.findByUserId(authenticatedUserId).orElseThrow(
-                () -> new PatientNotFoundException(String.format("Patient with id %s not found", authenticatedUserId))
+                () -> new PatientNotFoundException(("Patient with id not found"))
         );
     }
 
     private PersonShortDto fetchPersonData(Long personId) {
-        try {
-            PersonShortDto personDto = personFeignClient.getPersonShortDto(personId);
-            log.debug("Successfully fetched person short dto with id: {}", personId);
-            return personDto;
-        } catch (FeignException e) {
-            log.error("Failed to fetch person short info with id {}. Error message: {}", personId, e.getMessage());
-            throw new PatientNotFoundException("Person data for id " + personId + " not found");
-        }
+        log.debug("Successfully fetched person short dto with id: {}", personId);
+        PersonShortDto personDto = personFeignClient.getPersonShortDto(personId);
+        return personDto;
     }
 }

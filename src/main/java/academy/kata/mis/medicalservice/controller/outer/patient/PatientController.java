@@ -46,10 +46,6 @@ public class PatientController {
     public GetCurrentUserPatientsResp getCurrentUserPatients(Principal principal) {
         log.debug("[getCurrentUserPatient request] principal={}", principal);
 
-        /*
-        тут возможна валидация
-         */
-
         GetCurrentUserPatientsResp response =
                 patientBusinessService.getCurrentUserPatient(UUID.fromString(principal.getName()));
 

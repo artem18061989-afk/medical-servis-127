@@ -48,16 +48,10 @@ public class PatientController {
     public GetCurrentPatientInfoResp getCurrentPatientInfo(@RequestParam Long patientId,
                                                            Principal principal) {
         log.debug("PatientId: {}. Principal: {}", patientId, principal);
-        UUID authenticatedUserId = extractAuthenticatedUserId(principal);
+        UUID authenticatedUserId = UUID.fromString(principal.getName());
         Patient patient = checkPatientAccess(patientId, authenticatedUserId);
         return patientService.getCurrentPatientInfo(patient);
 
-    }
-
-
-    private UUID extractAuthenticatedUserId(Principal principal) {
-        String userId = principal.getName();
-        return UUID.fromString(userId);
     }
 
     private Patient checkPatientAccess(Long patientId, UUID authenticatedUserId) {

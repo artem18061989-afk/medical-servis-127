@@ -11,5 +11,4 @@ public interface PatientService {
 
     Patient findPatientById(Long patientId);
 
-    Patient findPatientByUserId(UUID authenticatedUserId);
 }

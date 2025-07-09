@@ -41,13 +41,6 @@ public class PatientServiceImpl implements PatientService {
         );
     }
 
-    @Override
-    public Patient findPatientByUserId(UUID authenticatedUserId) {
-        return patientRepository.findByUserId(authenticatedUserId).orElseThrow(
-                () -> new PatientNotFoundException(("Patient with id not found"))
-        );
-    }
-
     private PersonShortDto fetchPersonData(Long personId) {
         log.debug("Successfully fetched person short dto with id: {}", personId);
         PersonShortDto personDto = personFeignClient.getPersonShortDto(personId);

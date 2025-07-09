@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.controller.outer.patient;
 
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
+import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +25,7 @@ import java.util.UUID;
 public class PatientController {
 
     private final PatientService patientService;
+    private final PatientBusinessService patientBusinessService;
 
     /*
      авторизованный пользователь получает всех пациентов которыми он является
@@ -50,7 +52,7 @@ public class PatientController {
         log.debug("PatientId: {}. Principal: {}", patientId, principal);
         UUID authenticatedUserId = UUID.fromString(principal.getName());
         Patient patient = checkPatientAccess(patientId, authenticatedUserId);
-        return patientService.getCurrentPatientInfo(patient);
+        return patientBusinessService.getCurrentPatientInfo(patient);
 
     }
 

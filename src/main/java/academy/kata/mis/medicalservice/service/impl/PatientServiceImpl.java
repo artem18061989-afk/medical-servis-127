@@ -21,29 +21,11 @@ import java.util.UUID;
 public class PatientServiceImpl implements PatientService {
 
     private final PatientRepository patientRepository;
-    private final PersonFeignClient personFeignClient;
-
-    @Override
-    public GetCurrentPatientInfoResp getCurrentPatientInfo(Patient patient) {
-        PersonShortDto personShortDto = fetchPersonData(patient.getPersonId());
-        PatientShortDto patientShortDto = PatientShortDto
-                .builder()
-                .patientId(patient.getPersonId())
-                .person(personShortDto)
-                .build();
-        return new GetCurrentPatientInfoResp(patientShortDto);
-    }
 
     @Override
     public Patient findPatientById(Long patientId) {
         return patientRepository.findById(patientId).orElseThrow(
                 () -> new PatientNotFoundException(String.format("Patient with id not found"))
         );
-    }
-
-    private PersonShortDto fetchPersonData(Long personId) {
-        log.debug("Successfully fetched person short dto with id: {}", personId);
-        PersonShortDto personDto = personFeignClient.getPersonShortDto(personId);
-        return personDto;
     }
 }

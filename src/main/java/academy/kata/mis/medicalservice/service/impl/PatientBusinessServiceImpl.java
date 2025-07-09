@@ -1,0 +1,36 @@
+package academy.kata.mis.medicalservice.service.impl;
+
+import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
+import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.feign.PersonFeignClient;
+import academy.kata.mis.medicalservice.model.entity.Patient;
+import academy.kata.mis.medicalservice.service.PatientBusinessService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class PatientBusinessServiceImpl implements PatientBusinessService {
+
+    private final PersonFeignClient personFeignClient;
+
+    @Override
+    public GetCurrentPatientInfoResp getCurrentPatientInfo(Patient patient) {
+        PersonShortDto personShortDto = fetchPersonData(patient.getPersonId());
+        PatientShortDto patientShortDto = PatientShortDto
+                .builder()
+                .patientId(patient.getPersonId())
+                .person(personShortDto)
+                .build();
+        return new GetCurrentPatientInfoResp(patientShortDto);
+    }
+
+    private PersonShortDto fetchPersonData(Long personId) {
+        log.debug("Successfully fetched person short dto with id: {}", personId);
+        PersonShortDto personDto = personFeignClient.getPersonShortDto(personId);
+        return personDto;
+    }
+}

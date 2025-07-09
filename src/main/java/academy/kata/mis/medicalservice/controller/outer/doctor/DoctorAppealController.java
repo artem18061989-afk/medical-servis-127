@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/medical/doctor/appeal")
 public class DoctorAppealController {
 
-    /*
+    /* todo Димитрий Алексашкин
     Доктор получает информацию об обращениях пациента
 
      необходимо проверить:
@@ -54,7 +54,7 @@ public class DoctorAppealController {
         return null;
     }
 
-    /* todo Димитрий Алексашкин
+    /*
      доктор получает полную информацию об обращении пациента
      делаем задачу в 3 этапа:
      1 этап

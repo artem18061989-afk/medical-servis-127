@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/medical/registrar/department")
 public class RegistrarDepartmentController {
 
-    /*
+    /* todo Сергей Кирющенко
         медрегисратор получает отделенеия своей организации
 
         необходимо проверить что:

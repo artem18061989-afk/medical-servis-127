@@ -1,6 +1,5 @@
 package academy.kata.mis.medicalservice;
 
-import academy.kata.mis.auditclient.annotation.AuditClient;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -41,8 +40,5 @@ public class ContextIT {
 
     @MockBean
     private KafkaAuditMessageClient kafkaAuditMessageClient;
-
-    @MockBean
-    private AuditClient auditClient;
 
 }

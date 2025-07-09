@@ -8,7 +8,6 @@ import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.data.repository.query.Param;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 

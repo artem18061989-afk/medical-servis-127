@@ -63,16 +63,11 @@ public class DoctorController {
         log.debug("[getCurrentUserDoctors] response={}", response);
 
         //отправляем запись в аудит
-        kafkaAuditMessageClient.sendMessage(
-                kafkaAuditMessageClient.createAuditMessageDto(
-                        response.organizations().get(0).organization().id(),
-                        EventType.MANUAL,
-                        UUID.randomUUID().toString(),
-                        appName,
-                        "Доктор получил информацию о себе",
-                        principal.getName(),
-                        response.toString(),
-                        Status.SUCCESS));
+        long organizationId = response.organizations().get(0).organization().id();
+        String userName = principal.getName();
+
+        sendMessageToAuditClient(response, organizationId, userName);
+
         return response;
     }
 
@@ -98,18 +93,25 @@ public class DoctorController {
         log.debug("[getCurrentDoctorInfo] response={}", response);
 
         //отправляем запись в аудит
+        long organizationId = response.medicalOrganization().id();
+        String userName = doctorService.findDoctorById(doctorId).getUserId().toString();
+
+        sendMessageToAuditClient(response, organizationId, userName);
+
+        return  response;
+    }
+
+    private <T> void sendMessageToAuditClient(T response, long organizationId, String userName) {
         kafkaAuditMessageClient.sendMessage(
                 kafkaAuditMessageClient.createAuditMessageDto(
-                        response.medicalOrganization().id(),
+                        organizationId,
                         EventType.MANUAL,
                         UUID.randomUUID().toString(),
                         appName,
                         "Доктор получил информацию о себе",
-                        doctorService.findDoctorById(doctorId).toString(),
+                        userName,
                         response.toString(),
                         Status.SUCCESS));
-
-        return  response;
     }
 
 }

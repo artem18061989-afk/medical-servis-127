@@ -51,20 +51,8 @@ public class PatientController {
                                                            Principal principal) {
         log.debug("PatientId: {}. Principal: {}", patientId, principal);
         UUID authenticatedUserId = UUID.fromString(principal.getName());
-        Patient patient = checkPatientAccess(patientId, authenticatedUserId);
+        Patient patient = patientBusinessService.checkPatientAccess(patientId, authenticatedUserId);
         return patientBusinessService.getCurrentPatientInfo(patient);
-
-    }
-
-    private Patient checkPatientAccess(Long patientId, UUID authenticatedUserId) {
-        Patient patient = patientService.findPatientById(patientId);
-
-        if (!patient.getUserId().equals(authenticatedUserId)) {
-            log.error("User {} is not authorized to access patient with ID: {}",
-                    authenticatedUserId, patientId);
-            throw new AuthException("User is not authorized to access patient");
-        }
-        return patient;
 
     }
 }

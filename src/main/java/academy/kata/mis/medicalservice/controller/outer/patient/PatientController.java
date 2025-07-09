@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.controller.outer.patient;
 
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
+import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,7 +28,7 @@ public class PatientController {
     private final PatientService patientService;
     private final PatientBusinessService patientBusinessService;
 
-    /*
+    /* todo Сергей Литвиненко
      авторизованный пользователь получает всех пациентов которыми он является
 
      необходимо:
@@ -51,8 +52,21 @@ public class PatientController {
                                                            Principal principal) {
         log.debug("PatientId: {}. Principal: {}", patientId, principal);
         UUID authenticatedUserId = UUID.fromString(principal.getName());
-        Patient patient = patientBusinessService.checkPatientAccess(patientId, authenticatedUserId);
-        return patientBusinessService.getCurrentPatientInfo(patient);
+        Patient patient = checkPatientAccess(patientId, authenticatedUserId);
+        GetCurrentPatientInfoResp resp = patientBusinessService.getCurrentPatientInfo(patient);
+        log.debug("Response for patientId {}: {}", patientId, resp);
+        return resp;
 
+    }
+
+    public Patient checkPatientAccess(Long patientId, UUID authenticatedUserId) {
+        Patient patient = patientService.findPatientById(patientId)
+                .orElseThrow(() -> new PatientNotFoundException("Patient with ID: " + patientId + " not found"));
+
+        if (!patient.getUserId().equals(authenticatedUserId)) {
+            log.error("User is not authorized to access patient with ID:");
+            throw new AuthException("User is not authorized to access patient");
+        }
+        return patient;
     }
 }

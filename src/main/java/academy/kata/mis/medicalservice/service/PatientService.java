@@ -2,6 +2,8 @@ package academy.kata.mis.medicalservice.service;
 
 import academy.kata.mis.medicalservice.model.entity.Patient;
 
+import java.util.Optional;
+
 public interface PatientService {
-    Patient findPatientById(Long patientId);
+    Optional<Patient> findPatientById(Long patientId);
 }

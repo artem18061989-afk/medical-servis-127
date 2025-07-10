@@ -10,8 +10,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/medical/doctor/appeal")
 public class DoctorAppealController {
 
-    /*
+    /* todo Димитрий Алексашкин
     Доктор получает информацию об обращениях пациента
+    выполнить задачу в 2 этапа
+    1 этап:
+    - вернуть обращения без пагинации
+    - написать тесты
+    2 этап:
+    - прикрутить пагинацию
+    - править тесты
 
      необходимо проверить:
       - доктор существует

@@ -4,8 +4,11 @@ import academy.kata.mis.auditclient.annotation.AuditClient;
 import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
+import academy.kata.mis.auditclient.annotation.AuditClient;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
+import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
+import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -15,7 +18,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import academy.kata.mis.medicalservice.model.entity.Patient;
+import academy.kata.mis.medicalservice.model.exception.AuthException;
+import academy.kata.mis.medicalservice.service.PatientService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 
 import java.security.Principal;
 import java.util.UUID;
@@ -24,8 +35,8 @@ import java.util.UUID;
 @AuditClient
 @PreAuthorize("hasAuthority('PATIENT')")
 @RestController
-@RequiredArgsConstructor
 @RequestMapping("/api/medical/patient")
+@RequiredArgsConstructor
 @Tag(name = "Patient API", description = "API для пациентов")
 public class PatientController {
     private final PatientBusinessService patientBusinessService;
@@ -33,6 +44,9 @@ public class PatientController {
 
     @Value("${spring.application.name}")
     private String appName;
+
+    private final PatientService patientService;
+    private final PatientBusinessService patientBusinessService;
 
     /* todo Сергей Литвиненко
      авторизованный пользователь получает всех пациентов которыми он является
@@ -73,7 +87,26 @@ public class PatientController {
     необходимо:
      - вернуть информацию о пациенте
      */
-    public GetCurrentPatientInfoResp getCurrentPatientInfo(Long patientId) {
-        return null;
+    @GetMapping("/current")
+    public GetCurrentPatientInfoResp getCurrentPatientInfo(@RequestParam Long patientId,
+                                                           Principal principal) {
+        log.debug("PatientId: {}. Principal: {}", patientId, principal);
+        UUID authenticatedUserId = UUID.fromString(principal.getName());
+        Patient patient = checkPatientAccess(patientId, authenticatedUserId);
+        GetCurrentPatientInfoResp resp = patientBusinessService.getCurrentPatientInfo(patient);
+        log.debug("Response for patientId {}: {}", patientId, resp);
+        return resp;
+
+    }
+
+    public Patient checkPatientAccess(Long patientId, UUID authenticatedUserId) {
+        Patient patient = patientService.findPatientById(patientId)
+                .orElseThrow(() -> new PatientNotFoundException("Patient with ID: " + patientId + " not found"));
+
+        if (!patient.getUserId().equals(authenticatedUserId)) {
+            log.error("User is not authorized to access patient with ID:");
+            throw new AuthException("User is not authorized to access patient");
+        }
+        return patient;
     }
 }

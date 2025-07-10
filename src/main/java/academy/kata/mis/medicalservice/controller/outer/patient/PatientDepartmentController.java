@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/medical/patient/department")
 public class PatientDepartmentController {
 
-    /*
+    /* todo Яков Мамунц
     пациент получает все отделения
 
     необходимо проверить:

@@ -12,6 +12,7 @@ import java.util.UUID;
 
 public interface PatientRepository extends JpaRepository<Patient, Long> {
     Optional<Patient> findByUserId(UUID userId);
+
     @Query("""
             SELECT p
                 FROM Patient p

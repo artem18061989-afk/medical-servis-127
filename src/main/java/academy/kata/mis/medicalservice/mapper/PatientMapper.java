@@ -19,19 +19,19 @@ public class PatientMapper {
 
     public List<OrganizationWithPatientShortDto> toOrganizationWithPatientDtos(
             List<Patient> patients,
-            Map<Long, OrganizationShortDto> orgMap,
+            Map<Long, OrganizationShortDto> organizationMap,
             Map<Long, PersonShortDto> personMap) {
 
         return patients.stream()
                 .map(patient -> {
-                    OrganizationShortDto orgDto = orgMap.get(patient.getMedicalOrganization().getMedicalOrganizationId());
+                    OrganizationShortDto organizationShortDto = organizationMap.get(patient.getMedicalOrganization().getMedicalOrganizationId());
                     PersonShortDto personDto = personMap.get(patient.getPersonId());
                     PatientShortDto patientDto = PatientShortDto.builder()
                             .patientId(patient.getPersonId())
                             .person(personDto)
                             .build();
 
-                    return new OrganizationWithPatientShortDto(orgDto, patientDto);
+                    return new OrganizationWithPatientShortDto(organizationShortDto, patientDto);
                 })
                 .collect(Collectors.toList());
     }

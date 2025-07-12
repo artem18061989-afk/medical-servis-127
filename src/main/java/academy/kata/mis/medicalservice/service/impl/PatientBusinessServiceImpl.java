@@ -1,12 +1,10 @@
 package academy.kata.mis.medicalservice.service.impl;
 
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
-import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
-
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
-import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithPatientShortDto;
+import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
@@ -26,7 +24,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class PatientBusinessServiceImpl implements PatientBusinessService {
-
     private final PatientService patientService;
     private final StructureFeignClient structureFeignClient;
     private final PersonFeignClient personFeignClient;
@@ -43,14 +40,11 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         return new GetCurrentPatientInfoResp(patientShortDto);
     }
 
-
-
-
     private PersonShortDto fetchPersonData(Long personId) {
         PersonShortDto personDto = personFeignClient.getPersonShortDto(personId);
         log.debug("Successfully fetched person DTO with ID: {}", personId);
         return personDto;
-        }
+    }
 
 
     @Override
@@ -59,32 +53,27 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         if (patients.isEmpty()) {
             return emptyAnswer();
         }
+
         Set<Long> organizationIds = patients.stream()
                 .map(p -> p.getMedicalOrganization().getMedicalOrganizationId())
                 .collect(Collectors.toSet());
-        Map<Long, OrganizationShortDto> organizationMap = organizationIds.stream()
-                .map(this::toShortOrganization)
+        Map<Long, OrganizationShortDto> organizationShortDto = structureFeignClient.getOrganizationsByIds(organizationIds)
+                .stream()
+                .map(org -> OrganizationShortDto.builder()
+                        .id(org.id())
+                        .name(org.name())
+                        .build())
                 .collect(Collectors.toMap(OrganizationShortDto::id, Function.identity()));
 
-        Map<Long, PersonShortDto> personMap = patients.stream()
+        Set<Long> personIds = patients.stream()
                 .map(Patient::getPersonId)
-                .distinct()
-                .collect(Collectors.toMap(
-                        Function.identity(),
-                        personFeignClient::getPersonShortDto
-                ));
+                .collect(Collectors.toSet());
+        Map<Long, PersonShortDto> personShortDto = personFeignClient.getPersonShortDtos(personIds).stream()
+                .collect(Collectors.toMap(PersonShortDto::personId, Function.identity()));
 
-        List<OrganizationWithPatientShortDto> dtoList = patientMapper.toOrganizationWithPatientDtos(patients, organizationMap, personMap);
+        List<OrganizationWithPatientShortDto> dtoList =
+                patientMapper.toOrganizationWithPatientDtos(patients, organizationShortDto, personShortDto);
         return new GetCurrentUserPatientsResp(dtoList);
-    }
-
-
-    private OrganizationShortDto toShortOrganization(Long id) {
-        OrganizationDto fullOrganization = structureFeignClient.getOrganizationById(id);
-        return OrganizationShortDto.builder()
-                .id(fullOrganization.id())
-                .name(fullOrganization.name())
-                .build();
     }
 
     private GetCurrentUserPatientsResp emptyAnswer() {

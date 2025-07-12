@@ -6,6 +6,8 @@ import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetDepartmentsResp;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
+import academy.kata.mis.medicalservice.service.DepartmentBusinessService;
+import academy.kata.mis.medicalservice.service.OrganizationBusinessService;
 import academy.kata.mis.medicalservice.service.RegistrarService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +28,10 @@ public class RegistrarDepartmentController {
 
     private final RegistrarService registrarService;
 
+    private final DepartmentBusinessService departmentBusinessService;
+
+    private final OrganizationBusinessService organizationBusinessService;
+
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
 
     @Value("${spring.application.name}")
@@ -44,13 +50,13 @@ public class RegistrarDepartmentController {
     public GetDepartmentsResp getDepartments(@RequestParam Long registrarId) {
         log.debug("[getDepartments] registrarId={}", registrarId);
 
-        Registrar registrar = registrarService.getRegistrarByEmployeeId(registrarId);
-        GetDepartmentsResp response = registrarService.getAllDepartments(registrarId);
+        Registrar registrar = registrarService.getRegistrarByEmployeeIdWithMedAndDep(registrarId);
+        GetDepartmentsResp response = departmentBusinessService.getAllDepartments(registrar);
 
         log.debug("[getDepartments] response={}", response);
 
         kafkaAuditMessageClient.sendMessage(kafkaAuditMessageClient.createAuditMessageDto(
-                registrarService.getOrganizationDtoByRegistrar(registrar).id(),
+                organizationBusinessService.getOrganizationDtoByRegistrar(registrar).id(),
                 EventType.MANUAL,
                 "getDepartmentsRequestId",
                 applicationName,

@@ -1,14 +1,29 @@
 package academy.kata.mis.medicalservice.controller.outer.doctor;
 
+import academy.kata.mis.auditclient.annotation.AuditClient;
+import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
+import academy.kata.mis.medicalservice.service.DoctorAppealBusinessService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 //@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
+@Slf4j
+@AuditClient
+@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/medical/doctor/appeal")
 public class DoctorAppealController {
+
+    private final DoctorAppealBusinessService doctorAppealBusinessService;
+    private final KafkaAuditMessageClient kafkaAuditMessageClient;
 
     /* todo Димитрий Алексашкин
     Доктор получает информацию об обращениях пациента
@@ -55,10 +70,19 @@ public class DoctorAppealController {
      необходимо
       - вернуть информацию об обращении пациента
      */
-    public GetAppealInfoResp getAppealInfo(Long appealId,
-                                           Long doctorId,
-                                           Long patientId) {
-        return null;
+    @GetMapping("/info")
+    public GetAppealInfoResp getAppealInfo(@RequestParam Long appealId,
+                                           @RequestParam Long doctorId,
+                                           @RequestParam Long patientId) {
+        log.debug("[getAppealInfo request] to get appeal info - appealId: {}, doctorId: {}, patientId: {}",
+                appealId, doctorId, patientId);
+
+        GetAppealInfoResp response = doctorAppealBusinessService.getAppealInfo(appealId, doctorId, patientId);
+
+        log.debug("[getAppealInfo response] response: {}", response);
+
+        // в ответе нет id организации. Что отправлять в кафку?
+        return response;
     }
 
     /*

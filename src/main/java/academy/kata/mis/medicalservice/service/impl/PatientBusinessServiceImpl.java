@@ -49,7 +49,7 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
 
     @Override
     public GetCurrentUserPatientsResp getCurrentUserPatient(UUID userId) {
-        List<Patient> patients = patientService.findAllByUserIdWithOrganizationAndPerson(userId);
+        List<Patient> patients = patientService.findAllByUserIdWithOrganizationAndpatients(userId);
         if (patients.isEmpty()) {
             return emptyAnswer();
         }

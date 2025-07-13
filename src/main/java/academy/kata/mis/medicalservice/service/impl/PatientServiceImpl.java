@@ -22,7 +22,7 @@ public class PatientServiceImpl implements PatientService {
     }
 
 
-    public List<Patient> findAllByUserIdWithOrganizationAndPerson(UUID userId) {
-        return patientRepository.findAllByUserIdWithOrganizationAndPerson(userId);
+    public List<Patient> findAllByUserIdWithOrganizationAndpatients(UUID userId) {
+        return patientRepository.findAllByUserIdWithOrganizationAndpatients(userId);
     }
 }

@@ -6,7 +6,6 @@ import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
-import academy.kata.mis.medicalservice.service.PatientService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class PatientBusinessServiceImpl implements PatientBusinessService {
 
-    private final PatientService patientService;
     private final PersonFeignClient personFeignClient;
 
     @Override

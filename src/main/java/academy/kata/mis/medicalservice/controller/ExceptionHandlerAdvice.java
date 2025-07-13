@@ -1,6 +1,8 @@
 package academy.kata.mis.medicalservice.controller;
 
 import academy.kata.mis.medicalservice.model.exception.AuthException;
+import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
+import academy.kata.mis.medicalservice.model.exception.PersonDataFetchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -12,6 +14,16 @@ public class ExceptionHandlerAdvice {
     @ExceptionHandler(AuthException.class)
     public ResponseEntity<String> handleAuthException(AuthException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(PatientNotFoundException.class)
+    public ResponseEntity<String> handleNotFoundException(PatientNotFoundException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(PersonDataFetchException.class)
+    public ResponseEntity<String> handlePersonDataFetchException(PersonDataFetchException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
 }

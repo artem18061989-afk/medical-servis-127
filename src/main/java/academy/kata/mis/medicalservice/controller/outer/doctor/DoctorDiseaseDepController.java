@@ -13,7 +13,7 @@ import java.util.List;
 @RequestMapping("/api/medical/doctor/disease/dep")
 public class DoctorDiseaseDepController {
 
-    /*
+    /* todo Александр Супхонидинов
      доктор получает открытые заболевания своего отделения с пагинацией, с сортировкой, с параметрами
 
      необходимо проверить что:

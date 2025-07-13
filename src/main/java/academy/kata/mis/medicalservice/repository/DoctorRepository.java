@@ -15,7 +15,7 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
                 FROM Doctor d
                 JOIN FETCH d.department dep
                 JOIN FETCH dep.medicalOrganization
-            WHERE d.userId in :userId
+            WHERE d.userId = :userId
             """)
     List<Doctor> findAllByUserIdWithDepAndMed(UUID userId);
 

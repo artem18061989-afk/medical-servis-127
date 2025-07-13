@@ -1,9 +1,8 @@
 package academy.kata.mis.medicalservice.controller;
 
 import academy.kata.mis.medicalservice.model.exception.AuthException;
-import academy.kata.mis.medicalservice.model.exception.DoctorException;
-import jakarta.ws.rs.NotFoundException;
-import org.springdoc.api.ErrorMessage;
+import academy.kata.mis.medicalservice.model.exception.doctor.DoctorNotFoundException;
+import academy.kata.mis.medicalservice.model.exception.doctor.DoctorStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,18 +16,14 @@ public class ExceptionHandlerAdvice {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.UNAUTHORIZED);
     }
 
-    @ExceptionHandler(NotFoundException.class)
-    public ResponseEntity<ErrorMessage> handleNotFoundException(NotFoundException ex) {
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(new ErrorMessage(ex.getMessage()));
+    @ExceptionHandler(DoctorNotFoundException.class)
+    public ResponseEntity<String> handleDoctorNotFoundException(DoctorNotFoundException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
     }
 
-    @ExceptionHandler(DoctorException.class)
-    public ResponseEntity<ErrorMessage> handleDoctorException(DoctorException ex) {
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorMessage(ex.getMessage()));
+    @ExceptionHandler(DoctorStatusException.class)
+    public ResponseEntity<String> handleDoctorStatusException(DoctorStatusException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
 }

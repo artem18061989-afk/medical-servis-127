@@ -3,6 +3,7 @@ package academy.kata.mis.medicalservice.controller.outer.doctor.doctor_controlle
 import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationDto;
 import academy.kata.mis.medicalservice.dto.entity.building.BuildingShortDto;
 import academy.kata.mis.medicalservice.dto.entity.cabinet.CabinetShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
@@ -34,8 +35,8 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS, value = "/scripts/controller/outer/doctor/doctor_controller/GetCurrentDoctorInfo.sql")
-@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS, value = "/scripts/clear.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, value = "/scripts/controller/outer/doctor/doctor_controller/GetCurrentDoctorInfo.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
 class GetCurrentDoctorInfoIT extends ContextIT {
 
     @MockBean
@@ -53,7 +54,7 @@ class GetCurrentDoctorInfoIT extends ContextIT {
     private final String accessToken = "Bearer token";
 
     @ParameterizedTest
-   @ValueSource(longs = {1001L, 1002L, 1003L, 1004L})
+    @ValueSource(longs = {1001L, 1002L, 1003L, 1004L})
     void getCurrentDoctorInformation_success(long employeeId) throws Exception {
         Doctor doctor = doctorService.findDoctorById(employeeId);
         UUID userId = doctor.getUserId();
@@ -93,15 +94,18 @@ class GetCurrentDoctorInfoIT extends ContextIT {
                 .number("1")
                 .build();
 
+        GetDoctorInformationDto doctorInfo = GetDoctorInformationDto.builder()
+                .positionShortDto(mockPosition)
+                .organizationDto(mockOrganization)
+                .cabinetShortDto(mockCabinet)
+                .buildingShortDto(mockBuilding)
+                .build();
+
         GetEmployeeStatusDto mockStatusDto = new GetEmployeeStatusDto(employeeId, EmployeeStatus.WORK.name());
 
         when(structureFeignClient.getEmployeeStatusByEmployeeId(employeeId)).thenReturn(mockStatusDto);
-        when(personFeignClient.getPersonShortDto(doctor.getPersonId())).thenReturn(mockPerson);
-        when(structureFeignClient.getDoctorsPositionByEmployeeId(employeeId)).thenReturn(mockPosition);
-        when(structureFeignClient.getOrganizationById(doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId()))
-                                    .thenReturn(mockOrganization);
-        when(structureFeignClient.findCabinetByPositionId(mockPosition.id())).thenReturn(mockCabinet);
-        when(structureFeignClient.findBuildingByCabinetId(mockCabinet.id())).thenReturn(mockBuilding);
+        when(personFeignClient.getPersonShortDto(employeeId)).thenReturn(mockPerson);
+        when(structureFeignClient.getDoctorInfo(employeeId)).thenReturn(doctorInfo);
 
         when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
@@ -109,7 +113,7 @@ class GetCurrentDoctorInfoIT extends ContextIT {
 
         mockMvc.perform(
                 get("/api/medical/doctor/by/doctor")
-                        .param("doctorId", String.valueOf(employeeId))
+                        .param("doctor_id", String.valueOf(employeeId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken)
         )
@@ -137,10 +141,7 @@ class GetCurrentDoctorInfoIT extends ContextIT {
         verify(jwtProvider, times(1)).getAuthentication("token");
         verify(structureFeignClient, times(1)).getEmployeeStatusByEmployeeId(anyLong());
         verify(personFeignClient, times(1)).getPersonShortDto(anyLong());
-        verify(structureFeignClient, times(1)).getDoctorsPositionByEmployeeId(anyLong());
-        verify(structureFeignClient, times(1)).getOrganizationById(anyLong());
-        verify(structureFeignClient, times(1)).findCabinetByPositionId(anyLong());
-        verify(structureFeignClient, times(1)).findBuildingByCabinetId(anyLong());
+        verify(structureFeignClient, times(1)).getDoctorInfo(anyLong());
 
     }
 
@@ -161,7 +162,7 @@ class GetCurrentDoctorInfoIT extends ContextIT {
 
         mockMvc.perform(
                         get("/api/medical/doctor/by/doctor")
-                                .param("doctorId", String.valueOf(employeeId))
+                                .param("doctor_id", String.valueOf(employeeId))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", accessToken)
                 )
@@ -187,7 +188,7 @@ class GetCurrentDoctorInfoIT extends ContextIT {
 
         mockMvc.perform(
                         get("/api/medical/doctor/by/doctor")
-                                .param("doctorId", String.valueOf(employeeId))
+                                .param("doctor_id", String.valueOf(employeeId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken)
         )
@@ -217,7 +218,7 @@ class GetCurrentDoctorInfoIT extends ContextIT {
 
         mockMvc.perform(
                         get("/api/medical/doctor/by/doctor")
-                                .param("doctorId", String.valueOf(employeeId))
+                                .param("doctor_id", String.valueOf(employeeId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken)
         )

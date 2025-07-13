@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.service.impl;
 
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentDoctorInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationDto;
 import academy.kata.mis.medicalservice.dto.entity.building.BuildingShortDto;
 import academy.kata.mis.medicalservice.dto.entity.cabinet.CabinetShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
@@ -18,13 +19,9 @@ import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.DoctorMapper;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
-import academy.kata.mis.medicalservice.model.exception.AuthException;
-import academy.kata.mis.medicalservice.model.exception.DoctorException;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
-import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -101,35 +98,12 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
 
     @Override
     public GetCurrentDoctorInfoResp getCurrentDoctorInfo(Long employeeId) {
-        // INFO: doctorId == emloyeeId
-        Doctor doctor = doctorService.findDoctorById(employeeId);
-
-        // Check: if doctor is present in database
-        if (doctor == null) {
-            throw new NotFoundException("Doctor with id " + employeeId + " is not present in database");
-        }
-
-        // Check: if doctor is an authorized user
-        UUID principalUUID = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
-        UUID doctorsUUID = doctor.getUserId();
-
-        if (!principalUUID.equals(doctorsUUID)) {
-            throw new AuthException("Doctor with id " + employeeId + " is not authorized");
-        }
-
-        // Check: if doctor has 'WORK' status
-        GetEmployeeStatusDto getEmployeeStatusDto = structureFeignClient.getEmployeeStatusByEmployeeId(employeeId);
-        if (!getEmployeeStatusDto.status().equals(EmployeeStatus.WORK.name())) {
-            throw new DoctorException("Doctor had been fired. Information about doctor is not accessible");
-        }
-
-        // Getting Dto's
-        PersonShortDto personShortDto = personFeignClient.getPersonShortDto(doctor.getPersonId());
-        PositionShortDto positionShortDto = structureFeignClient.getDoctorsPositionByEmployeeId(employeeId);
-        OrganizationDto organizationDto = structureFeignClient
-                .getOrganizationById(doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId());
-        CabinetShortDto cabinetShortDto = structureFeignClient.findCabinetByPositionId(positionShortDto.id());
-        BuildingShortDto buildingShortDto = structureFeignClient.findBuildingByCabinetId(cabinetShortDto.id());
+        PersonShortDto personShortDto = personFeignClient.getPersonShortDto(employeeId);
+        GetDoctorInformationDto getDoctorInformationDto = structureFeignClient.getDoctorInfo(employeeId);
+        PositionShortDto positionShortDto = getDoctorInformationDto.positionShortDto();
+        OrganizationDto organizationDto = getDoctorInformationDto.organizationDto();
+        BuildingShortDto buildingShortDto = getDoctorInformationDto.buildingShortDto();
+        CabinetShortDto cabinetShortDto = getDoctorInformationDto.cabinetShortDto();
 
         return new GetCurrentDoctorInfoResp(employeeId, personShortDto, positionShortDto, organizationDto, buildingShortDto, cabinetShortDto);
     }

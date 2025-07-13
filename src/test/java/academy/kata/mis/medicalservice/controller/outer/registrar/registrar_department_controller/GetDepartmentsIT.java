@@ -110,4 +110,79 @@ class GetDepartmentsIT extends ContextIT {
         verifyNoInteractions(structureFeignClient);
     }
 
+    @Test
+    void getDepartments_AuthentificationFail() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userId);
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT")));
+        jwtInfoToken.setAuthenticated(true);
+
+        mockMvc.perform(
+                        get(URL)
+                                .param("registrarId", anyString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", "Bearer token")
+                )
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void getDepartments_NotWorkFail() throws Exception {
+        UUID userId = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userId);
+        jwtInfoToken.setRoles(Set.of(new Role("REGISTRAR")));
+        jwtInfoToken.setAuthenticated(true);
+
+        List<GetEmployeeStatusDto> employeeStatuses = List.of(
+                new GetEmployeeStatusDto(1002L, "FIRED")
+        );
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+        when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet())).thenReturn(employeeStatuses);
+
+        mockMvc.perform(
+                        get(URL)
+                                .param("registrarId", String.valueOf(1002L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andExpect(status().is4xxClientError());
+    }
+
+
+    @Test
+    void getDepartments_NotAllowedFail() throws Exception {
+        UUID userId = UUID.fromString("63fcae3f-ae3c-48e8-b073-b91a2af624b5");
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userId);
+        jwtInfoToken.setRoles(Set.of(new Role("REGISTRAR")));
+        jwtInfoToken.setAuthenticated(true);
+
+        List<GetEmployeeStatusDto> employeeStatuses = List.of(
+                new GetEmployeeStatusDto(1001L, "WORK")
+        );
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+        when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet())).thenReturn(employeeStatuses);
+
+        mockMvc.perform(
+                        get(URL)
+                                .param("registrarId", String.valueOf(1002L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andExpect(status().is4xxClientError());
+    }
+
 }

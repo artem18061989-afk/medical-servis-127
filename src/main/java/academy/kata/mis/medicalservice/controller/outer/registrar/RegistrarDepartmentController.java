@@ -9,6 +9,9 @@ import academy.kata.mis.medicalservice.model.entity.Registrar;
 import academy.kata.mis.medicalservice.service.DepartmentBusinessService;
 import academy.kata.mis.medicalservice.service.OrganizationBusinessService;
 import academy.kata.mis.medicalservice.service.RegistrarService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,12 +21,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 @AuditClient
 @PreAuthorize("hasAuthority('REGISTRAR')")
 @Slf4j
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/medical/registrar/department")
+@Tag(name = "Registrar Department API",
+        description = "API для работы регистраторов с отделами медорганизации")
 public class RegistrarDepartmentController {
 
     private final RegistrarService registrarService;
@@ -47,6 +58,54 @@ public class RegistrarDepartmentController {
              - аотправит запрос в аудит
              */
     @GetMapping("/all/departments")
+    @Operation(
+            summary = "Получить список отделов медицинской организации регистратора",
+            description = "Регистратор может получить список всех отделений своей медицинской организации. " +
+                    "Доступ разрешён только авторизованному пользователю с ролью REGISTRAR, " +
+                    "и только если указанный регистратор существует и находится на рабочем месте (статус WORK).",
+            parameters = {
+                    @Parameter(
+                            name = "registrarId",
+                            description = "Идентификатор регистратора, для которого запрашиваются отделения",
+                            example = "1001",
+                            required = true
+                    )
+            },
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Успешное получение списка отделений",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = GetDepartmentsResp.class),
+                                    examples = @ExampleObject(
+                                            value = """
+                                                    {
+                                                      "departments": [
+                                                        {
+                                                          "id": 10,
+                                                          "name": "Cardiology"
+                                                        },
+                                                        {
+                                                          "id": 11,
+                                                          "name": "Neurology"
+                                                        }
+                                                      ]
+                                                    }
+                                                    """
+                                    )
+                            )
+                    ),
+                    @ApiResponse(
+                            responseCode = "403",
+                            description = "Доступ запрещён: пользователь не является регистратором, " +
+                                    "или регистратор уволен, или не принадлежит текущему пользователю",
+                            content = @Content
+                    )
+            },
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+
     public GetDepartmentsResp getDepartments(@RequestParam Long registrarId) {
         log.debug("[getDepartments] registrarId={}", registrarId);
 

@@ -51,7 +51,7 @@ public class DepartmentBusinessServiceImpl implements DepartmentBusinessService 
                 .getAuthentication()
                 .getName());
         if (!registrar.getUserId().equals(userId)) {
-            throw new RegistrarException("Registrar with UserId=" + userId + " not present!");
+            throw new RegistrarException("Registrar with UserId=" + userId + " access not allowed!");
         }
 
         boolean isRegistratorWork = structureFeignClient.getEmployeeStatusByEmployeeIds(

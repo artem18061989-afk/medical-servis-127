@@ -8,16 +8,15 @@ import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.util.JwtProvider;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import org.hamcrest.core.Is;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anySet;
@@ -43,12 +42,7 @@ class GetDepartmentsIT extends ContextIT {
 
     @Test
     void getDepartments_success() throws Exception {
-        UUID userId = UUID.fromString("63fcae3f-ae3c-48e8-b073-b91a2af624b5");
-
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(userId);
-        jwtInfoToken.setRoles(Set.of(new Role("REGISTRAR")));
-        jwtInfoToken.setAuthenticated(true);
+        mockAuthenticationToken("63fcae3f-ae3c-48e8-b073-b91a2af624b5", true, "REGISTRAR");
 
         List<GetEmployeeStatusDto> employeeStatuses = List.of(
                 new GetEmployeeStatusDto(1001L, "WORK")
@@ -64,10 +58,6 @@ class GetDepartmentsIT extends ContextIT {
                 .name("OrganizationName")
                 .address("OrganizationAddress")
                 .build();
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet())).thenReturn(employeeStatuses);
         when(structureFeignClient.getDepartmentNamesByIds(anySet())).thenReturn(departmentNamesByIds);
@@ -93,11 +83,7 @@ class GetDepartmentsIT extends ContextIT {
 
     @Test
     void getDepartments_AuthorizationFail() throws Exception {
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setAuthenticated(false);
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(false);
+        mockAuthenticationToken(null, false);
 
         mockMvc.perform(
                         get(URL)
@@ -112,12 +98,7 @@ class GetDepartmentsIT extends ContextIT {
 
     @Test
     void getDepartments_AuthentificationFail() throws Exception {
-        UUID userId = UUID.randomUUID();
-
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(userId);
-        jwtInfoToken.setRoles(Set.of(new Role("PATIENT")));
-        jwtInfoToken.setAuthenticated(true);
+        mockAuthenticationToken(UUID.randomUUID().toString(), true, "PATIENT");
 
         mockMvc.perform(
                         get(URL)
@@ -130,20 +111,11 @@ class GetDepartmentsIT extends ContextIT {
 
     @Test
     void getDepartments_NotWorkFail() throws Exception {
-        UUID userId = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
-
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(userId);
-        jwtInfoToken.setRoles(Set.of(new Role("REGISTRAR")));
-        jwtInfoToken.setAuthenticated(true);
+        mockAuthenticationToken("0e8e16b9-a474-41f6-9d78-0fe41e6aa564", true, "REGISTRAR");
 
         List<GetEmployeeStatusDto> employeeStatuses = List.of(
                 new GetEmployeeStatusDto(1002L, "FIRED")
         );
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet())).thenReturn(employeeStatuses);
 
@@ -159,20 +131,11 @@ class GetDepartmentsIT extends ContextIT {
 
     @Test
     void getDepartments_NotAllowedFail() throws Exception {
-        UUID userId = UUID.fromString("63fcae3f-ae3c-48e8-b073-b91a2af624b5");
-
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(userId);
-        jwtInfoToken.setRoles(Set.of(new Role("REGISTRAR")));
-        jwtInfoToken.setAuthenticated(true);
+        mockAuthenticationToken("63fcae3f-ae3c-48e8-b073-b91a2af624b5", true, "REGISTRAR");
 
         List<GetEmployeeStatusDto> employeeStatuses = List.of(
                 new GetEmployeeStatusDto(1001L, "WORK")
         );
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet())).thenReturn(employeeStatuses);
 
@@ -183,6 +146,28 @@ class GetDepartmentsIT extends ContextIT {
                                 .header("Authorization", accessToken)
                 )
                 .andExpect(status().is4xxClientError());
+    }
+
+    void mockAuthenticationToken(String id, boolean authenticated, String... roles)
+            throws JsonProcessingException {
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        if (!authenticated) {
+            jwtInfoToken.setAuthenticated(false);
+
+            when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+            when(jwtProvider.validateAccessToken("token")).thenReturn(false);
+            return;
+        }
+
+        jwtInfoToken.setUserId(UUID.fromString(id));
+        jwtInfoToken.setRoles(Arrays.stream(roles)
+                .map(Role::new)
+                .collect(Collectors.toSet()));
+        jwtInfoToken.setAuthenticated(true);
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
     }
 
 }

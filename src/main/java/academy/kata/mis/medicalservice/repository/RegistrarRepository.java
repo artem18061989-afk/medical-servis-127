@@ -4,6 +4,8 @@ import academy.kata.mis.medicalservice.model.entity.Registrar;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Optional;
+
 public interface RegistrarRepository extends JpaRepository<Registrar, Long> {
 
     @Query("""
@@ -13,5 +15,5 @@ public interface RegistrarRepository extends JpaRepository<Registrar, Long> {
                 JOIN FETCH mo.departments
             WHERE r.employeeId = :employeeId
             """)
-    Registrar findByEmployeeIdWithMedAndDep(long employeeId);
+    Optional<Registrar> findByEmployeeIdWithMedAndDep(long employeeId);
 }

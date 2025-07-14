@@ -5,7 +5,10 @@ import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetDepartmentsResp;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.model.exception.RegistrarAccessException;
 import academy.kata.mis.medicalservice.service.DepartmentBusinessService;
 import academy.kata.mis.medicalservice.service.OrganizationBusinessService;
 import academy.kata.mis.medicalservice.service.RegistrarService;
@@ -16,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -26,6 +30,9 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
+import java.util.Set;
+import java.util.UUID;
 
 @AuditClient
 @PreAuthorize("hasAuthority('REGISTRAR')")
@@ -44,6 +51,8 @@ public class RegistrarDepartmentController {
     private final OrganizationBusinessService organizationBusinessService;
 
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
+
+    private final StructureFeignClient structureFeignClient;
 
     @Value("${spring.application.name}")
     private String applicationName;
@@ -110,6 +119,9 @@ public class RegistrarDepartmentController {
         log.debug("[getDepartments] registrarId={}", registrarId);
 
         Registrar registrar = registrarService.getRegistrarByEmployeeIdWithMedAndDep(registrarId);
+
+        validateRegistrar(registrar);
+
         GetDepartmentsResp response = departmentBusinessService.getAllDepartments(registrar);
 
         log.debug("[getDepartments] response={}", response);
@@ -117,13 +129,33 @@ public class RegistrarDepartmentController {
         kafkaAuditMessageClient.sendMessage(kafkaAuditMessageClient.createAuditMessageDto(
                 organizationBusinessService.getOrganizationDtoByRegistrar(registrar).id(),
                 EventType.MANUAL,
-                "getDepartmentsRequestId",
+                UUID.randomUUID().toString(),
                 applicationName,
                 "Регистратор получил список отделов",
-                "employeeId=" + registrar.getEmployeeId(),
+                "userId=" + registrar.getUserId(),
                 response.toString(),
                 Status.SUCCESS));
 
         return response;
+    }
+
+    private void validateRegistrar(Registrar registrar) {
+        UUID userId = UUID.fromString(SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getName());
+        if (!registrar.getUserId().equals(userId)) {
+            log.error("The user with id {} does not have access to the registrar's data with id {}!",
+                    registrar.getUserId(), registrar.getEmployeeId());
+            throw new RegistrarAccessException("Access not allowed!");
+        }
+
+        boolean isRegistratorWork = structureFeignClient.getEmployeeStatusByEmployeeIds(
+                        Set.of(registrar.getEmployeeId()))
+                .stream()
+                .anyMatch(elem -> EmployeeStatus.WORK.name().equals(elem.status()));
+        if (!isRegistratorWork) {
+            log.error("Registrar with id {} was fired!", registrar.getEmployeeId());
+            throw new RegistrarAccessException("Registrar was fired!");
+        }
     }
 }

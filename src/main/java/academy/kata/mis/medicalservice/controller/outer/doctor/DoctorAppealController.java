@@ -71,17 +71,16 @@ public class DoctorAppealController {
       - вернуть информацию об обращении пациента
      */
     @GetMapping("/info")
-    public GetAppealInfoResp getAppealInfo(@RequestParam Long appealId,
-                                           @RequestParam Long doctorId,
-                                           @RequestParam Long patientId) {
+    public GetAppealInfoResp getAppealInfo(@RequestParam Long appeal_id,
+                                           @RequestParam Long doctor_id,
+                                           @RequestParam Long patient_id) {
         log.debug("[getAppealInfo request] to get appeal info - appealId: {}, doctorId: {}, patientId: {}",
-                appealId, doctorId, patientId);
+                appeal_id, doctor_id, patient_id);
 
-        GetAppealInfoResp response = doctorAppealBusinessService.getAppealInfo(appealId, doctorId, patientId);
+        GetAppealInfoResp response = doctorAppealBusinessService.getAppealInfo(appeal_id, doctor_id, patient_id);
 
         log.debug("[getAppealInfo response] response: {}", response);
 
-        // в ответе нет id организации. Что отправлять в кафку?
         return response;
     }
 

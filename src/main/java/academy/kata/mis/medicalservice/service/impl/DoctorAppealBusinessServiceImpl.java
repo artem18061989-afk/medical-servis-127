@@ -11,6 +11,10 @@ import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
+import academy.kata.mis.medicalservice.model.exception.AuthException;
+import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
+import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
 import academy.kata.mis.medicalservice.service.DoctorAppealBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorAppealService;
 import lombok.RequiredArgsConstructor;
@@ -33,66 +37,56 @@ public class DoctorAppealBusinessServiceImpl implements DoctorAppealBusinessServ
     private final DoctorAppealMapper doctorAppealMapper;
 
     @Override
-    public GetAppealInfoResp getAppealInfo(Long appealId, Long doctorId, Long patientId) {
-        log.debug("[getDoctorByEmployeeId request] employeeId={}", doctorId);
-        Doctor doctorByEmployeeId = doctorAppealService.getDoctorByEmployeeId(doctorId);
+    public GetAppealInfoResp getAppealInfo(Long appeal_id, Long doctor_id, Long patient_id) {
+        log.debug("[getDoctorByEmployeeId request] employeeId={}", doctor_id);
+        Doctor doctorByEmployeeId = doctorAppealService.getDoctorByEmployeeId(doctor_id);
 
         JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
-        UUID authUserId = (UUID) authentication.getPrincipal();
-        log.debug("[getCurrentAuthUserName request] principal={}", authUserId);
+        UUID authUser_id = (UUID) authentication.getPrincipal();
+        log.debug("[getCurrentAuthUserName request] principal={}", authUser_id);
 
-        // доктор существует? авторизованный пользователь является переданным доктором?
-        if (doctorByEmployeeId == null || !doctorByEmployeeId.getUserId().equals(authUserId)) {
-            return emptyGetAppealInfoResp();
+        if (doctorByEmployeeId == null || !doctorByEmployeeId.getUserId().equals(authUser_id)) {
+            throw new AuthException("doctor does not exist || UUID does not match");
         }
 
-        //id медицинской организации доктора
         long doctorMedicalOrganizationId = doctorByEmployeeId
                 .getDepartment()
                 .getMedicalOrganization()
                 .getMedicalOrganizationId();
 
-        log.debug("[getPatientByPersonId request] personId={}", patientId);
-        Patient patientByPersonId = doctorAppealService.getPatientByPersonId(patientId);
+        log.debug("[getPatientByPersonId request] personId={}", patient_id);
+        Patient patientByPersonId = doctorAppealService.getPatientByPersonId(patient_id);
 
-        // пациент существует? доктор и пациент из одной организации?
         if ((patientByPersonId.getPersonId() == 0)
                 || doctorMedicalOrganizationId != patientByPersonId.getMedicalOrganization().getMedicalOrganizationId())
-            return emptyGetAppealInfoResp();
+            throw new PatientNotFoundException("patient with id " + patient_id + " not found");
 
-        log.debug("[getAppealById request] id={}", appealId);
-        Appeal appealById = doctorAppealService.getAppealById(appealId);
+        log.debug("[getAppealById request] id={}", appeal_id);
+        Appeal appealById = doctorAppealService.getAppealById(appeal_id);
 
-        // обращение существует? обращение принадлежит пациенту?
         if ((appealById.getId() == null) || !patientByPersonId.getAppeals().contains(appealById))
-            return emptyGetAppealInfoResp();
+            throw new AppealNotFoundException("appeal with id " + appeal_id + " not found");
 
-        log.debug("[getEmployeeStatusAndPositionShortDtoByEmployeeId request] id={}", doctorId);
+        log.debug("[getEmployeeStatusAndPositionShortDtoByEmployeeId request] id={}", doctor_id);
         GetEmployeeStatusAndPositionShortDtoResp statusAndPositionShortDtoResp =
-                structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId);
+                structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctor_id);
 
-        // статус сотрудника EmployeeStatus.WORK?
-        if (statusAndPositionShortDtoResp.status().equals(EmployeeStatus.FIRED)) return emptyGetAppealInfoResp();
+        if (statusAndPositionShortDtoResp.status().equals(EmployeeStatus.FIRED))
+            throw new BusinessValidationException("doctor status is FIRED");
 
         long doctorPersonId = doctorByEmployeeId.getPersonId();
 
-        // list с персональным id для personFeignClient
         ArrayList<Long> personIds = new ArrayList<>();
         personIds.add(doctorPersonId);
-        personIds.add(patientId);
+        personIds.add(patient_id);
 
-        log.debug("[getPersonShortDtos] doctorPersonId={},patientPersonId={}", doctorPersonId, patientId);
+        log.debug("[getPersonShortDtos] doctorPersonId={},patientPersonId={}", doctorPersonId, patient_id);
         List<PersonShortDto> personShortDtos = personFeignClient.getPersonShortDtos(personIds);
 
         log.debug("[getGetAppealInfoResp request]");
         GetAppealInfoResp response = doctorAppealMapper.getGetAppealInfoResp(
-                doctorByEmployeeId, patientId, appealById, personShortDtos, statusAndPositionShortDtoResp);
+                doctorByEmployeeId, patient_id, appealById, personShortDtos, statusAndPositionShortDtoResp);
         log.debug("[getGetAppealInfoResp response] response ={}", response);
         return response;
     }
-
-    private GetAppealInfoResp emptyGetAppealInfoResp() {
-        return new GetAppealInfoResp(0, null, null, null, null);
-    }
-
 }

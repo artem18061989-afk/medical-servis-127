@@ -5,9 +5,9 @@ import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 
 public interface DoctorAppealService {
-    Doctor getDoctorByEmployeeId(Long doctorId);
+    Doctor getDoctorByEmployeeId(Long doctor_id);
 
-    Patient getPatientByPersonId(Long patientId);
+    Patient getPatientByPersonId(Long patient_id);
 
-    Appeal getAppealById(Long appealId);
+    Appeal getAppealById(Long appeal_id);
 }

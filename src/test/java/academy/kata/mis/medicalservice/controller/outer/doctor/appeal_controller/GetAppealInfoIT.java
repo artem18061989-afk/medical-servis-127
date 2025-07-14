@@ -18,10 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -79,22 +76,20 @@ public class GetAppealInfoIT extends ContextIT {
         mockPersonShortDtos.add(doctorPersonShortDto);
         mockPersonShortDtos.add(patientPersonShortDto);
 
-        // Mock вызовы Feign клиентов
         when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(anyLong()))
                 .thenReturn(mockStatusAndPositionShort);
         when(personFeignClient.getPersonShortDtos(anyList()))
                 .thenReturn(mockPersonShortDtos);
 
-        // Mock JWT провайдера
         when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         String accessToken = "Bearer token";
         mockMvc.perform(get("/api/medical/doctor/appeal/info")
-                        .param("appealId", String.valueOf(appealId))
-                        .param("doctorId", String.valueOf(doctorId))
-                        .param("patientId", String.valueOf(patientId))
+                        .param("appeal_id", String.valueOf(appealId))
+                        .param("doctor_id", String.valueOf(doctorId))
+                        .param("patient_id", String.valueOf(patientId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken)
                 )

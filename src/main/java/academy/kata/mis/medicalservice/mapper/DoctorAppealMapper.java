@@ -44,7 +44,6 @@ public class DoctorAppealMapper {
             }
         }
 
-        // Проверяем, что DTO не null (или выбрасываем исключение)
         DiseaseDepShortDto diseaseDepShortDto = getDiseaseDepShortDto(appealById, doctorShortDto, patientShortDto);
 
         Set<Visit> visits = appealById.getVisits();

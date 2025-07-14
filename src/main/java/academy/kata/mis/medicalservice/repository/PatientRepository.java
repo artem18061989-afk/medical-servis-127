@@ -15,6 +15,6 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
             "appeals",
             "medicalOrganization"
     })
-    @Query("SELECT p FROM Patient p WHERE p.personId= :patientId")
-    Patient getByPatientIdWithOrgAndAppeals(Long patientId);
+    @Query("SELECT p FROM Patient p WHERE p.personId= :patient_id")
+    Patient getByPatientIdWithOrgAndAppeals(Long patient_id);
 }

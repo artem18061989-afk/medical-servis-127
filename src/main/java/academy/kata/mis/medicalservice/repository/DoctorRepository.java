@@ -23,6 +23,6 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
             "department",
             "department.medicalOrganization"
     })
-    @Query("SELECT d FROM Doctor d WHERE d.employeeId = :doctorId")
-    Doctor getByEmployeeIdWithDepAndOrg(Long doctorId);
+    @Query("SELECT d FROM Doctor d WHERE d.employeeId = :doctor_id")
+    Doctor getByEmployeeIdWithDepAndOrg(Long doctor_id);
 }

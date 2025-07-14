@@ -104,33 +104,23 @@ public class DoctorController {
         log.debug("[getCurrentDoctorInfo request] doctorId={}", doctorId);
         Doctor doctor = doctorService.findDoctorById(doctorId);
         UUID principalUUID = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
-
         if (doctorService.findDoctorById(doctorId) == null) {
             log.error("Doctor with employeeId = {} is not present in database.", doctorId);
-            log.error("New NotFoundException was thrown.");
             throw new NotFoundException("Doctor is not present in database.");
         }
-
         UUID doctorsUUID = doctor.getUserId();
         String userName = doctorsUUID.toString();
-
         if (!principalUUID.equals(doctorsUUID)) {
-            log.error("User {} is not authorized.", doctorsUUID);
-            log.error("New AuthException was thrown.");
+            log.error("Doctor {} is not authorized. Principal UUID = {}", doctor, principalUUID);
             throw new AuthException("Doctor is not authorized.");
         }
-
         GetEmployeeStatusDto getEmployeeStatusDto = structureFeignClient.getEmployeeStatusByEmployeeId(doctorId);
-
         if (!getEmployeeStatusDto.status().equals(EmployeeStatus.WORK.name())) {
             log.error("Doctor with employeeId {} has 'FIRED' status.", doctorId);
-            log.error("New DoctorStatusException was thrown.");
             throw new DoctorStatusException("Doctor had been fired. Information about doctor is not accessible.");
         }
-
         GetCurrentDoctorInfoResp response = doctorBusinessService.getCurrentDoctorInfo(doctorId);
         log.debug("[getCurrentDoctorInfo] response={}", response);
-
         long organizationId = response.medicalOrganization().id();
         sendMessageToAuditClient(response, organizationId, userName);
 

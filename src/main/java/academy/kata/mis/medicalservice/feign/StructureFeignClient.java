@@ -26,4 +26,8 @@ public interface StructureFeignClient {
 
     @GetMapping("/internal/structure/organization/address")
     OrganizationDto getOrganizationById(@RequestParam(name = "id") long medOrgId);
+
+    @GetMapping("/internal/structure/organization/by-ids")
+    List<OrganizationDto> getOrganizationsByIds(@RequestParam(name = "org_ids") Set<Long> ids);
+
 }

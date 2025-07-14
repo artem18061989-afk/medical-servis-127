@@ -2,13 +2,13 @@ package academy.kata.mis.medicalservice.controller.outer.patient;
 
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
-import academy.kata.mis.medicalservice.model.exception.patient.PatientNotFoundException;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
+import jakarta.ws.rs.NotFoundException;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import academy.kata.mis.medicalservice.model.entity.Patient;
-import academy.kata.mis.medicalservice.model.exception.authentication.AuthException;
+import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.service.PatientService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -61,7 +61,7 @@ public class PatientController {
 
     public Patient checkPatientAccess(Long patientId, UUID authenticatedUserId) {
         Patient patient = patientService.findPatientById(patientId)
-                .orElseThrow(() -> new PatientNotFoundException("Patient with ID: " + patientId + " not found"));
+                .orElseThrow(() -> new NotFoundException("Patient with ID: " + patientId + " not found"));
 
         if (!patient.getUserId().equals(authenticatedUserId)) {
             log.error("User is not authorized to access patient with ID:");

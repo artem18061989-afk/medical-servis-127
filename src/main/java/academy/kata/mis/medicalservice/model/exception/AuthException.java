@@ -1,4 +1,4 @@
-package academy.kata.mis.medicalservice.model.exception.authentication;
+package academy.kata.mis.medicalservice.model.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.AuthenticationException;

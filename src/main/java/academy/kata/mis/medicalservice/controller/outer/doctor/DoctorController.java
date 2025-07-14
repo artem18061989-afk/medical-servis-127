@@ -10,13 +10,13 @@ import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
-import academy.kata.mis.medicalservice.model.exception.authentication.AuthException;
-import academy.kata.mis.medicalservice.model.exception.doctor.DoctorNotFoundException;
-import academy.kata.mis.medicalservice.model.exception.doctor.DoctorStatusException;
+import academy.kata.mis.medicalservice.model.exception.AuthException;
+import academy.kata.mis.medicalservice.model.exception.DoctorStatusException;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -107,8 +107,8 @@ public class DoctorController {
 
         if (doctorService.findDoctorById(doctorId) == null) {
             log.error("Doctor with employeeId = {} is not present in database.", doctorId);
-            log.error("New DoctorNotFoundException was thrown.");
-            throw new DoctorNotFoundException("Doctor is not present in database.");
+            log.error("New NotFoundException was thrown.");
+            throw new NotFoundException("Doctor is not present in database.");
         }
 
         UUID doctorsUUID = doctor.getUserId();

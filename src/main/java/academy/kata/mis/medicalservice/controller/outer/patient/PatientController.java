@@ -2,7 +2,7 @@ package academy.kata.mis.medicalservice.controller.outer.patient;
 
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
-import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -61,7 +61,7 @@ public class PatientController {
 
     public Patient checkPatientAccess(Long patientId, UUID authenticatedUserId) {
         Patient patient = patientService.findPatientById(patientId)
-                .orElseThrow(() -> new PatientNotFoundException("Patient with ID: " + patientId + " not found"));
+                .orElseThrow(() -> new NotFoundException("Patient not found"));
 
         if (!patient.getUserId().equals(authenticatedUserId)) {
             log.error("User is not authorized to access patient with ID:");

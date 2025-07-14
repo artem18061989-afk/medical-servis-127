@@ -24,7 +24,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class PatientBusinessServiceImpl implements PatientBusinessService {
-
     private final PatientService patientService;
     private final StructureFeignClient structureFeignClient;
     private final PersonFeignClient personFeignClient;
@@ -46,7 +45,6 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         log.debug("Successfully fetched person DTO with ID: {}", personId);
         return personDto;
     }
-
 
     @Override
     public GetCurrentUserPatientsResp getCurrentUserPatient(UUID userId) {

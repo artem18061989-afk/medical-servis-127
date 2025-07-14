@@ -20,6 +20,11 @@ public class DoctorServiceImpl implements DoctorService {
     }
 
     @Override
+    public Doctor findDoctorById(long employeeId) {
+        return doctorRepository.findDoctorById(employeeId);
+    }
+
+    @Override
     public Long getDoctorIdByUserId(UUID authenticatedUserId) {
         return doctorRepository.findDoctorIdByUserId(authenticatedUserId);
     }

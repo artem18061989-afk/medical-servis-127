@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @RequestMapping("/api/medical/doctor/talon")
 public class DoctorTalonController {
 
-    /*
+    /* todo Евгений Куракин
      доктор получает свои талоны на сегодня
 
      необходимо проверить:

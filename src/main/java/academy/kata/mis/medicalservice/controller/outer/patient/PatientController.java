@@ -1,17 +1,24 @@
 package academy.kata.mis.medicalservice.controller.outer.patient;
 
+import academy.kata.mis.auditclient.annotation.AuditClient;
+import academy.kata.mis.auditclient.enums.EventType;
+import academy.kata.mis.auditclient.enums.Status;
+import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
-import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
+import jakarta.ws.rs.NotFoundException;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.service.PatientService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 
@@ -19,14 +26,21 @@ import java.security.Principal;
 import java.util.UUID;
 
 @Slf4j
+@AuditClient
 @PreAuthorize("hasAuthority('PATIENT')")
 @RestController
 @RequestMapping("/api/medical/patient")
 @RequiredArgsConstructor
+@Tag(name = "Patient API", description = "API для пациентов")
 public class PatientController {
-
-    private final PatientService patientService;
     private final PatientBusinessService patientBusinessService;
+    private final KafkaAuditMessageClient kafkaAuditMessageClient;
+    private final PatientService patientService;
+
+    @Value("${spring.application.name}")
+    private String appName;
+
+
 
     /* todo Сергей Литвиненко
      авторизованный пользователь получает всех пациентов которыми он является
@@ -34,8 +48,29 @@ public class PatientController {
      необходимо:
      - вернуть всех пациентов которыми является авторизованный пользователь
      */
-    public GetCurrentUserPatientsResp getCurrentUserPatients() {
-        return null;
+    @GetMapping("/by/user")
+    @Operation(summary = "Получить информацию",
+            description = "Авторизованный пользователь получит всех пациентов которыми он является")
+    public GetCurrentUserPatientsResp getCurrentUserPatients(Principal principal) {
+        log.debug("[getCurrentUserPatient request] principal={}", principal);
+
+        GetCurrentUserPatientsResp response = patientBusinessService.getCurrentUserPatient(UUID.fromString(principal.getName()));
+
+        log.debug("[getCurrentUserPatient] response={}", response);
+
+        response.patients().stream().findFirst().ifPresent(patient -> {
+            kafkaAuditMessageClient.sendMessage(
+                    kafkaAuditMessageClient.createAuditMessageDto(
+                            patient.organization().id(),
+                            EventType.MANUAL,
+                            UUID.randomUUID().toString(),
+                            appName,
+                            "Пациент получил информацию о себе",
+                            principal.getName(),
+                            response.toString(),
+                            Status.SUCCESS));
+        });
+        return response;
     }
 
     /* todo Супхонидин Супхонидинов

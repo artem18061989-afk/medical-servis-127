@@ -1,13 +1,20 @@
 package academy.kata.mis.medicalservice.service.impl;
 
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentDoctorInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationDto;
+import academy.kata.mis.medicalservice.dto.entity.building.BuildingShortDto;
+import academy.kata.mis.medicalservice.dto.entity.cabinet.CabinetShortDto;
+import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithDoctorsShortDto;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.dto.feign.GetOrganizationNamesWithIds;
 import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
+import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.DoctorMapper;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
@@ -24,6 +31,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DoctorBusinessServiceImpl implements DoctorBusinessService {
     private final DoctorService doctorService;
+    private final PersonFeignClient personFeignClient;
     private final StructureFeignClient structureFeignClient;
     private final DoctorMapper doctorMapper;
 
@@ -86,5 +94,17 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
         return doctors.stream()
                 .filter(doctor -> EmployeeStatus.WORK.name().equals(employeeStatuses.get(doctor.getEmployeeId())))
                 .toList();
+    }
+
+    @Override
+    public GetCurrentDoctorInfoResp getCurrentDoctorInfo(Long employeeId) {
+        PersonShortDto personShortDto = personFeignClient.getPersonShortDto(employeeId);
+        GetDoctorInformationDto getDoctorInformationDto = structureFeignClient.getDoctorInfo(employeeId);
+        PositionShortDto positionShortDto = getDoctorInformationDto.positionShortDto();
+        OrganizationDto organizationDto = getDoctorInformationDto.organizationDto();
+        BuildingShortDto buildingShortDto = getDoctorInformationDto.buildingShortDto();
+        CabinetShortDto cabinetShortDto = getDoctorInformationDto.cabinetShortDto();
+
+        return new GetCurrentDoctorInfoResp(employeeId, personShortDto, positionShortDto, organizationDto, buildingShortDto, cabinetShortDto);
     }
 }

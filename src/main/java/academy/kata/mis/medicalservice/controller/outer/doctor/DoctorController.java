@@ -6,16 +6,23 @@ import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentDoctorInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
+import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.model.exception.AuthException;
+import academy.kata.mis.medicalservice.model.exception.DoctorStatusException;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
+import academy.kata.mis.medicalservice.service.DoctorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.util.UUID;
@@ -28,8 +35,11 @@ import java.util.UUID;
 @RequestMapping("/api/medical/doctor")
 @Tag(name = "Doctor API", description = "API для докторов")
 public class DoctorController {
+
     private final DoctorBusinessService doctorBusinessService;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
+    private final StructureFeignClient structureFeignClient;
+    private final DoctorService doctorService;
 
     @Value("${spring.application.name}")
     private String appName;
@@ -62,16 +72,11 @@ public class DoctorController {
         log.debug("[getCurrentUserDoctors] response={}", response);
 
         //отправляем запись в аудит
-        kafkaAuditMessageClient.sendMessage(
-                kafkaAuditMessageClient.createAuditMessageDto(
-                        response.organizations().get(0).organization().id(),
-                        EventType.MANUAL,
-                        UUID.randomUUID().toString(),
-                        appName,
-                        "Доктор получил информацию о себе",
-                        principal.getName(),
-                        response.toString(),
-                        Status.SUCCESS));
+        long organizationId = response.organizations().get(0).organization().id();
+        String userName = principal.getName();
+
+        sendMessageToAuditClient(response, organizationId, userName);
+
         return response;
     }
 
@@ -92,7 +97,47 @@ public class DoctorController {
      - авторизованный пользователь является переданным доктором
      - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
      */
-    public GetCurrentDoctorInfoResp getCurrentDoctorInfo(Long doctorId) {
-        return null;
+    @GetMapping("/by/doctor")
+    @Operation(summary = "Получить информацию",
+            description = "Авторизованный доктор получает информацию о себе, занимаемой позици, организации, здании и кабинете")
+    public GetCurrentDoctorInfoResp getCurrentDoctorInfo(@RequestParam("doctor_id") Long doctorId) {
+        log.debug("[getCurrentDoctorInfo request] doctorId={}", doctorId);
+        Doctor doctor = doctorService.findDoctorById(doctorId);
+        UUID principalUUID = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
+        if (doctorService.findDoctorById(doctorId) == null) {
+            log.error("Doctor with employeeId = {} is not present in database.", doctorId);
+            throw new NotFoundException("Doctor is not present in database.");
+        }
+        UUID doctorsUUID = doctor.getUserId();
+        String userName = doctorsUUID.toString();
+        if (!principalUUID.equals(doctorsUUID)) {
+            log.error("Doctor {} is not authorized. Principal UUID = {}", doctor, principalUUID);
+            throw new AuthException("Doctor is not authorized.");
+        }
+        GetEmployeeStatusDto getEmployeeStatusDto = structureFeignClient.getEmployeeStatusByEmployeeId(doctorId);
+        if (!getEmployeeStatusDto.status().equals(EmployeeStatus.WORK.name())) {
+            log.error("Doctor with employeeId {} has 'FIRED' status.", doctorId);
+            throw new DoctorStatusException("Doctor had been fired. Information about doctor is not accessible.");
+        }
+        GetCurrentDoctorInfoResp response = doctorBusinessService.getCurrentDoctorInfo(doctorId);
+        log.debug("[getCurrentDoctorInfo] response={}", response);
+        long organizationId = response.medicalOrganization().id();
+        sendMessageToAuditClient(response, organizationId, userName);
+
+        return  response;
     }
+
+    private <T> void sendMessageToAuditClient(T response, long organizationId, String userName) {
+        kafkaAuditMessageClient.sendMessage(
+                kafkaAuditMessageClient.createAuditMessageDto(
+                        organizationId,
+                        EventType.MANUAL,
+                        UUID.randomUUID().toString(),
+                        appName,
+                        "Доктор получил информацию о себе",
+                        userName,
+                        response.toString(),
+                        Status.SUCCESS));
+    }
+
 }

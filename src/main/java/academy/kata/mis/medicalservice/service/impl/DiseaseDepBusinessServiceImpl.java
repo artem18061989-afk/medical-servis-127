@@ -45,8 +45,8 @@ public class DiseaseDepBusinessServiceImpl implements DiseaseDepBusinessService 
                                                          String identifier,
                                                          List<DiseaseOrder> order,
                                                          UsableStatus usableStatus) {
-        validateEmployeeStatus(doctorId);
         Long departmentId = getDepartmentIdByDoctorId(doctorId);
+        validateEmployeeStatus(doctorId);
         Page<DiseaseDepDto> diseasePage = fetchDiseasePage(departmentId, page, size,
                 diseaseName, identifier, usableStatus, order);
         return new GetDiseaseDepByParamResp(diseasePage.getTotalElements(), diseasePage.getContent());

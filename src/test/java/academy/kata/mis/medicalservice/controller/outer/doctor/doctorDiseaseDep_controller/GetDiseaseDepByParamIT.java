@@ -4,10 +4,8 @@ import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
-import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
-import academy.kata.mis.medicalservice.util.JwtProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -27,39 +25,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, value = "/scripts/controller/outer/doctor/doctorDiseaseDep_controller/GetDiseaseDepByParam.sql")
 @Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
 public class GetDiseaseDepByParamIT extends ContextIT {
-    @MockBean
-    private JwtProvider jwtProvider;
 
     @MockBean
     private StructureFeignClient structureFeignClient;
 
-    @MockBean
-    private PersonFeignClient personFeignClient;
-
     private final String accessToken = "Bearer token";
+    String userId = "63fcae3f-ae3c-48e8-b073-b91a2af624b5";
+    Set<String> roles = Set.of("CHIEF_DOCTOR", "DOCTOR", "DIRECTOR");
 
-    private JwtAuthentication createJwtAuthentication() {
-        String userId = "63fcae3f-ae3c-48e8-b073-b91a2af624b5";
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(UUID.fromString(userId));
-        jwtInfoToken.setRoles(Set.of(new Role("CHIEF_DOCTOR"), new Role("DOCTOR"), new Role("DIRECTOR")));
-        jwtInfoToken.setAuthenticated(true);
-        return jwtInfoToken;
-    }
+
 
     @Test
     void getDiseaseDepByParamResp_successful_returnCorrectResponse() throws Exception {
 
         long doctorId = 10001L;
-        JwtAuthentication jwtInfoToken = createJwtAuthentication();
+        JwtAuthentication jwtInfoToken = setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(
                 doctorId, EmployeeStatus.WORK.name()
         );
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet()))
                 .thenReturn(Collections.singletonList(employeeStatusDto));
@@ -138,15 +122,11 @@ public class GetDiseaseDepByParamIT extends ContextIT {
     @Test
     void getDiseaseDepByParam_invalidPage_returnBadRequest() throws Exception {
         long doctorId = 10001L;
-        JwtAuthentication jwtInfoToken = createJwtAuthentication();
+        JwtAuthentication jwtInfoToken = setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(
                 doctorId, EmployeeStatus.WORK.name()
         );
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet()))
                 .thenReturn(Collections.singletonList(employeeStatusDto));
@@ -169,15 +149,11 @@ public class GetDiseaseDepByParamIT extends ContextIT {
     @Test
     void getDiseaseDepByParam_invalidSize_returnBadRequest() throws Exception {
         long doctorId = 10001L;
-        JwtAuthentication jwtInfoToken = createJwtAuthentication();
+        JwtAuthentication jwtInfoToken = setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(
                 doctorId, EmployeeStatus.WORK.name()
         );
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet()))
                 .thenReturn(Collections.singletonList(employeeStatusDto));
@@ -200,15 +176,11 @@ public class GetDiseaseDepByParamIT extends ContextIT {
     @Test
     void getDiseaseDepByParam_invalidEmployeeStatus_returnForbidden() throws Exception {
         long doctorId = 10001L;
-        JwtAuthentication jwtInfoToken = createJwtAuthentication();
+        JwtAuthentication jwtInfoToken = setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(
                 doctorId, EmployeeStatus.FIRED.name()
         );
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet()))
                 .thenReturn(Collections.singletonList(employeeStatusDto));
@@ -266,15 +238,11 @@ public class GetDiseaseDepByParamIT extends ContextIT {
     @Test
     void getDiseaseDepByParam_invalidAuthorize_returnUnauthorized() throws Exception {
         long doctorId = 10002L;
-        JwtAuthentication jwtInfoToken = createJwtAuthentication();
+        JwtAuthentication jwtInfoToken = setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(
                 doctorId, EmployeeStatus.WORK.name()
         );
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet()))
                 .thenReturn(Collections.singletonList(employeeStatusDto));
@@ -298,18 +266,11 @@ public class GetDiseaseDepByParamIT extends ContextIT {
     void getDiseaseDepByParam_invalidDoctorNotFound_returnUnauthorized() throws Exception {
         long doctorId = 123123L;
         String userId = "63fcae3f-ae3c-48e8-b073-b91a2af624b5";
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(UUID.fromString(userId));
-        jwtInfoToken.setRoles(Set.of(new Role("CHIEF_DOCTOR"), new Role("DOCTOR"), new Role("DIRECTOR")));
-        jwtInfoToken.setAuthenticated(true);
+        JwtAuthentication jwtInfoToken =setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(
                 doctorId, EmployeeStatus.WORK.name()
         );
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet()))
                 .thenReturn(Collections.singletonList(employeeStatusDto));

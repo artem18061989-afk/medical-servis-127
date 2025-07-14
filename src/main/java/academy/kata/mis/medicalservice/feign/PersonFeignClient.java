@@ -1,6 +1,5 @@
 package academy.kata.mis.medicalservice.feign;
 
-import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,7 +14,7 @@ public interface PersonFeignClient {
     @GetMapping("/internal/person/short")
     PersonShortDto getPersonShortDto(@RequestParam(name = "person_id") long personId);
 
-    @GetMapping("/internal/person/shorts")
+    @GetMapping("/internal/person/shorts/by-ids")
     List<PersonShortDto> getPersonShortDtos(@RequestParam(name = "person_ids") Set<Long> ids);
 
 }

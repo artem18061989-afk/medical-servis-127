@@ -1,5 +1,6 @@
 package academy.kata.mis.medicalservice.feign;
 
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
@@ -21,11 +22,17 @@ public interface StructureFeignClient {
     @GetMapping("/internal/structure/position/names")
     List<GetPositionByEmployeeIds> getDoctorsPositionsByEmployeeId(@RequestParam(name = "employee_ids") Set<Long> employeeIds);
 
+    @GetMapping("/internal/structure/employee/status/doctor")
+    GetEmployeeStatusDto getEmployeeStatusByEmployeeId(@RequestParam(name = "employee_id") long employeeId);
+
     @GetMapping("/internal/structure/employee/status")
     List<GetEmployeeStatusDto> getEmployeeStatusByEmployeeIds(@RequestParam(name = "employee_ids") Set<Long> employeeIds);
 
     @GetMapping("/internal/structure/organization/address")
     OrganizationDto getOrganizationById(@RequestParam(name = "id") long medOrgId);
+
+    @GetMapping("/internal/structure/doctor/info")
+    GetDoctorInformationDto getDoctorInfo(@RequestParam(name = "employee_id") Long employeeId);
 
     @GetMapping("/internal/structure/organization/by-ids")
     List<OrganizationDto> getOrganizationsByIds(@RequestParam(name = "org_ids") Set<Long> ids);

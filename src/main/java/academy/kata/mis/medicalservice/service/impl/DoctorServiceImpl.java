@@ -18,4 +18,9 @@ public class DoctorServiceImpl implements DoctorService {
     public List<Doctor> findAllByUserIdWithDepAndMed(UUID userId) {
         return doctorRepository.findAllByUserIdWithDepAndMed(userId);
     }
+
+    @Override
+    public Doctor findDoctorById(long employeeId) {
+        return doctorRepository.findDoctorById(employeeId);
+    }
 }

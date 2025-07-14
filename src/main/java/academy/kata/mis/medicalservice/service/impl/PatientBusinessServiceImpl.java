@@ -46,7 +46,6 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         return personDto;
     }
 
-
     @Override
     public GetCurrentUserPatientsResp getCurrentUserPatient(UUID userId) {
         List<Patient> patients = patientService.findAllByUserIdWithOrganizationAndpatients(userId);

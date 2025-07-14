@@ -7,6 +7,6 @@ import java.util.UUID;
 
 public interface DoctorService {
     List<Doctor> findAllByUserIdWithDepAndMed(UUID userId);
-
+    Doctor findDoctorById(long doctorId);
     Long getDoctorIdByUserId(UUID authenticatedUserId);
 }

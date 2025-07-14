@@ -6,7 +6,6 @@ import academy.kata.mis.medicalservice.model.exception.BadRequestException;
 import academy.kata.mis.medicalservice.model.exception.EmployeeStatusException;
 import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.model.exception.PersonDataFetchException;
-import jakarta.ws.rs.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;

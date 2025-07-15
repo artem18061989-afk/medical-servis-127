@@ -11,9 +11,9 @@ import academy.kata.mis.medicalservice.model.enums.UsableStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.DiseaseOrder;
 import academy.kata.mis.medicalservice.model.exception.EmployeeStatusException;
 import academy.kata.mis.medicalservice.model.exception.NotFoundException;
-import academy.kata.mis.medicalservice.repository.DiseaseDepRepository;
 import academy.kata.mis.medicalservice.repository.DoctorRepository;
 import academy.kata.mis.medicalservice.service.DiseaseDepBusinessService;
+import academy.kata.mis.medicalservice.service.DiseaseDepService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -22,18 +22,15 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DiseaseDepBusinessServiceImpl implements DiseaseDepBusinessService {
 
-    private final DiseaseDepRepository depRepository;
+    private final DiseaseDepService diseaseDepService;
     private final DoctorRepository doctorRepository;
     private final StructureFeignClient structureFeignClient;
 
@@ -56,7 +53,7 @@ public class DiseaseDepBusinessServiceImpl implements DiseaseDepBusinessService 
 
         GetEmployeeStatusDto employeeStatusDto = structureFeignClient
                 .getEmployeeStatusByEmployeeIds(Set.of(doctorId)).stream().findFirst().orElseThrow(
-                        () -> new IllegalStateException("Employee dto not found")
+                        () -> new NotFoundException("Employee dto not found")
                 );
 
         if (!EmployeeStatus.WORK.name().equals(employeeStatusDto.status())) {
@@ -83,7 +80,7 @@ public class DiseaseDepBusinessServiceImpl implements DiseaseDepBusinessService 
                                                  List<DiseaseOrder> order) {
         Sort sort = buildSort(order);
         Pageable pageable = PageRequest.of(page - 1, size, sort);
-        return depRepository.findByFilters(departmentId,
+        return diseaseDepService.getDiseaseByDep(departmentId,
                 diseaseName, identifier, usableStatus, pageable);
     }
 

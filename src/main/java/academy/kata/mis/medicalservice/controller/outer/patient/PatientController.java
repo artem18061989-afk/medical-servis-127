@@ -41,7 +41,6 @@ public class PatientController {
     private String appName;
 
 
-
     /* todo Сергей Литвиненко
      авторизованный пользователь получает всех пациентов которыми он является
 
@@ -96,7 +95,10 @@ public class PatientController {
 
     public Patient checkPatientAccess(Long patientId, UUID authenticatedUserId) {
         Patient patient = patientService.findPatientById(patientId)
-                .orElseThrow(() -> new NotFoundException("Patient not found"));
+                .orElseThrow(() -> {
+                    log.error("Patient with id {} not found", patientId);
+                    return new NotFoundException("Patient not found");
+                });
 
         if (!patient.getUserId().equals(authenticatedUserId)) {
             log.error("User is not authorized to access patient with ID:");

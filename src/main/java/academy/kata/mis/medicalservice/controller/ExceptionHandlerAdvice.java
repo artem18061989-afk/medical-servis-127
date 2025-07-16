@@ -2,8 +2,10 @@ package academy.kata.mis.medicalservice.controller;
 
 import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.DoctorStatusException;
+import academy.kata.mis.medicalservice.model.exception.BadRequestException;
+import academy.kata.mis.medicalservice.model.exception.EmployeeStatusException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.model.exception.PersonDataFetchException;
-import jakarta.ws.rs.NotFoundException;
 import academy.kata.mis.medicalservice.model.exception.RegistrarAccessException;
 import academy.kata.mis.medicalservice.model.exception.RegistrarNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -42,6 +44,16 @@ public class ExceptionHandlerAdvice {
     @ExceptionHandler(RegistrarNotFoundException.class)
     public ResponseEntity<String> handleRegistrarNotFoundException(RegistrarNotFoundException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(EmployeeStatusException.class)
+    public ResponseEntity<String> handleEmployeeStatusException(EmployeeStatusException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<String> handleBadRequestException(BadRequestException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
 }

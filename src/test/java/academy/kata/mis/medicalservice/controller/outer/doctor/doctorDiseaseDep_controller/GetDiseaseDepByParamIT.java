@@ -33,7 +33,7 @@ public class GetDiseaseDepByParamIT extends ContextIT {
     private StructureFeignClient structureFeignClient;
 
     private final String accessToken = "Bearer token";
-    String userId = "63fcae3f-ae3c-48e8-b073-b91a2af624b5";
+    String userId = "0e8e16b9-a474-41f6-9d78-0fe41e6aa564";
     Set<String> roles = Set.of("CHIEF_DOCTOR", "DOCTOR", "DIRECTOR");
 
     @MockBean
@@ -60,7 +60,7 @@ public class GetDiseaseDepByParamIT extends ContextIT {
     @Test
     void getDiseaseDepByParamResp_successful_returnCorrectResponse() throws Exception {
 
-        long doctorId = 10001L;
+        long doctorId = 10002L;
         JwtAuthentication jwtInfoToken = setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(
@@ -94,8 +94,8 @@ public class GetDiseaseDepByParamIT extends ContextIT {
                                 .param("page", "1")
                                 .param("size", "10")
                                 .param("doctorId", String.valueOf(doctorId))
-                                .param("diseaseName", "name10")
-                                .param("identifier", "identifier10")
+                                .param("diseaseName", "NAME10")
+                                .param("identifier", "IdenTIfieR10")
                                 .param("usableStatus", "ENABLE")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", accessToken)
@@ -129,7 +129,7 @@ public class GetDiseaseDepByParamIT extends ContextIT {
                                 .param("page", "1")
                                 .param("size", "10")
                                 .param("doctorId", String.valueOf(doctorId))
-                                .param("order", "IDENTIFIER_DESC")
+                                .param("order", "IDENTIFIER_DESC", "NAME_DESC")
                                 .param("usableStatus", "ENABLE")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", accessToken)
@@ -159,7 +159,7 @@ public class GetDiseaseDepByParamIT extends ContextIT {
 
     @Test
     void getDiseaseDepByParam_invalidPage_returnBadRequest() throws Exception {
-        long doctorId = 10001L;
+        long doctorId = 10002L;
         JwtAuthentication jwtInfoToken = setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(
@@ -213,7 +213,7 @@ public class GetDiseaseDepByParamIT extends ContextIT {
 
     @Test
     void getDiseaseDepByParam_invalidEmployeeStatus_returnForbidden() throws Exception {
-        long doctorId = 10001L;
+        long doctorId = 10002L;
         JwtAuthentication jwtInfoToken = setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(
@@ -240,7 +240,7 @@ public class GetDiseaseDepByParamIT extends ContextIT {
 
     @Test
     void getDiseaseDepByParam_invalidToken_returnUnauthorized() throws Exception {
-        long doctorId = 10001L;
+        long doctorId = 10002L;
         String userId = "63fcae3f-ae3c-48e8-b073-b91a2af624b5";
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
         jwtInfoToken.setUserId(UUID.fromString(userId));
@@ -275,7 +275,7 @@ public class GetDiseaseDepByParamIT extends ContextIT {
 
     @Test
     void getDiseaseDepByParam_invalidAuthorize_returnUnauthorized() throws Exception {
-        long doctorId = 10002L;
+        long doctorId = 10001L;
         JwtAuthentication jwtInfoToken = setJwtAuthentication(userId, roles);
 
         GetEmployeeStatusDto employeeStatusDto = new GetEmployeeStatusDto(

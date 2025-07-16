@@ -2,9 +2,7 @@ package academy.kata.mis.medicalservice.service;
 
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDiseaseDepByParamResp;
 import academy.kata.mis.medicalservice.model.enums.UsableStatus;
-import academy.kata.mis.medicalservice.model.enums.ordering.DiseaseOrder;
-
-import java.util.List;
+import org.springframework.data.domain.Sort;
 
 public interface DiseaseDepBusinessService {
     GetDiseaseDepByParamResp getDiseaseDepByParam(int page,
@@ -12,6 +10,6 @@ public interface DiseaseDepBusinessService {
                                                   long doctorId,
                                                   String diseaseName,
                                                   String identifier,
-                                                  List<DiseaseOrder> order,
+                                                  Sort sort,
                                                   UsableStatus usableStatus);
 }

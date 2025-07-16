@@ -4,11 +4,12 @@ import academy.kata.mis.medicalservice.dto.contract.doctor.GetDiseaseDepByParamR
 import academy.kata.mis.medicalservice.model.enums.UsableStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.DiseaseOrder;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
-import academy.kata.mis.medicalservice.model.exception.BadRequestException;
 import academy.kata.mis.medicalservice.service.DiseaseDepBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -51,9 +52,9 @@ public class DoctorDiseaseDepController {
       - вернуть общее количество элементов для текущей выборки
      */
     @GetMapping("/disease")
-    public GetDiseaseDepByParamResp getDiseaseDepByParam(@RequestParam(defaultValue = "1") int page,
-                                                         @RequestParam(defaultValue = "20") int size,
-                                                         long doctorId,
+    public GetDiseaseDepByParamResp getDiseaseDepByParam(@RequestParam(defaultValue = "1") @Min(1) int page,
+                                                         @RequestParam(defaultValue = "20") @Min(1) int size,
+                                                         @RequestParam long doctorId,
                                                          @RequestParam(required = false) String diseaseName,
                                                          @RequestParam(required = false) String identifier,
                                                          @RequestParam(required = false) List<DiseaseOrder> order,
@@ -65,34 +66,26 @@ public class DoctorDiseaseDepController {
                 "diseaseName: {}" +
                 "identifier: {}" +
                 "order: {} " +
-                "usableStatus: {}", page, size, doctorId, diseaseName, identifier, order, usableStatus);
-        validatePageAndSize(page, size);
-        validateRequest(doctorId, principal);
+                "usableStatus: {} " +
+                "userId: {}", page, size, doctorId, diseaseName, identifier, order, usableStatus, principal.getName());
 
-        return doctorBusinessService.getDiseaseDepByParam(page, size, doctorId,
-                diseaseName, identifier, order, usableStatus);
-    }
-
-    private void validatePageAndSize(int page, int size) {
-        if (page < 1) {
-            log.error("Invalid page number: {}", page);
-            throw new BadRequestException("Page number must be greater than or equal to 1");
-        }
-        if (size < 1) {
-            log.error("Invalid size number: {}", size);
-            throw new BadRequestException("Size must be greater than or equal to 1");
-        }
-    }
-
-    private void validateRequest(long doctorId, Principal principal) {
         String authenticatedId = principal.getName();
-        Long doctorIdFromPrincipal = doctorService.getDoctorIdByUserId(UUID.fromString(authenticatedId));
-
-        if (!doctorIdFromPrincipal.equals(doctorId)) {
+        List<Long> doctorIdFromPrincipal = doctorService.getDoctorsIdsByUserId(UUID.fromString(authenticatedId));
+        if (!doctorIdFromPrincipal.contains(doctorId)) {
             log.error("Validate access failed, because doctorId: {} is not equals authenticatedId: {}"
                     , doctorId, doctorIdFromPrincipal);
             throw new AuthException("Authentication failed");
         }
+        doctorService.validateEmployeeStatus(doctorId);
+
+        Sort sort = (order == null || order.isEmpty())
+                ? Sort.by(Sort.Order.asc("disease.name"))
+                : Sort.by(order.stream().map(DiseaseOrder::toSortOrder).toList());
+
+        GetDiseaseDepByParamResp resp = doctorBusinessService
+                .getDiseaseDepByParam(page, size, doctorId, diseaseName, identifier, sort, usableStatus);
+        log.debug("Response: {}", resp);
+        return resp;
     }
 }
 

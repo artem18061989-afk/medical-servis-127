@@ -21,8 +21,8 @@ public interface DiseaseDepRepository extends JpaRepository<DiseaseDep, Long> {
         FROM DiseaseDep dd
         JOIN dd.disease d
         WHERE dd.department.departmentId = :departmentId
-        AND d.name LIKE CONCAT('%', COALESCE(:diseaseName, d.name), '%')
-        AND d.identifier LIKE CONCAT('%', COALESCE(:identifier, d.identifier), '%')
+        AND d.name ILIKE CONCAT('%', COALESCE(:diseaseName, d.name), '%')
+        AND d.identifier ILIKE CONCAT(COALESCE(:identifier, d.identifier), '%')
         AND dd.usableStatus = COALESCE(:usableStatus, dd.usableStatus)
         """)
     Page<DiseaseDepDto> findByFilters(@Param("departmentId") long departmentId,

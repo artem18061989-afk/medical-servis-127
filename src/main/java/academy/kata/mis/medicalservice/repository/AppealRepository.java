@@ -12,6 +12,6 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
             "diseaseDep",
             "diseaseDep.disease"
     })
-    @Query("SELECT a FROM Appeal a WHERE a.id = :appeal_id")
-    Appeal getAppealWithDiseaseDepAndDiseasesAndVisitsByAppealId(Long appeal_id);
+    @Query("SELECT a FROM Appeal a WHERE a.id = :appealId")
+    Appeal getAppealWithDiseaseDepAndDiseasesAndVisitsByAppealId(Long appealId);
 }

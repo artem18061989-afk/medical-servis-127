@@ -69,6 +69,11 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
         return new GetCurrentUserDoctorsResp(organizationDtos);
     }
 
+    @Override
+    public Doctor getDoctorByEmployeeId(Long doctorId) {
+        return doctorService.getDoctorByEmployeeId(doctorId);
+    }
+
 
     private GetCurrentUserDoctorsResp emptyAnswer() {
         return new GetCurrentUserDoctorsResp(Collections.emptyList());

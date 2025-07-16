@@ -2,16 +2,29 @@ package academy.kata.mis.medicalservice.controller.outer.doctor;
 
 import academy.kata.mis.auditclient.annotation.AuditClient;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
+import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
+import academy.kata.mis.medicalservice.model.entity.Appeal;
+import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
-import academy.kata.mis.medicalservice.service.DoctorAppealBusinessService;
+import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
+import academy.kata.mis.medicalservice.model.exception.AuthException;
+import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
+import academy.kata.mis.medicalservice.service.AppealBusinessService;
+import academy.kata.mis.medicalservice.service.DoctorBusinessService;
+import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Set;
+import java.util.UUID;
 
 //@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
 @Slf4j
@@ -22,8 +35,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/medical/doctor/appeal")
 public class DoctorAppealController {
 
-    private final DoctorAppealBusinessService doctorAppealBusinessService;
+    private final AppealBusinessService appealBusinessService;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
+    private final DoctorBusinessService doctorBusinessService;
+    private final PatientBusinessService patientBusinessService;
 
     /* todo Димитрий Алексашкин
     Доктор получает информацию об обращениях пациента
@@ -71,17 +86,54 @@ public class DoctorAppealController {
       - вернуть информацию об обращении пациента
      */
     @GetMapping("/info")
-    public GetAppealInfoResp getAppealInfo(@RequestParam Long appeal_id,
-                                           @RequestParam Long doctor_id,
-                                           @RequestParam Long patient_id) {
-        log.debug("[getAppealInfo request] to get appeal info - appealId: {}, doctorId: {}, patientId: {}",
-                appeal_id, doctor_id, patient_id);
+    public GetAppealInfoResp getAppealInfo(@RequestParam Long appealId,
+                                           @RequestParam Long doctorId,
+                                           @RequestParam Long patientId) {
+        log.debug("[getDoctorByEmployeeId request] employeeId={}", doctorId);
+        Doctor doctorByEmployeeId = doctorBusinessService.getDoctorByEmployeeId(doctorId);
+        if (checkDoctorMisMatch(doctorByEmployeeId)) {
+            log.info("doctor does not exist || UUID does not match");
+            throw new AuthException("doctor does not exist || UUID does not match");
+        }
 
-        GetAppealInfoResp response = doctorAppealBusinessService.getAppealInfo(appeal_id, doctor_id, patient_id);
+        log.debug("[getPatientByPersonId request] personId={}", patientId);
+        Patient patientByPersonId = patientBusinessService.getPatientByPersonIdAndAppealId(patientId,appealId);
+        if (checkPatientMisMatch(patientByPersonId,
+                doctorByEmployeeId.getDepartment().getMedicalOrganization().getMedicalOrganizationId())) {
+            log.info("patient with id {} not found", patientId);
+            throw new PatientNotFoundException("patient with id " + patientId + " not found");
+        }
+
+        log.debug("[getAppealById request] id={}", appealId);
+        Appeal appealById = appealBusinessService.getAppealById(appealId);
+        if (checkAppealMisMatch(appealById, patientByPersonId.getAppeals())) {
+            log.info("appeal with id {} not found", appealId);
+            throw new AppealNotFoundException("appeal with id " + appealId + " not found");
+        }
+
+        log.debug("[getAppealInfo request] to get appeal info - appealId: {}, doctorId: {}, patientId: {}",
+                appealId, doctorId, patientId);
+
+        GetAppealInfoResp response = appealBusinessService.getAppealInfo(doctorByEmployeeId, patientByPersonId, appealById);
 
         log.debug("[getAppealInfo response] response: {}", response);
 
         return response;
+    }
+
+    private boolean checkAppealMisMatch(Appeal appealById, Set<Appeal> appeals) {
+        return appealById == null || !appeals.contains(appealById);
+    }
+
+    private boolean checkPatientMisMatch(Patient patientByPersonId, long medicalOrganizationId) {
+        return patientByPersonId == null ||
+                medicalOrganizationId != patientByPersonId.getMedicalOrganization().getMedicalOrganizationId();
+    }
+
+    private boolean checkDoctorMisMatch(Doctor doctorByEmployeeId) {
+        JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
+        UUID authUserId = (UUID) authentication.getPrincipal();
+        return doctorByEmployeeId == null || !doctorByEmployeeId.getUserId().equals(authUserId);
     }
 
     /*

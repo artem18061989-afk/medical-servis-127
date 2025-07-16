@@ -20,9 +20,8 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     List<Doctor> findAllByUserIdWithDepAndMed(UUID userId);
 
     @EntityGraph(attributePaths = {
-            "department",
             "department.medicalOrganization"
     })
-    @Query("SELECT d FROM Doctor d WHERE d.employeeId = :doctor_id")
-    Doctor getByEmployeeIdWithDepAndOrg(Long doctor_id);
+    @Query("SELECT d FROM Doctor d WHERE d.employeeId = :doctorId")
+    Doctor getByEmployeeIdWithDepAndOrg(Long doctorId);
 }

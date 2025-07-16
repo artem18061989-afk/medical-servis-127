@@ -30,7 +30,12 @@ public class ExceptionHandlerAdvice {
     }
 
     @ExceptionHandler(BusinessValidationException.class)
-    public ResponseEntity<String> handleNotFoundException(BusinessValidationException ex) {
+    public ResponseEntity<String> handleBusinessValidationException(BusinessValidationException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(DoctorNotFoundException.class)
+    public ResponseEntity<String> handleNotFoundException(DoctorNotFoundException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
     }
 }

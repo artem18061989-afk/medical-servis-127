@@ -30,6 +30,11 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         return new GetCurrentPatientInfoResp(patientShortDto);
     }
 
+    @Override
+    public Patient getPatientByPersonIdAndAppealId(Long patientId, Long appealId) {
+        return patientService.getPatientByPersonId(patientId,appealId);
+    }
+
 
     private PersonShortDto fetchPersonData(Long personId) {
         PersonShortDto personDto = personFeignClient.getPersonShortDto(personId);

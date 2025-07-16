@@ -21,16 +21,14 @@ import java.time.LocalDate;
 import java.util.*;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, value = "/scripts/controller/outer/doctor/doctor_controller/GetAppealInfoIT.sql")
-@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS, value = "/scripts/controller/outer/doctor/doctor_controller/GetAppealInfoIT.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS, value = "/scripts/clear.sql")
 public class GetAppealInfoIT extends ContextIT {
     @MockBean
     private JwtProvider jwtProvider;
@@ -41,10 +39,12 @@ public class GetAppealInfoIT extends ContextIT {
     @MockBean
     private PersonFeignClient personFeignClient;
 
+    String accessToken = "Bearer token";
+
     @Test
     void getAppealInfo_success() throws Exception {
         long doctorId = 1001L;
-        long appealId = 1L;
+        long appealId = 51L;
         long patientId = 150L;
         UUID doctorUuid = UUID.fromString("63fcae3f-ae3c-48e8-b073-b91a2af624b5");
 
@@ -78,18 +78,17 @@ public class GetAppealInfoIT extends ContextIT {
 
         when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(anyLong()))
                 .thenReturn(mockStatusAndPositionShort);
-        when(personFeignClient.getPersonShortDtos(anyList()))
+        when(personFeignClient.getPersonShortDtos(anySet()))
                 .thenReturn(mockPersonShortDtos);
 
         when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
-        String accessToken = "Bearer token";
         mockMvc.perform(get("/api/medical/doctor/appeal/info")
-                        .param("appeal_id", String.valueOf(appealId))
-                        .param("doctor_id", String.valueOf(doctorId))
-                        .param("patient_id", String.valueOf(patientId))
+                        .param("appealId", String.valueOf(appealId))
+                        .param("doctorId", String.valueOf(doctorId))
+                        .param("patientId", String.valueOf(patientId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken)
                 )
@@ -101,11 +100,11 @@ public class GetAppealInfoIT extends ContextIT {
                 .andExpect(jsonPath("$.patient.person.personId").value(patientId))
                 .andExpect(jsonPath("$.patient.person.firstName").value("personName1"))
                 .andExpect(jsonPath("$.patient.person.lastName").value("personLastName1"))
-                .andExpect(jsonPath("$.disease.diseaseDepId").value(6))
-                .andExpect(jsonPath("$.disease.diseaseId").value(6))
+                .andExpect(jsonPath("$.disease.diseaseDepId").value(36))
+                .andExpect(jsonPath("$.disease.diseaseId").value(26))
                 .andExpect(jsonPath("$.disease.name").value("name6"))
                 .andExpect(jsonPath("$.disease.identifier").value("identifier6"))
-                .andExpect(jsonPath("$.visits[*].visitId").value(containsInAnyOrder(1)))
+                .andExpect(jsonPath("$.visits[*].visitId").value(containsInAnyOrder(61)))
                 .andExpect(jsonPath("$.visits[*].visitTime").value(containsInAnyOrder(
                         "2025-06-04T19:29:01.315459"
                 )))
@@ -117,8 +116,92 @@ public class GetAppealInfoIT extends ContextIT {
                 .andExpect(jsonPath("$.visits[*].doctor.position.id").value(containsInAnyOrder(1)))
                 .andExpect(jsonPath("$.visits[*].doctor.position.name").value(containsInAnyOrder("MEDICAL_STAFF")));
 
-        verify(personFeignClient, times(1)).getPersonShortDtos(anyList());
+        verify(personFeignClient, times(1)).getPersonShortDtos(anySet());
         verify(structureFeignClient, times(1)).getEmployeeStatusAndPositionShortDtoByEmployeeId(anyLong());
+    }
+
+    @Test
+    void getAppealInfo_shouldFailWhenDoctorUuidMismatch() throws Exception {
+        long doctorId = 1002L;
+        long appealId = 51L;
+        long patientId = 150L;
+
+        UUID userUuid = UUID.fromString("63fcae3f-ae3c-48e8-b073-b91a2af624b5");
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userUuid);
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT"), new Role("DOCTOR"), new Role("DIRECTOR")));
+        jwtInfoToken.setAuthenticated(true);
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+        mockMvc.perform(get("/api/medical/doctor/appeal/info")
+                        .param("appealId", String.valueOf(appealId))
+                        .param("doctorId", String.valueOf(doctorId))
+                        .param("patientId", String.valueOf(patientId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", accessToken)
+                )
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("doctor does not exist || UUID does not match"));
+    }
+
+    @Test
+    void getAppealInfo_shouldFailWhenPatientNotFound() throws Exception {
+        long doctorId = 1001L;
+        long appealId = 51L;
+        long patientId = 1500L;
+
+        UUID userUuid = UUID.fromString("63fcae3f-ae3c-48e8-b073-b91a2af624b5");
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userUuid);
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT"), new Role("DOCTOR"), new Role("DIRECTOR")));
+        jwtInfoToken.setAuthenticated(true);
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+        mockMvc.perform(get("/api/medical/doctor/appeal/info")
+                        .param("appealId", String.valueOf(appealId))
+                        .param("doctorId", String.valueOf(doctorId))
+                        .param("patientId", String.valueOf(patientId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", accessToken)
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("patient with id " + patientId + " not found"));
+    }
+
+    @Test
+    void getAppealInfo_shouldFailWhenAppealNotFound() throws Exception {
+        long doctorId = 1001L;
+        long appealId = 510L;
+        long patientId = 150L;
+
+        UUID userUuid = UUID.fromString("63fcae3f-ae3c-48e8-b073-b91a2af624b5");
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userUuid);
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT"), new Role("DOCTOR"), new Role("DIRECTOR")));
+        jwtInfoToken.setAuthenticated(true);
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+        mockMvc.perform(get("/api/medical/doctor/appeal/info")
+                        .param("appealId", String.valueOf(appealId))
+                        .param("doctorId", String.valueOf(doctorId))
+                        .param("patientId", String.valueOf(patientId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", accessToken)
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("patient with id " + patientId + " not found"));
     }
 }
 

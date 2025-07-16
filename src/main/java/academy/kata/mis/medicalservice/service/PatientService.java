@@ -6,4 +6,7 @@ import java.util.Optional;
 
 public interface PatientService {
     Optional<Patient> findPatientById(Long patientId);
+
+    Patient getPatientByPersonId(Long patientId, Long appealId);
 }
+

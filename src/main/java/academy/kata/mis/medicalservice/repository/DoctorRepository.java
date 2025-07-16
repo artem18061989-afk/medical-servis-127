@@ -25,4 +25,18 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
             WHERE d.employeeId = :employeeId
            """)
     Doctor findDoctorById(@Param("employeeId") long employeeId);
+
+    @Query("""
+            SELECT d.employeeId
+            From Doctor d
+            WHERE d.userId = :userId
+            """)
+    List<Long> findDoctorsIdsByUserId(UUID userId);
+
+    @Query("""
+            SELECT d.department.departmentId
+            FROM Doctor d
+            WHERE d.employeeId = :employeeId
+            """)
+    Long findDepartmentIdByEmployeeId(@Param("employeeId") long employeeId);
 }

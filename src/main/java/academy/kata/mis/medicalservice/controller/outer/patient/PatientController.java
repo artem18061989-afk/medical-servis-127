@@ -6,8 +6,8 @@ import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
-import jakarta.ws.rs.NotFoundException;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,7 +39,6 @@ public class PatientController {
 
     @Value("${spring.application.name}")
     private String appName;
-
 
 
     /* todo Сергей Литвиненко
@@ -96,7 +95,10 @@ public class PatientController {
 
     public Patient checkPatientAccess(Long patientId, UUID authenticatedUserId) {
         Patient patient = patientService.findPatientById(patientId)
-                .orElseThrow(() -> new NotFoundException("Patient with ID: " + patientId + " not found"));
+                .orElseThrow(() -> {
+                    log.error("Patient with id {} not found", patientId);
+                    return new NotFoundException("Patient not found");
+                });
 
         if (!patient.getUserId().equals(authenticatedUserId)) {
             log.error("User is not authorized to access patient with ID:");

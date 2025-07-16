@@ -21,7 +21,7 @@ public class DepartmentBusinessServiceImpl implements DepartmentBusinessService 
     private final StructureFeignClient structureFeignClient;
 
     @Override
-    public GetDepartmentsResp getAllDepartments(Registrar registrar) {
+    public GetDepartmentsResp getDepartments(Registrar registrar) {
         GetDepartmentNamesByIds response = structureFeignClient
                 .getDepartmentNamesByIds(registrar.getMedicalOrganization()
                         .getDepartments()

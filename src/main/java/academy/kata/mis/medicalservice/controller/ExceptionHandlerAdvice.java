@@ -41,7 +41,7 @@ public class ExceptionHandlerAdvice {
 
     @ExceptionHandler(RegistrarNotFoundException.class)
     public ResponseEntity<String> handleRegistrarNotFoundException(RegistrarNotFoundException ex) {
-        return new ResponseEntity<>(ex.getMessage(), HttpStatus.FORBIDDEN);
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
     }
 
 }

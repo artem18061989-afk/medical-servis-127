@@ -5,5 +5,5 @@ import academy.kata.mis.medicalservice.model.entity.Registrar;
 
 public interface DepartmentBusinessService {
 
-    GetDepartmentsResp getAllDepartments(Registrar registrar);
+    GetDepartmentsResp getDepartments(Registrar registrar);
 }

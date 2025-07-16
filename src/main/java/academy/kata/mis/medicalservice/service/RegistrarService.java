@@ -2,7 +2,9 @@ package academy.kata.mis.medicalservice.service;
 
 import academy.kata.mis.medicalservice.model.entity.Registrar;
 
+import java.util.Optional;
+
 public interface RegistrarService {
 
-    Registrar getRegistrarByEmployeeIdWithMedAndDep(Long employeeId);
+    Optional<Registrar> getRegistrarByEmployeeIdWithMedAndDep(Long employeeId);
 }

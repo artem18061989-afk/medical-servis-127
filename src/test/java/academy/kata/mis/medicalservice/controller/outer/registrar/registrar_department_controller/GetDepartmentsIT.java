@@ -7,23 +7,28 @@ import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.hamcrest.core.Is;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MvcResult;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
         value = "/scripts/controller/outer/registrar/registrar_department_controller/GetDepartments.sql")
@@ -102,11 +107,11 @@ class GetDepartmentsIT extends ContextIT {
 
         mockMvc.perform(
                         get(URL)
-                                .param("registrarId", anyString())
+                                .param("registrarId", String.valueOf(1001L))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", "Bearer token")
                 )
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -125,7 +130,10 @@ class GetDepartmentsIT extends ContextIT {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", accessToken)
                 )
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isForbidden())
+                .andExpect(content().string("Registrar was fired!"));
+
+        verify(structureFeignClient, times(1)).getEmployeeStatusByEmployeeIds(anySet());
     }
 
 
@@ -145,7 +153,33 @@ class GetDepartmentsIT extends ContextIT {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", accessToken)
                 )
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isForbidden())
+                .andExpect(content().string("Access not allowed!"));
+
+        verifyNoInteractions(structureFeignClient);
+    }
+
+
+    @Test
+    void getDepartments_RegistrarNotFoundFail() throws Exception {
+        mockAuthenticationToken("63fcae3f-ae3c-48e8-b073-b91a2af624b5", true, "REGISTRAR");
+
+        List<GetEmployeeStatusDto> employeeStatuses = List.of(
+                new GetEmployeeStatusDto(1001L, "WORK")
+        );
+
+        when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet())).thenReturn(employeeStatuses);
+
+        mockMvc.perform(
+                        get(URL)
+                                .param("registrarId", String.valueOf(2002L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Registrar not found!"));
+
+        verifyNoInteractions(structureFeignClient);
     }
 
     void mockAuthenticationToken(String id, boolean authenticated, String... roles)

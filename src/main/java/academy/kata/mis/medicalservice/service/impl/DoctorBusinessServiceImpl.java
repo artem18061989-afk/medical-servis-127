@@ -1,10 +1,10 @@
 package academy.kata.mis.medicalservice.service.impl;
 
-import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentDoctorInfoResp;
-import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
-import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationDto;
+import academy.kata.mis.medicalservice.dto.contract.doctor.*;
 import academy.kata.mis.medicalservice.dto.entity.building.BuildingShortDto;
 import academy.kata.mis.medicalservice.dto.entity.cabinet.CabinetShortDto;
+import academy.kata.mis.medicalservice.dto.entity.day.DayWithDoctorsDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithTalonsShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithDoctorsShortDto;
@@ -22,11 +22,14 @@ import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DoctorBusinessServiceImpl implements DoctorBusinessService {
@@ -106,5 +109,22 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
         CabinetShortDto cabinetShortDto = getDoctorInformationDto.cabinetShortDto();
 
         return new GetCurrentDoctorInfoResp(employeeId, personShortDto, positionShortDto, organizationDto, buildingShortDto, cabinetShortDto);
+    }
+
+    @Override
+    public GetDoctorCurrentDayTalonsResp getDoctorCurrentDayTalonsResp(Doctor doctor, LocalDate now, PositionShortDto positionShort) {
+        long doctorPersonId = doctor.getPersonId();
+        log.debug("[getPersonShortDto method] with person id: {}", doctorPersonId);
+        PersonShortDto personShortDto = personFeignClient.getPersonShortDto(doctorPersonId);
+        DoctorWithTalonsShortDto doctorWithTalonsShortDto = doctorMapper.createDoctorWithTalonsShort(
+                doctor,
+                positionShort,
+                personShortDto);
+        return GetDoctorCurrentDayTalonsResp.builder()
+                .day(DayWithDoctorsDto.builder()
+                        .date(now)
+                        .doctors(Collections.singletonList(doctorWithTalonsShortDto))
+                        .build())
+                .build();
     }
 }

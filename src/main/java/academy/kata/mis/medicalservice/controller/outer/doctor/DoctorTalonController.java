@@ -2,17 +2,38 @@ package academy.kata.mis.medicalservice.controller.outer.doctor;
 
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorCurrentDayTalonsResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorTalonsByParamResp;
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetTalonInfoResp;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
+import academy.kata.mis.medicalservice.model.exception.AuthException;
+import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
+import academy.kata.mis.medicalservice.service.DoctorBusinessService;
+import academy.kata.mis.medicalservice.service.DoctorService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
-//@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
+@Slf4j
+@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
 @RestController
 @RequestMapping("/api/medical/doctor/talon")
+@RequiredArgsConstructor
 public class DoctorTalonController {
+    private final DoctorService doctorService;
+    private final DoctorBusinessService doctorBusinessService;
+    private final StructureFeignClient structureFeignClient;
 
     /* todo Евгений Куракин
      доктор получает свои талоны на сегодня
@@ -24,8 +45,30 @@ public class DoctorTalonController {
      необходимо:
       - вернуть все талоны доктора на сегодняшний день отсортированные по времени приема
      */
-    public GetDoctorCurrentDayTalonsResp getDoctorCurrentDayTalons(Long doctorId) {
-        return null;
+    @GetMapping("/current-day")
+    public GetDoctorCurrentDayTalonsResp getDoctorCurrentDayTalons(@RequestParam Long doctorId, Principal principal) {
+        log.debug("get doctor current day talons by doctorId: {}", doctorId);
+        LocalDate now = LocalDate.now();
+        Doctor doctor = doctorService.getDoctorWithTalonsByIdAndDate(doctorId, now);
+        if (checkDoctorMisMatch(doctor, principal)) {
+            log.debug("doctor with id {} has already been mismatched", doctorId);
+            throw new AuthException("doctor with id " + doctorId + " has already been mismatched");
+        }
+        GetEmployeeStatusAndPositionShortDtoResp statusAndPosition =
+                structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId);
+        if (statusAndPosition.status().equals(EmployeeStatus.FIRED)) {
+            log.debug("doctor with id: {} is fired", doctorId);
+            throw new BusinessValidationException("doctor with id: " + doctorId + " is fired");
+        }
+        GetDoctorCurrentDayTalonsResp doctorCurrentDayTalonsResp =
+                doctorBusinessService.getDoctorCurrentDayTalonsResp(doctor, now, statusAndPosition.positionShortDto());
+        log.debug("getDoctorCurrentDayTalons result: {}", doctorCurrentDayTalonsResp);
+        return doctorCurrentDayTalonsResp;
+    }
+
+    private boolean checkDoctorMisMatch(Doctor doctor, Principal principal) {
+        UUID uuid = UUID.fromString(principal.getName());
+        return doctor == null || !doctor.getUserId().equals(uuid);
     }
 
     /*

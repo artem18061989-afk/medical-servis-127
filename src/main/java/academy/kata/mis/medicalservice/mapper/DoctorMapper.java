@@ -2,12 +2,13 @@ package academy.kata.mis.medicalservice.mapper;
 
 import academy.kata.mis.medicalservice.dto.entity.department.DepartmentShortDto;
 import academy.kata.mis.medicalservice.dto.entity.department.DepartmentWithDoctorsDto;
-import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorForDirectorDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithTalonsShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithDoctorsShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
+import academy.kata.mis.medicalservice.dto.entity.talon.TalonShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetOrganizationNamesWithIds;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
@@ -92,5 +93,25 @@ public class DoctorMapper {
                         positions
                 ))
                 .toList();
+    }
+
+    public DoctorWithTalonsShortDto createDoctorWithTalonsShort(Doctor doctor,
+                                                                PositionShortDto positionShortDto,
+                                                                PersonShortDto personShortDto) {
+        DoctorShortDto doctorShortDto = DoctorShortDto.builder()
+                .doctorId(doctor.getEmployeeId())
+                .person(personShortDto)
+                .position(positionShortDto)
+                .build();
+        List<TalonShortDto> talons = doctor.getTalons().stream()
+                .map(talon -> {
+                    boolean isAssigned = talon.getPatient() != null;
+                    return new TalonShortDto(talon.getId(), talon.getDatetime().toLocalTime(), isAssigned);
+                })
+                .toList();
+        return DoctorWithTalonsShortDto.builder()
+                .doctor(doctorShortDto)
+                .talons(talons)
+                .build();
     }
 }

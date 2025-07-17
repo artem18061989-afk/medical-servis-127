@@ -42,12 +42,12 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     Long findDepartmentIdByEmployeeId(@Param("employeeId") long employeeId);
 
     @Query("""
-                SELECT d FROM Doctor d
-                LEFT JOIN FETCH d.talons t
-                LEFT JOIN FETCH t.patient p
-                WHERE d.employeeId= :doctorId
-                AND (:date IS NULL OR FUNCTION('DATE',t.datetime)= :date)
-                ORDER BY t.datetime
+            SELECT DISTINCT d FROM Doctor d
+            LEFT JOIN FETCH d.talons t 
+            LEFT JOIN FETCH t.patient p
+            WHERE d.employeeId = :doctorId
+            AND (t IS NULL OR CAST(t.datetime AS date) = :date)
+            ORDER BY t.datetime
             """)
-    Doctor getDoctorWithTalonsByIdAndDate(Long doctorId, LocalDate date);
+    Doctor getDoctorWithTalonsByIdAndDate(@Param("doctorId") Long doctorId, @Param("date") LocalDate date);
 }

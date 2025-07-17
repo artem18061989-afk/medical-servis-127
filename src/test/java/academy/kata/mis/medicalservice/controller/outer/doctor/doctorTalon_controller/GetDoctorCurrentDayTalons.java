@@ -1,0 +1,116 @@
+package academy.kata.mis.medicalservice.controller.outer.doctor.doctorTalon_controller;
+
+import academy.kata.mis.medicalservice.ContextIT;
+import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
+import academy.kata.mis.medicalservice.dto.auth.Role;
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
+import academy.kata.mis.medicalservice.feign.PersonFeignClient;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.service.DoctorService;
+import academy.kata.mis.medicalservice.util.JwtProvider;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.time.LocalDate;
+import java.util.Set;
+import java.util.UUID;
+
+import static academy.kata.mis.medicalservice.model.enums.Gender.MALE;
+import static org.hamcrest.Matchers.is;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, value = "/scripts/controller/outer/doctor/doctorTalon_controller/GetDoctorCurrentDayTalons.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
+public class GetDoctorCurrentDayTalons extends ContextIT {
+    @MockBean
+    private JwtProvider jwtProvider;
+
+    @MockBean
+    private StructureFeignClient structureFeignClient;
+
+    @MockBean
+    private PersonFeignClient personFeignClient;
+
+    @Autowired
+    private DoctorService doctorService;
+
+    private final String accessToken = "Bearer token";
+
+    @ParameterizedTest
+    @ValueSource(longs = {1001L})
+    void getDoctorCurrentDayTalons_success(long doctorId) throws Exception {
+        Doctor doctor = doctorService.findDoctorById(doctorId);
+        UUID userId = doctor.getUserId();
+        LocalDate today = LocalDate.now();
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userId);
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT"), new Role("DOCTOR"), new Role("DIRECTOR")));
+        jwtInfoToken.setAuthenticated(true);
+
+        PersonShortDto mockPerson = PersonShortDto.builder()
+                .personId(doctor.getPersonId())
+                .firstName("John")
+                .lastName("Doe")
+                .patronymic("null")
+                .gender(MALE)
+                .birthday(LocalDate.parse("1000-01-01"))
+                .build();
+
+        PositionShortDto mockPosition = PositionShortDto.builder()
+                .id(11L)
+                .name("position 1")
+                .build();
+
+        GetEmployeeStatusAndPositionShortDtoResp dtoResp = GetEmployeeStatusAndPositionShortDtoResp.builder()
+                .status(EmployeeStatus.WORK)
+                .positionShortDto(mockPosition)
+                .build();
+
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(anyLong())).thenReturn(dtoResp);
+        when(personFeignClient.getPersonShortDto(doctorId)).thenReturn(mockPerson);
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+        mockMvc.perform(
+                        get("/api/medical/doctor/talon/current-day")
+                                .param("doctorId", String.valueOf(doctorId))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken))
+                .andExpect(status().isOk())
+                .andExpect(result -> Assertions.assertEquals(jwtInfoToken.getUserId(), userId))
+                .andExpect(result -> Assertions.assertNotNull(doctor))
+                .andExpect(result -> Assertions.assertEquals(EmployeeStatus.WORK, dtoResp.status()))
+                .andExpect(jsonPath("$.day.date", is(today.toString())))
+                .andExpect(jsonPath("$.day.doctors.length()", is(1)))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.doctorId", is(doctor.getEmployeeId())))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.person.personId", is(doctor.getPersonId())))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.person.firstName", is(mockPerson.firstName())))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.person.lastName", is(mockPerson.lastName())))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.person.patronymic", is(mockPerson.patronymic())))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.person.gender", is(mockPerson.gender().name())))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.person.birthday", is(mockPerson.birthday().toString())))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.position.id", is(mockPosition.id())))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.position.name", is(mockPosition.name())));
+
+        verify(jwtProvider, times(1)).getAuthentication("token");
+        verify(structureFeignClient, times(1)).getEmployeeStatusAndPositionShortDtoByEmployeeId(anyLong());
+        verify(personFeignClient, times(1)).getPersonShortDto(anyLong());
+    }
+}

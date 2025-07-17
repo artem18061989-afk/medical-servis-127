@@ -3,6 +3,9 @@ package academy.kata.mis.medicalservice.repository;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface RegistrarRepository extends JpaRepository<Registrar, Long> {
+import java.util.List;
+import java.util.UUID;
 
+public interface RegistrarRepository extends JpaRepository<Registrar, Long> {
+    List<Registrar> findRegistrarsByUserId(UUID userId);
 }

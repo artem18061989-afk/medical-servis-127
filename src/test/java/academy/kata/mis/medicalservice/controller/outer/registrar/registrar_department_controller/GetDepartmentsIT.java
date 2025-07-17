@@ -7,16 +7,13 @@ import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
-import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.hamcrest.core.Is;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.Arrays;
 import java.util.List;
@@ -83,7 +80,6 @@ class GetDepartmentsIT extends ContextIT {
 
         verify(structureFeignClient, times(1)).getEmployeeStatusByEmployeeIds(anySet());
         verify(structureFeignClient, times(1)).getDepartmentNamesByIds(anySet());
-        verify(structureFeignClient, times(1)).getOrganizationById(anyLong());
     }
 
     @Test

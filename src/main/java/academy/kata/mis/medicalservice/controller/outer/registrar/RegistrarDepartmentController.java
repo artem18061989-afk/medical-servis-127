@@ -5,7 +5,6 @@ import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetDepartmentsResp;
-import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
@@ -138,11 +137,8 @@ public class RegistrarDepartmentController {
         GetDepartmentsResp response = departmentBusinessService.getDepartments(registrar);
         log.debug("[getDepartments] response={}", response);
 
-        OrganizationDto organizationDto = structureFeignClient.getOrganizationById(registrar
-                .getMedicalOrganization()
-                .getMedicalOrganizationId());
         kafkaAuditMessageClient.sendMessage(kafkaAuditMessageClient.createAuditMessageDto(
-                organizationDto.id(),
+                registrar.getMedicalOrganization().getMedicalOrganizationId(),
                 EventType.MANUAL,
                 UUID.randomUUID().toString(),
                 applicationName,

@@ -145,7 +145,7 @@ public class GetAppealInfoIT extends ContextIT {
                         .header("Authorization", accessToken)
                 )
                 .andExpect(status().isUnauthorized())
-                .andExpect(content().string("doctor does not exist || UUID does not match"));
+                .andExpect(content().string("doctor with id " + doctorId + " has been mismatched"));
     }
 
     @Test

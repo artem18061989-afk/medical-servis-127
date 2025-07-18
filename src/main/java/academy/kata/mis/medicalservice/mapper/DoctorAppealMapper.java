@@ -13,7 +13,7 @@ import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Visit;
 import academy.kata.mis.medicalservice.model.entity.directory.Disease;
 import academy.kata.mis.medicalservice.model.exception.DoctorNotFoundException;
-import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -27,54 +27,54 @@ public class DoctorAppealMapper {
     public GetAppealInfoResp getGetAppealInfoResp(Doctor doctor,
                                                   Long patientId,
                                                   Appeal appeal,
-                                                  List<PersonShortDto> personShortDtos,
-                                                  GetEmployeeStatusAndPositionShortDtoResp statusAndPositionShortDtoResp) {
-        PatientShortDto patientShortDto = null;
-        DoctorShortDto doctorShortDto = null;
-        for (PersonShortDto dto : personShortDtos) {
+                                                  List<PersonShortDto> personShorts,
+                                                  GetEmployeeStatusAndPositionShortDtoResp statusAndPosition) {
+        PatientShortDto patientShort = null;
+        DoctorShortDto doctorShort = null;
+        for (PersonShortDto dto : personShorts) {
             if (dto.personId() == doctor.getPersonId()) {
-                doctorShortDto = DoctorShortDto.builder()
+                doctorShort = DoctorShortDto.builder()
                         .doctorId(doctor.getEmployeeId())
                         .person(dto)
-                        .position(statusAndPositionShortDtoResp.positionShortDto())
+                        .position(statusAndPosition.positionShortDto())
                         .build();
             } else {
-                patientShortDto = PatientShortDto.builder()
+                patientShort = PatientShortDto.builder()
                         .patientId(patientId)
                         .person(dto)
                         .build();
             }
         }
 
-        DiseaseDepShortDto diseaseDepShortDto = getDiseaseDepShortDto(appeal, doctorShortDto, patientShortDto);
+        DiseaseDepShortDto diseaseDepShort = getDiseaseDepShortDto(appeal, doctorShort, patientShort);
 
         Set<Visit> visits = appeal.getVisits();
-        List<VisitShortDto> visitShortDtos = new ArrayList<>();
+        List<VisitShortDto> visitShorts = new ArrayList<>();
         for (Visit visit : visits) {
             if (visit.getDoctor().getEmployeeId() == doctor.getEmployeeId()) {
-                VisitShortDto visitShortDto = new VisitShortDto(visit.getId(), visit.getVisitTime(), doctorShortDto);
-                visitShortDtos.add(visitShortDto);
+                VisitShortDto visitShort = new VisitShortDto(visit.getId(), visit.getVisitTime(), doctorShort);
+                visitShorts.add(visitShort);
             }
         }
 
         return GetAppealInfoResp.builder()
                 .appealId(appeal.getId())
                 .appealStatus(appeal.getStatus())
-                .patient(patientShortDto)
-                .disease(diseaseDepShortDto)
-                .visits(visitShortDtos)
+                .patient(patientShort)
+                .disease(diseaseDepShort)
+                .visits(visitShorts)
                 .build();
     }
 
-    private static DiseaseDepShortDto getDiseaseDepShortDto(Appeal appealById, DoctorShortDto doctorShortDto, PatientShortDto patientShortDto) {
-        if (doctorShortDto == null) {
+    private static DiseaseDepShortDto getDiseaseDepShortDto(Appeal appeal, DoctorShortDto doctorShort, PatientShortDto patientShort) {
+        if (doctorShort == null) {
             throw new DoctorNotFoundException("Doctor not found in personShortDto list");
         }
-        if (patientShortDto == null) {
-            throw new PatientNotFoundException("Patient not found in personShortDto list");
+        if (patientShort == null) {
+            throw new NotFoundException("Patient not found in personShortDto list");
         }
 
-        DiseaseDep diseaseDep = appealById.getDiseaseDep();
+        DiseaseDep diseaseDep = appeal.getDiseaseDep();
         Disease disease = diseaseDep.getDisease();
         return new DiseaseDepShortDto(
                 diseaseDep.getId(),

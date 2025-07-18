@@ -69,7 +69,7 @@ public class DoctorServiceImpl implements DoctorService {
     }
 
     @Override
-    public Doctor getDoctorByEmployeeId(Long doctorId) {
-        return doctorRepository.getByEmployeeIdWithDepAndOrg(doctorId);
+    public Doctor getDoctorByEmployeeIdWithMedOrg(Long doctorId) {
+        return doctorRepository.getByEmployeeIdWithMedOrg(doctorId);
     }
 }

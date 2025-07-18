@@ -2,11 +2,9 @@ package academy.kata.mis.medicalservice.mapper;
 
 import academy.kata.mis.medicalservice.dto.entity.department.DepartmentShortDto;
 import academy.kata.mis.medicalservice.dto.entity.department.DepartmentWithDoctorsDto;
-import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorForDirectorDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithDoctorsShortDto;
-import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetOrganizationNamesWithIds;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;

@@ -16,6 +16,6 @@ public interface DoctorService {
 
     Long getDepartmentIdByDoctorId(long doctorId);
 
-    Doctor getDoctorByEmployeeId(Long doctorId);
+    Doctor getDoctorByEmployeeIdWithMedOrg(Long doctorId);
 }
 

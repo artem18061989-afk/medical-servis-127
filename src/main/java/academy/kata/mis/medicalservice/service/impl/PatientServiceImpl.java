@@ -27,7 +27,7 @@ public class PatientServiceImpl implements PatientService {
     }
 
     @Override
-    public Patient getPatientByPersonId(Long patientId, Long appealId) {
+    public Patient getByPatientIdWithOrgAndAppeals(Long patientId, Long appealId) {
         return patientRepository.getByPatientIdWithOrgAndAppeals(patientId, appealId);
     }
 }

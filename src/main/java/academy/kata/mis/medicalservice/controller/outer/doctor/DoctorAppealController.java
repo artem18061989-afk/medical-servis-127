@@ -1,28 +1,30 @@
 package academy.kata.mis.medicalservice.controller.outer.doctor;
 
 import academy.kata.mis.auditclient.annotation.AuditClient;
-import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
-import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.feign.PersonFeignClient;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
-import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
-import academy.kata.mis.medicalservice.service.AppealBusinessService;
-import academy.kata.mis.medicalservice.service.DoctorBusinessService;
-import academy.kata.mis.medicalservice.service.PatientBusinessService;
+import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
+import academy.kata.mis.medicalservice.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -33,11 +35,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @RequestMapping("/api/medical/doctor/appeal")
 public class DoctorAppealController {
-
+    private final AppealService appealService;
+    private final DoctorService doctorService;
+    private final PatientService patientService;
+    private final StructureFeignClient structureFeignClient;
+    private final PersonFeignClient personFeignClient;
     private final AppealBusinessService appealBusinessService;
-    private final KafkaAuditMessageClient kafkaAuditMessageClient;
-    private final DoctorBusinessService doctorBusinessService;
-    private final PatientBusinessService patientBusinessService;
 
     /* todo Димитрий Алексашкин
     Доктор получает информацию об обращениях пациента
@@ -87,52 +90,55 @@ public class DoctorAppealController {
     @GetMapping("/info")
     public GetAppealInfoResp getAppealInfo(@RequestParam Long appealId,
                                            @RequestParam Long doctorId,
-                                           @RequestParam Long patientId) {
-        log.debug("[getDoctorByEmployeeId request] employeeId={}", doctorId);
-        Doctor doctorByEmployeeId = doctorBusinessService.getDoctorByEmployeeId(doctorId);
-        if (checkDoctorMisMatch(doctorByEmployeeId)) {
-            log.info("doctor does not exist || UUID does not match");
-            throw new AuthException("doctor does not exist || UUID does not match");
+                                           @RequestParam Long patientId,
+                                           Principal principal) {
+        log.debug("[getAppealInfo request] with params: appealId={},doctorId={},patientId={}", appealId, doctorId, patientId);
+        Doctor doctor = doctorService.getDoctorByEmployeeIdWithMedOrg(doctorId);
+        if (checkDoctorMisMatch(doctor, principal)) {
+            log.debug("doctor with id: {} has been mismatched", doctorId);
+            throw new AuthException("doctor with id " + doctorId + " has been mismatched");
         }
-
-        log.debug("[getPatientByPersonId request] personId={}", patientId);
-        Patient patientByPersonId = patientBusinessService.getPatientByPersonIdAndAppealId(patientId,appealId);
-        if (checkPatientMisMatch(patientByPersonId,
-                doctorByEmployeeId.getDepartment().getMedicalOrganization().getMedicalOrganizationId())) {
-            log.info("patient with id {} not found", patientId);
-            throw new PatientNotFoundException("patient with id " + patientId + " not found");
+        Patient patient = patientService.getByPatientIdWithOrgAndAppeals(patientId, appealId);
+        if (checkPatientMisMatch(patient,
+                doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId())) {
+            log.debug("patient with id {} not found", patientId);
+            throw new NotFoundException("patient with id " + patientId + " not found");
         }
-
-        log.debug("[getAppealById request] id={}", appealId);
-        Appeal appealById = appealBusinessService.getAppealById(appealId);
-        if (checkAppealMisMatch(appealById, patientByPersonId.getAppeals())) {
-            log.info("appeal with id {} not found", appealId);
-            throw new AppealNotFoundException("appeal with id " + appealId + " not found");
+        Appeal appeal = appealService.getAppealById(appealId);
+        if (checkAppealMisMatch(appeal, patient.getAppeals())) {
+            log.debug("appeal with id {} not found or patient does not have this appeal", appealId);
+            throw new AppealNotFoundException("appeal with id " + appealId + " not found or patient does not have this appeal");
         }
-
-        log.debug("[getAppealInfo request] to get appeal info - appealId: {}, doctorId: {}, patientId: {}",
-                appealId, doctorId, patientId);
-
-        GetAppealInfoResp response = appealBusinessService.getAppealInfo(doctorByEmployeeId, patientByPersonId, appealById);
-
+        GetEmployeeStatusAndPositionShortDtoResp statusAndPositionShortDtoResp =
+                structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId);
+        if (statusAndPositionShortDtoResp.status().equals(EmployeeStatus.FIRED)) {
+            log.debug("doctor with {} is FIRED", doctorId);
+            throw new BusinessValidationException("doctor with " + doctorId + " is FIRED");
+        }
+        Set<Long> personIds = Set.of(doctor.getPersonId(), patientId);
+        List<PersonShortDto> personShorts = personFeignClient.getPersonShortDtos(personIds);
+        GetAppealInfoResp response = appealBusinessService.getAppealInfo(
+                doctor,
+                patient,
+                appeal,
+                personShorts,
+                statusAndPositionShortDtoResp);
         log.debug("[getAppealInfo response] response: {}", response);
-
         return response;
     }
 
-    private boolean checkAppealMisMatch(Appeal appealById, Set<Appeal> appeals) {
-        return appealById == null || !appeals.contains(appealById);
+    private boolean checkAppealMisMatch(Appeal appeal, Set<Appeal> appeals) {
+        return appeal == null || !appeals.contains(appeal);
     }
 
-    private boolean checkPatientMisMatch(Patient patientByPersonId, long medicalOrganizationId) {
-        return patientByPersonId == null ||
-                medicalOrganizationId != patientByPersonId.getMedicalOrganization().getMedicalOrganizationId();
+    private boolean checkPatientMisMatch(Patient patient, long medicalOrganizationId) {
+        return patient == null ||
+                medicalOrganizationId != patient.getMedicalOrganization().getMedicalOrganizationId();
     }
 
-    private boolean checkDoctorMisMatch(Doctor doctorByEmployeeId) {
-        JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
-        UUID authUserId = (UUID) authentication.getPrincipal();
-        return doctorByEmployeeId == null || !doctorByEmployeeId.getUserId().equals(authUserId);
+    private boolean checkDoctorMisMatch(Doctor doctor, Principal principal) {
+        UUID authUserId = UUID.fromString(principal.getName());
+        return doctor == null || !doctor.getUserId().equals(authUserId);
     }
 
     /*

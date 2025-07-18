@@ -11,6 +11,6 @@ public interface PatientService {
 
     List<Patient> findAllByUserIdWithOrganizationAndpatients(UUID userId);
 
-    Patient getPatientByPersonId(Long patientId, Long appealId);
+    Patient getByPatientIdWithOrgAndAppeals(Long patientId, Long appealId);
 }
 

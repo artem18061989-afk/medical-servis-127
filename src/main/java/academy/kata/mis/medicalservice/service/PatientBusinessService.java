@@ -11,5 +11,4 @@ public interface PatientBusinessService {
 
     GetCurrentUserPatientsResp getCurrentUserPatient(UUID userId);
 
-    Patient getPatientByPersonIdAndAppealId(Long patientId, Long appealId);
 }

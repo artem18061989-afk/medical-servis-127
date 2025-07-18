@@ -44,7 +44,6 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
         Set<Long> employeeIds = doctors.stream()
                 .map(Doctor::getEmployeeId)
                 .collect(Collectors.toSet());
-
         Map<Long, String> employeeStatuses = structureFeignClient.getEmployeeStatusByEmployeeIds(employeeIds).stream()
                 .collect(Collectors.toMap(GetEmployeeStatusDto::employeeId, GetEmployeeStatusDto::status));
         List<Doctor> workingDoctors = getWorkingDoctors(doctors, employeeStatuses);
@@ -76,12 +75,6 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
         );
         return new GetCurrentUserDoctorsResp(organizationDtos);
     }
-
-    @Override
-    public Doctor getDoctorByEmployeeId(Long doctorId) {
-        return doctorService.getDoctorByEmployeeId(doctorId);
-    }
-
 
     private GetCurrentUserDoctorsResp emptyAnswer() {
         return new GetCurrentUserDoctorsResp(Collections.emptyList());

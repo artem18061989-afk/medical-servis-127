@@ -1,22 +1,71 @@
 package academy.kata.mis.medicalservice.service.impl;
 
+import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.model.exception.EmployeeStatusException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.repository.DoctorRepository;
 import academy.kata.mis.medicalservice.service.DoctorService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class DoctorServiceImpl implements DoctorService {
+
     private final DoctorRepository doctorRepository;
+    private final StructureFeignClient structureFeignClient;
 
     @Override
     public List<Doctor> findAllByUserIdWithDepAndMed(UUID userId) {
         return doctorRepository.findAllByUserIdWithDepAndMed(userId);
+    }
+
+    @Override
+    public Doctor findDoctorById(long employeeId) {
+        return doctorRepository.findDoctorById(employeeId);
+    }
+
+    @Override
+    public List<Long> getDoctorsIdsByUserId(UUID userId) {
+        List<Long> doctorsIds = doctorRepository.findDoctorsIdsByUserId(userId);
+        if(doctorsIds.isEmpty()) {
+            log.error("No doctor found for userId: {}", userId);
+            throw new NotFoundException("Doctor not found");
+        }
+        return doctorsIds;
+    }
+
+    @Override
+    public Long getDepartmentIdByDoctorId(long doctorId) {
+        Long departmentId = doctorRepository.findDepartmentIdByEmployeeId(doctorId);
+        if(departmentId == null) {
+            log.error("Doctor or department with doctor id: {} not found", doctorId);
+            throw new NotFoundException("Department or doctor not found");
+        }
+        return departmentId;
+    }
+
+    @Override
+    public void validateEmployeeStatus(long doctorId) {
+
+        GetEmployeeStatusDto employeeStatusDto = structureFeignClient
+                .getEmployeeStatusByEmployeeIds(Set.of(doctorId)).stream().findFirst().orElseThrow(
+                        () -> new NotFoundException("Employee dto not found")
+                );
+
+        if (!EmployeeStatus.WORK.name().equals(employeeStatusDto.status())) {
+            log.error("Invalid employee status for doctorId: {}, status: {}", doctorId, employeeStatusDto.status());
+            throw new EmployeeStatusException("Invalid employee status. Employee status must be WORK");
+        }
     }
 
     @Override

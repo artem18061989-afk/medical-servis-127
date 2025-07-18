@@ -15,5 +15,6 @@ public interface PersonFeignClient {
     PersonShortDto getPersonShortDto(@RequestParam(name = "person_id") long personId);
 
     @GetMapping("/internal/person/shorts/by-ids")
-    List<PersonShortDto> getPersonShortDtos(@RequestParam(name = "personIds") Set<Long> personIds);
+    List<PersonShortDto> getPersonShortDtos(@RequestParam(name = "person_ids") Set<Long> ids);
+
 }

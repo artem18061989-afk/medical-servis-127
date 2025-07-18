@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -54,12 +53,6 @@ public class DoctorServiceImpl implements DoctorService {
         }
         return departmentId;
     }
-
-    @Override
-    public Doctor getDoctorWithTalonsByIdAndDate(Long doctorId, LocalDate date) {
-        return doctorRepository.getDoctorWithTalonsByIdAndDate(doctorId, date);
-    }
-
 
     @Override
     public void validateEmployeeStatus(long doctorId) {

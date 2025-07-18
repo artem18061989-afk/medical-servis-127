@@ -1,6 +1,7 @@
 package academy.kata.mis.medicalservice.repository;
 
 import academy.kata.mis.medicalservice.model.entity.Doctor;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,10 +21,10 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     List<Doctor> findAllByUserIdWithDepAndMed(UUID userId);
 
     @Query("""
-            SELECT d
-            FROM Doctor d
-            WHERE d.employeeId = :employeeId
-           """)
+             SELECT d
+             FROM Doctor d
+             WHERE d.employeeId = :employeeId
+            """)
     Doctor findDoctorById(@Param("employeeId") long employeeId);
 
     @Query("""
@@ -39,4 +40,10 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
             WHERE d.employeeId = :employeeId
             """)
     Long findDepartmentIdByEmployeeId(@Param("employeeId") long employeeId);
+
+    @EntityGraph(attributePaths = {
+            "department.medicalOrganization"
+    })
+    @Query("SELECT d FROM Doctor d WHERE d.employeeId = :doctorId")
+    Doctor getByEmployeeIdWithMedOrg(Long doctorId);
 }

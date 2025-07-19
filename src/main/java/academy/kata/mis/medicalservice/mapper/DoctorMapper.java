@@ -6,7 +6,6 @@ import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithTalonsShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithDoctorsShortDto;
-import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.entity.talon.TalonShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetOrganizationNamesWithIds;

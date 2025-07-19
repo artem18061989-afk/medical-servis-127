@@ -69,4 +69,9 @@ public class DoctorServiceImpl implements DoctorService {
             throw new EmployeeStatusException("Invalid employee status. Employee status must be WORK");
         }
     }
+
+    @Override
+    public Doctor getDoctorByEmployeeIdWithMedOrg(Long doctorId) {
+        return doctorRepository.getByEmployeeIdWithMedOrg(doctorId);
+    }
 }

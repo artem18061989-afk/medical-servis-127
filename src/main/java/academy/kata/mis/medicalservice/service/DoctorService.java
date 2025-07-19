@@ -15,5 +15,7 @@ public interface DoctorService {
     void validateEmployeeStatus(long doctorId);
 
     Long getDepartmentIdByDoctorId(long doctorId);
+
+    Doctor getDoctorByEmployeeIdWithMedOrg(Long doctorId);
 }
 

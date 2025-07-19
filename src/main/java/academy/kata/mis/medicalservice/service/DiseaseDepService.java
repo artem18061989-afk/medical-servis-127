@@ -5,8 +5,6 @@ import academy.kata.mis.medicalservice.model.enums.UsableStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.util.UUID;
-
 public interface DiseaseDepService {
     Page<DiseaseDepDto> getDiseaseByDep(long departmentId,
                                         String diseaseName,

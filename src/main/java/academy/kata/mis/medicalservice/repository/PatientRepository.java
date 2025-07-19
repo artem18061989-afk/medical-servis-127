@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.UUID;
 
 import java.util.Optional;
-import java.util.UUID;
 
 public interface PatientRepository extends JpaRepository<Patient, Long> {
     Optional<Patient> findByUserId(UUID userId);
@@ -20,4 +19,14 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
             WHERE p.userId = :userId
             """)
     List<Patient> findAllByUserIdWithOrganization(UUID userId);
+
+    @Query("""
+            SELECT DISTINCT p FROM Patient p
+            LEFT JOIN FETCH p.appeals a
+            LEFT JOIN FETCH p.medicalOrganization
+            LEFT JOIN FETCH p.talons
+            WHERE p.personId = :patientId
+            AND (:appealId IS NULL OR a.id = :appealId)
+            """)
+    Patient getByPatientIdWithOrgAndAppeals(Long patientId, Long appealId);
 }

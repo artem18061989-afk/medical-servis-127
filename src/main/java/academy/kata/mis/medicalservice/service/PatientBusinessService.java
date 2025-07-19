@@ -8,5 +8,7 @@ import java.util.UUID;
 
 public interface PatientBusinessService {
     GetCurrentPatientInfoResp getCurrentPatientInfo(Patient patient);
+
     GetCurrentUserPatientsResp getCurrentUserPatient(UUID userId);
+
 }

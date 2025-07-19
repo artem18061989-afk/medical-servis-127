@@ -54,8 +54,8 @@ public class DoctorTalonController {
         LocalDate now = LocalDate.now();
         Doctor doctor = doctorService.findDoctorById(doctorId);
         if (checkDoctorMisMatch(doctor, principal)) {
-            log.debug("doctor with id {} does not exist or have wrong authentification", doctorId);
-            throw new AuthException("doctor with id " + doctorId + " has already been mismatched");
+            log.debug("doctor with id {} have wrong authentification", doctorId);
+            throw new AuthException("doctor with id " + doctorId + " have wrong authentification");
         }
         log.debug("get doctor current day talons by doctorId: {}", doctorId);
         Set<Talon> talons = talonService.findTalonsByDoctorIdAndDate(doctorId, now);
@@ -77,7 +77,7 @@ public class DoctorTalonController {
 
     private boolean checkDoctorMisMatch(Doctor doctor, Principal principal) {
         UUID uuid = UUID.fromString(principal.getName());
-        return doctor == null || !doctor.getUserId().equals(uuid);
+        return !doctor.getUserId().equals(uuid);
     }
 
     /*

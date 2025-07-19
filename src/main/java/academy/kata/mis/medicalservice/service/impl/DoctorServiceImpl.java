@@ -31,7 +31,9 @@ public class DoctorServiceImpl implements DoctorService {
 
     @Override
     public Doctor findDoctorById(long employeeId) {
-        return doctorRepository.findDoctorById(employeeId);
+        Doctor doctor = doctorRepository.findDoctorById(employeeId);
+        if (doctor == null) throw new NotFoundException("Doctor not found");
+        return doctor;
     }
 
     @Override

@@ -123,8 +123,8 @@ public class GetDoctorCurrentDayTalons extends ContextIT {
     }
 
     @ParameterizedTest
-    @ValueSource(longs = {1002L, 10030L})
-    void getDoctorCurrentDayTalons_doctorNotExistAndNotAuthFail(long doctorId) throws Exception {
+    @ValueSource(longs = {1002L, 1003L})
+    void getDoctorCurrentDayTalons_doctorWrongAuthFail(long doctorId) throws Exception {
         Doctor doctor = doctorService.findDoctorById(1001L);
         UUID userId = doctor.getUserId();
 
@@ -143,7 +143,31 @@ public class GetDoctorCurrentDayTalons extends ContextIT {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", accessToken))
                 .andExpect(status().isUnauthorized())
-                .andExpect(content().string("doctor with id " + doctorId + " has already been mismatched"));
+                .andExpect(content().string("doctor with id " + doctorId + " have wrong authentification"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {10020L, 10030L})
+    void getDoctorCurrentDayTalons_doctorNotFoundFail(long doctorId) throws Exception {
+        Doctor doctor = doctorService.findDoctorById(1001L);
+        UUID userId = doctor.getUserId();
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userId);
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT"), new Role("DOCTOR"), new Role("DIRECTOR")));
+        jwtInfoToken.setAuthenticated(true);
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+        mockMvc.perform(
+                        get("/api/medical/doctor/talon/current-day")
+                                .param("doctorId", String.valueOf(doctorId))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Doctor not found"));
     }
 
     @Test

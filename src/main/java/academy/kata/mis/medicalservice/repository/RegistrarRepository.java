@@ -2,12 +2,13 @@ package academy.kata.mis.medicalservice.repository;
 
 import academy.kata.mis.medicalservice.model.entity.Registrar;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface RegistrarRepository extends JpaRepository<Registrar, Long> {
-    List<Registrar> findRegistrarsByUserId(UUID userId);
 
     @Query("""
             SELECT r
@@ -17,4 +18,5 @@ public interface RegistrarRepository extends JpaRepository<Registrar, Long> {
             WHERE r.employeeId = :employeeId
             """)
     Optional<Registrar> findByEmployeeIdWithMedAndDep(long employeeId);
+    List<Registrar> findRegistrarsByUserId(UUID userId);
 }

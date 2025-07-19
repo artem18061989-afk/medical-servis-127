@@ -21,6 +21,7 @@ public class RegistrarServiceImpl implements RegistrarService {
     public List<Registrar> findRegistrarsByUserId(UUID userId) {
         return registrarRepository.findRegistrarsByUserId(userId);
         }
+
     @Override
     public Optional<Registrar> getRegistrarByEmployeeIdWithMedAndDep(Long employeeId) {
         return registrarRepository.findByEmployeeIdWithMedAndDep(employeeId);

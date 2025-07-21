@@ -109,6 +109,28 @@ public class GetDoctorCurrentDayTalons extends ContextIT {
         jwtInfoToken.setRoles(Set.of(new Role("PATIENT"), new Role("DOCTOR"), new Role("DIRECTOR")));
         jwtInfoToken.setAuthenticated(true);
 
+        PersonShortDto mockPerson = PersonShortDto.builder()
+                .personId(doctor.getPersonId())
+                .firstName("John")
+                .lastName("Doe")
+                .patronymic("null")
+                .gender(MALE)
+                .birthday(LocalDate.parse("1000-01-01"))
+                .build();
+
+        PositionShortDto mockPosition = PositionShortDto.builder()
+                .id(11L)
+                .name("position 1")
+                .build();
+
+        GetEmployeeStatusAndPositionShortDtoResp dtoResp = GetEmployeeStatusAndPositionShortDtoResp.builder()
+                .status(EmployeeStatus.WORK)
+                .positionShortDto(mockPosition)
+                .build();
+
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(anyLong())).thenReturn(dtoResp);
+        when(personFeignClient.getPersonShortDto(doctor.getPersonId())).thenReturn(mockPerson);
+
         when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
@@ -118,8 +140,8 @@ public class GetDoctorCurrentDayTalons extends ContextIT {
                                 .param("doctorId", String.valueOf(doctorId))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", accessToken))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string("doctor with id " + doctorId + " has no talons for today"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.day.doctors[0].talons.length()", is(0)));
     }
 
     @ParameterizedTest

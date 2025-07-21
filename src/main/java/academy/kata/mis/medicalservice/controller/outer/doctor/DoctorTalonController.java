@@ -6,14 +6,12 @@ import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndP
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetTalonInfoResp;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
-import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
-import academy.kata.mis.medicalservice.service.TalonService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,7 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
@@ -37,7 +34,6 @@ public class DoctorTalonController {
     private final DoctorService doctorService;
     private final DoctorBusinessService doctorBusinessService;
     private final StructureFeignClient structureFeignClient;
-    private final TalonService talonService;
 
     /* todo Евгений Куракин
      доктор получает свои талоны на сегодня
@@ -57,12 +53,6 @@ public class DoctorTalonController {
             log.debug("doctor with id {} have wrong authentification", doctorId);
             throw new AuthException("doctor with id " + doctorId + " have wrong authentification");
         }
-        log.debug("get doctor current day talons by doctorId: {}", doctorId);
-        Set<Talon> talons = talonService.findTalonsByDoctorIdAndDate(doctorId, now);
-        if (talons.isEmpty()) {
-            throw new BusinessValidationException("doctor with id " + doctorId + " has no talons for today");
-        }
-        doctor.setTalons(talons);
         GetEmployeeStatusAndPositionShortDtoResp statusAndPosition =
                 structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId);
         if (statusAndPosition.status().equals(EmployeeStatus.FIRED)) {

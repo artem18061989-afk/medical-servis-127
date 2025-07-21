@@ -17,10 +17,13 @@ import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.DoctorMapper;
+import academy.kata.mis.medicalservice.mapper.TalonMapper;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
+import academy.kata.mis.medicalservice.service.TalonService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +40,8 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
     private final PersonFeignClient personFeignClient;
     private final StructureFeignClient structureFeignClient;
     private final DoctorMapper doctorMapper;
+    private final TalonService talonService;
+    private final TalonMapper talonMapper;
 
     @Override
     public GetCurrentUserDoctorsResp getCurrentUserDoctors(UUID userId) {
@@ -114,8 +119,10 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
         long doctorPersonId = doctor.getPersonId();
         log.debug("[getPersonShortDto method] with person id: {}", doctorPersonId);
         PersonShortDto personShortDto = personFeignClient.getPersonShortDto(doctorPersonId);
+        Set<Talon> talons = talonService.findTalonsByDoctorIdAndDate(doctor.getEmployeeId(), now);
         DoctorWithTalonsShortDto doctorWithTalonsShortDto = doctorMapper.createDoctorWithTalonsShort(
                 doctor,
+                talonMapper.getTalonsShort(talons),
                 positionShort,
                 personShortDto);
         return GetDoctorCurrentDayTalonsResp.builder()

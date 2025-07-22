@@ -21,8 +21,8 @@ INSERT INTO patients (person_id, user_id, medical_organization_id)
 VALUES (101, '31c2cd49-939a-4227-ae8e-c95b0a4456b6', 1);
 
 INSERT INTO talons (id, datetime, patient_id, doctor_id)
-VALUES (51, '2025-07-22 11:00:00.000000', 101, 1001),
+VALUES (51, CURRENT_TIMESTAMP, 101, 1001),
        (52, CURRENT_TIMESTAMP, 101, 1001),
        (54, CURRENT_TIMESTAMP, 101, 1001),
-       (55, '2025-07-22 16:00:00.000000', NULL, 1002),
-       (56, '2025-07-22 17:00:00.000000', NULL, 1002);
+       (55, '2025-06-22 16:00:00.000000', NULL, 1002),
+       (56, '2025-06-22 17:00:00.000000', NULL, 1002);

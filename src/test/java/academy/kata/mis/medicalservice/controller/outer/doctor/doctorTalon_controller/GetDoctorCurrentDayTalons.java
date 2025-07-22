@@ -251,7 +251,7 @@ public class GetDoctorCurrentDayTalons extends ContextIT {
                 .andExpect(jsonPath("$.day.doctors[0].doctor.position.id", is(11)))
                 .andExpect(jsonPath("$.day.doctors[0].doctor.position.name", is(mockPosition.name())))
 
-                .andExpect(jsonPath("$.day.doctors[0].talons.length()", is(2)))
+                .andExpect(jsonPath("$.day.doctors[0].talons.length()", is(3)))
                 .andExpect(jsonPath("$.day.doctors[0].talons[?(@.id == 52)].id", hasItem(52)))
                 .andExpect(jsonPath("$.day.doctors[0].talons[?(@.id == 54)].id", hasItem(54)))
                 .andExpect(jsonPath("$.day.doctors[0].talons[*].isAssigned", everyItem(is(true))))

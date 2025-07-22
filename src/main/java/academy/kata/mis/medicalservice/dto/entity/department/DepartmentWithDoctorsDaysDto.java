@@ -1,10 +1,10 @@
 package academy.kata.mis.medicalservice.dto.entity.department;
 
-import academy.kata.mis.medicalservice.dto.entity.day.DoctorWithTalonsShortDto;
+import academy.kata.mis.medicalservice.dto.entity.day.DayWithDoctorsDto;
 
 import java.util.List;
 
 public record DepartmentWithDoctorsDaysDto(DepartmentShortDto department,
-                                           List<DoctorWithTalonsShortDto> days) {
+                                           List<DayWithDoctorsDto> days) {
 
 }

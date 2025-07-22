@@ -1,11 +1,9 @@
 package academy.kata.mis.medicalservice.controller.outer.patient;
 
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorsTalonsResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetDoctorInfoForPatientResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetDoctorsResp;
-import academy.kata.mis.medicalservice.dto.entity.talon.DailyFreeTalonsDto;
 import academy.kata.mis.medicalservice.model.enums.ordering.DateOrder;
-import org.springframework.data.domain.Page;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -60,16 +58,16 @@ public class PatientDoctorController {
      - page - номер страницы (по умолчанию 1)
      - order - направление сортировки по дате
     необходимо:
-     - создать параметр в проперти если нету - область видимости талонов пациентом и задать значение 14
+     - создать параметр в проперти если нету - область видимости талонов пациентом и задать значение 14 в локал ямл
      - вернуть свободные талоны доктора сгруппированные по дням с пагинацией
      */
-    public ResponseEntity<Page<DailyFreeTalonsDto>> getDoctorsTalons(Long patientId,
-                                                                     Long doctorId,
-                                                                     LocalDateTime dateStart,
-                                                                     LocalDateTime dateEnd,
-                                                                     int page,
-                                                                     int count,
-                                                                     DateOrder order) {
+    public GetDoctorsTalonsResp getDoctorsTalons(Long patientId,
+                                                 Long doctorId,
+                                                 LocalDateTime dateStart,
+                                                 LocalDateTime dateEnd,
+                                                 int page,
+                                                 int count,
+                                                 DateOrder order) {
         return null;
     }
 

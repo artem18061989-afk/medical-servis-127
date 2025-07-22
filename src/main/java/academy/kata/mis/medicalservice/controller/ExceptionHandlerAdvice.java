@@ -6,6 +6,9 @@ import academy.kata.mis.medicalservice.model.exception.BadRequestException;
 import academy.kata.mis.medicalservice.model.exception.EmployeeStatusException;
 import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.model.exception.PersonDataFetchException;
+import academy.kata.mis.medicalservice.model.exception.*;
+import academy.kata.mis.medicalservice.model.exception.RegistrarAccessException;
+import academy.kata.mis.medicalservice.model.exception.RegistrarNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -41,6 +44,11 @@ public class ExceptionHandlerAdvice {
 
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<String> handleBadRequestException(BadRequestException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(RegistrarStatusException.class)
+    public ResponseEntity<String> handleRegistrarStatusException(RegistrarStatusException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 

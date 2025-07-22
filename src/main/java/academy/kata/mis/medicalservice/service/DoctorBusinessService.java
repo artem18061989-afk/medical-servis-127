@@ -7,5 +7,6 @@ import java.util.UUID;
 
 public interface DoctorBusinessService {
     GetCurrentUserDoctorsResp getCurrentUserDoctors(UUID userId);
+
     GetCurrentDoctorInfoResp getCurrentDoctorInfo(Long personId);
 }

@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.feign;
 
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
+import academy.kata.mis.medicalservice.dto.entity.position.GetPositionOrganizationDepartmentShortsDtos;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
@@ -37,4 +38,8 @@ public interface StructureFeignClient {
     @GetMapping("/internal/structure/organization/by-ids")
     List<OrganizationDto> getOrganizationsByIds(@RequestParam(name = "org_ids") Set<Long> ids);
 
+
+    @GetMapping("/internal/structure/registrar/info")
+    GetPositionOrganizationDepartmentShortsDtos getPositionOrganizationDepartmentByEmployeeId(
+            @RequestParam(name = "employee_id") long employeeId);
 }

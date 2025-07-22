@@ -96,7 +96,8 @@ public class DoctorMapper {
     }
 
     public DoctorWithTalonsShortDto createDoctorWithTalonsShort(Doctor doctor,
-                                                                List<TalonShortDto> talons, PositionShortDto positionShortDto,
+                                                                List<TalonShortDto> talons,
+                                                                PositionShortDto positionShortDto,
                                                                 PersonShortDto personShortDto) {
         DoctorShortDto doctorShortDto = DoctorShortDto.builder()
                 .doctorId(doctor.getEmployeeId())

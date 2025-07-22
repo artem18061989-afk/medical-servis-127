@@ -115,7 +115,9 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
     }
 
     @Override
-    public GetDoctorCurrentDayTalonsResp getDoctorCurrentDayTalonsResp(Doctor doctor, LocalDate now, PositionShortDto positionShort) {
+    public GetDoctorCurrentDayTalonsResp getDoctorCurrentDayTalonsResp(Doctor doctor,
+                                                                       LocalDate now,
+                                                                       PositionShortDto positionShort) {
         long doctorPersonId = doctor.getPersonId();
         log.debug("[getPersonShortDto method] with person id: {}", doctorPersonId);
         PersonShortDto personShortDto = personFeignClient.getPersonShortDto(doctorPersonId);

@@ -14,5 +14,7 @@ public interface DoctorBusinessService {
 
     GetCurrentDoctorInfoResp getCurrentDoctorInfo(Long personId);
 
-    GetDoctorCurrentDayTalonsResp getDoctorCurrentDayTalonsResp(Doctor doctor, LocalDate now, PositionShortDto positionShort);
+    GetDoctorCurrentDayTalonsResp getDoctorCurrentDayTalonsResp(Doctor doctor,
+                                                                LocalDate now,
+                                                                PositionShortDto positionShort);
 }

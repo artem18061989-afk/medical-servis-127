@@ -7,7 +7,6 @@ import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.registrar.RegistrarShortDto;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
 import org.springframework.stereotype.Component;
-
 import java.util.List;
 
 @Component

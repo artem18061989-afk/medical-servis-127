@@ -6,7 +6,6 @@ import academy.kata.mis.medicalservice.service.RegistrarService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.UUID;
 import java.util.Optional;

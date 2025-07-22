@@ -12,40 +12,39 @@ import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.DoctorMapper;
 import academy.kata.mis.medicalservice.mapper.RegistrarMapper;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
-import academy.kata.mis.medicalservice.service.RegistrarBuisinesService;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.service.RegistrarBusinessService;
 import academy.kata.mis.medicalservice.service.RegistrarService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class RegistrarBuisinesServiceImpl implements RegistrarBuisinesService {
-
+public class RegistrarBusinessServiceImpl implements RegistrarBusinessService {
     private final RegistrarService registrarService;
-
     private final StructureFeignClient structureFeignClient;
     private final PersonFeignClient personFeignClient;
-
-
     private final DoctorMapper doctorMapper;
     private final RegistrarMapper registrarMapper;
 
     @Override
     public GetCurrentUserRegistrarsResp getActiveRegistrars(UUID userId) {
         List<Registrar> registrars = registrarService.findRegistrarsByUserId(userId);
-        if (registrars.isEmpty()) return emptyAnswer();
-        //собираем employeeId регистраторов
+        if (registrars.isEmpty()) {
+            return emptyAnswer();
+        }
+
+        // Собираем employeeId регистраторов
         Set<Long> employeeIds = registrars.stream()
                 .map(Registrar::getEmployeeId)
                 .collect(Collectors.toSet());
 
-        //Фильтруем собираем employeeId регистраторов со статусом work
+        // Фильтруем по статусу WORK
         List<GetEmployeeStatusDto> statuses = structureFeignClient.getEmployeeStatusByEmployeeIds(employeeIds);
         Set<Long> workingIds = statuses.stream()
-                .filter(dto -> "WORK".equalsIgnoreCase(dto.status()))
+                .filter(dto -> EmployeeStatus.WORK.name().equalsIgnoreCase(dto.status()))
                 .map(GetEmployeeStatusDto::employeeId)
                 .collect(Collectors.toSet());
 
@@ -53,7 +52,9 @@ public class RegistrarBuisinesServiceImpl implements RegistrarBuisinesService {
                 .filter(r -> workingIds.contains(r.getEmployeeId()))
                 .toList();
 
-        if (activeRegistrars.isEmpty()) return emptyAnswer();
+        if (activeRegistrars.isEmpty()) {
+            return emptyAnswer();
+        }
 
         // Получаем организации
         Set<Long> orgIds = activeRegistrars.stream()

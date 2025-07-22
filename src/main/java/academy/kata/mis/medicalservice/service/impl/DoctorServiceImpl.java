@@ -31,13 +31,15 @@ public class DoctorServiceImpl implements DoctorService {
 
     @Override
     public Doctor findDoctorById(long employeeId) {
-        return doctorRepository.findDoctorById(employeeId);
+        Doctor doctor = doctorRepository.findDoctorById(employeeId);
+        if (doctor == null) throw new NotFoundException("Doctor not found");
+        return doctor;
     }
 
     @Override
     public List<Long> getDoctorsIdsByUserId(UUID userId) {
         List<Long> doctorsIds = doctorRepository.findDoctorsIdsByUserId(userId);
-        if(doctorsIds.isEmpty()) {
+        if (doctorsIds.isEmpty()) {
             log.error("No doctor found for userId: {}", userId);
             throw new NotFoundException("Doctor not found");
         }
@@ -47,7 +49,7 @@ public class DoctorServiceImpl implements DoctorService {
     @Override
     public Long getDepartmentIdByDoctorId(long doctorId) {
         Long departmentId = doctorRepository.findDepartmentIdByEmployeeId(doctorId);
-        if(departmentId == null) {
+        if (departmentId == null) {
             log.error("Doctor or department with doctor id: {} not found", doctorId);
             throw new NotFoundException("Department or doctor not found");
         }

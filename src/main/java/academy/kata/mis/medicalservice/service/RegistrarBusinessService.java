@@ -6,7 +6,7 @@ import java.security.Principal;
 
 
 public interface RegistrarBusinessService {
-    GetCurrentRegistrarInfoResp getCurrentRegistrarInfoResp(Long registrarId, Principal principal);
 
+    GetCurrentRegistrarInfoResp getCurrentRegistrarInfoResp(Long registrarId, Principal principal);
 
 }

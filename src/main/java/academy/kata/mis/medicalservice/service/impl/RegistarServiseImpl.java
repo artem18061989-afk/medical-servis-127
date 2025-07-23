@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 
@@ -23,17 +22,14 @@ public class RegistarServiseImpl implements RegistrarService {
     private final PersonFeignClient personFeignClient;
     private final RegistrarRepository registrarRepository;
 
-
     @Override
     public Registrar findByEmployeeId(Long employeeId) {
-
         return registrarRepository.findByEmployeeId(employeeId).orElseThrow();
     }
 
     @Override
     public PersonShortDto getPersonShortDto(Long registrarId) {
         Long personId = registrarRepository.getPersonId(registrarId).orElseThrow();
-
         return personFeignClient.getPersonShortDto(personId);
     }
 
@@ -45,7 +41,6 @@ public class RegistarServiseImpl implements RegistrarService {
     @Override
     public List<GetEmployeeStatusDto> getEmployeeStatusByEmployeeIds(Long employeeId) {
         return structureFeignClient.getEmployeeStatusByEmployeeIds(Set.of(employeeId));
-
     }
 
     @Override
@@ -56,9 +51,7 @@ public class RegistarServiseImpl implements RegistrarService {
     @Override
     public boolean existsByEmployeeId(Long registrarId) {
         return registrarRepository.existsById(registrarId);
-
     }
-
 
 }
 

@@ -16,9 +16,6 @@ import java.security.Principal;
 public class RegistrarBusinessServiceImpl implements RegistrarBusinessService {
     private final RegistrarService registrarService;
 
-
-
-
     @Override
     public GetCurrentRegistrarInfoResp getCurrentRegistrarInfoResp(Long registrarId, Principal principal) {
 

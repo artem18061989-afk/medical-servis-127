@@ -115,9 +115,6 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
                         .department(mockDepartment)
                         .build();
 
-        // Получаем реальный medicalOrganizationId из БД
-        long organizationId = registrarService.getMedicalOrganizationId(registrarId);
-
         // Мок для structureFeignClient
         when(structureFeignClient.getPositionOrganizationDepartmentByEmployeeId(
                 eq(registrarId))).thenReturn(mockStructureDto);
@@ -177,8 +174,8 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken))
                 .andExpect(status().isNotFound());
-        // Проверка вызова
 
+        // Проверка вызова
         assertFalse(registrarService.existsByEmployeeId(registrarId));
         verifyNoInteractions(personFeignClient, structureFeignClient);
     }
@@ -236,12 +233,10 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
                         .header("Authorization", accessToken))
                 .andExpect(status().isBadRequest());
 
-
         verify(structureFeignClient).getEmployeeStatusByEmployeeIds(Set.of(registrarId));
         verifyNoInteractions(personFeignClient);
         assertNotNull(registrarService.findByEmployeeId(registrarId));
         assertNotNull(registrarService.getEmployeeStatusByEmployeeIds(registrarId));
         assertTrue(registrarService.existsByEmployeeId(registrarId));
-
     }
 }

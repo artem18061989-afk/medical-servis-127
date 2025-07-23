@@ -59,10 +59,7 @@ public class RegistarServiseImpl implements RegistrarService {
 
     }
 
-    @Override
-    public Optional<Registrar> getRegistrarByEmployeeIdWithMedAndDep(Long employeeId) {
-        return Optional.empty();
-    }
+
 }
 
 

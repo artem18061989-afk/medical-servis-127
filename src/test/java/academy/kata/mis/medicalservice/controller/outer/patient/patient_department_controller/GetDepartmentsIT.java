@@ -28,13 +28,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
 public class GetDepartmentsIT extends ContextIT {
 
+    private final String accessToken = "Bearer token";
+
     @MockBean
     private JwtProvider jwtProvider;
 
     @MockBean
     private StructureFeignClient structureFeignClient;
 
-    private final String accessToken = "Bearer token";
 
     @Test
     void getDepartments_success() throws Exception {
@@ -55,6 +56,7 @@ public class GetDepartmentsIT extends ContextIT {
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
+
         when(structureFeignClient.getDepartmentNamesByIds(anySet()))
                 .thenReturn(new GetDepartmentNamesByIds(departmentNames));
 
@@ -74,6 +76,8 @@ public class GetDepartmentsIT extends ContextIT {
 
     @Test
     void getDepartments_AuthorizationFail() throws Exception {
+
+
         Long patientId = 11L;
         UUID anotherUserId = UUID.fromString("00000000-0000-0000-0000-000000000999");
 
@@ -93,6 +97,30 @@ public class GetDepartmentsIT extends ContextIT {
                 )
                 .andDo(print())
                 .andExpect(status().isUnauthorized());
+        verifyNoInteractions(structureFeignClient);
+    }
+
+    @Test
+    void getDepartments_PatientFail() throws Exception {
+        Long patientId = 100L;
+        UUID anotherUserId = UUID.randomUUID();
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(anotherUserId);
+        jwtInfoToken.setAuthenticated(true);
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT")));
+
+        when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+
+        mockMvc.perform(
+                        get("/api/medical/patient/department/by/{patientId}", patientId)
+                                .header("Authorization", accessToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                )
+                .andExpect(status().isNotFound());
         verifyNoInteractions(structureFeignClient);
     }
 

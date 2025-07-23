@@ -113,4 +113,5 @@ public class RegistrarBusinessServiceImpl implements RegistrarBusinessService {
                 positionOrganizationDepartmenShortsDtos.medicalOrganization(),
                 positionOrganizationDepartmenShortsDtos.department()
         );
+    }
 }

@@ -12,7 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 
 @Service
@@ -21,6 +23,18 @@ public class RegistarServiseImpl implements RegistrarService {
     private final StructureFeignClient structureFeignClient;
     private final PersonFeignClient personFeignClient;
     private final RegistrarRepository registrarRepository;
+
+
+    @Override
+    public List<Registrar> findRegistrarsByUserId(UUID userId) {
+        return registrarRepository.findRegistrarsByUserId(userId);
+    }
+
+    @Override
+    public Optional<Registrar> getRegistrarByEmployeeIdWithMedAndDep(Long employeeId) {
+        return registrarRepository.findByEmployeeIdWithMedAndDep(employeeId);
+    }
+
 
     @Override
     public Registrar findByEmployeeId(Long employeeId) {
@@ -33,10 +47,6 @@ public class RegistarServiseImpl implements RegistrarService {
         return personFeignClient.getPersonShortDto(personId);
     }
 
-    @Override
-    public long getMedicalOrganizationId(Long employeeId) {
-        return registrarRepository.getMedicalOrganizationId(employeeId).orElseThrow();
-    }
 
     @Override
     public List<GetEmployeeStatusDto> getEmployeeStatusByEmployeeIds(Long employeeId) {

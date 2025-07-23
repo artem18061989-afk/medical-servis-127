@@ -18,8 +18,6 @@ public interface RegistrarService {
 
     PersonShortDto getPersonShortDto(Long registrarId);
 
-    long getMedicalOrganizationId(Long employeeId);
-
     List<GetEmployeeStatusDto> getEmployeeStatusByEmployeeIds(Long employeeId);
 
     GetPositionOrganizationDepartmentShortsDtos getPositionOrganizationDepartmentByEmployeeId(Long registrarId);

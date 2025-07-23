@@ -1,7 +1,7 @@
 package academy.kata.mis.medicalservice.service;
 
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
-import academy.kata.mis.medicalservice.dto.entity.position.GetPositionOrganisationDepartmentShortsDtos;
+import academy.kata.mis.medicalservice.dto.entity.position.GetPositionOrganizationDepartmentShortsDtos;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
 
@@ -11,16 +11,14 @@ public interface RegistrarService {
 
     Registrar findByEmployeeId(Long employeeId);
 
-    PersonShortDto getPersonShortDto(Long personId);
+    PersonShortDto getPersonShortDto(Long registrarId);
 
+    long getMedicalOrganizationId(Long employeeId);
 
-    long getMedicalOrganizationId( Long employeeId);
+    List<GetEmployeeStatusDto> getEmployeeStatusByEmployeeIds(Long employeeId);
 
-    List<GetEmployeeStatusDto> getEmployeeStatusByEmployeeIds(Long userId);
-
-    GetPositionOrganisationDepartmentShortsDtos getPositionOrganisationDepartmentByEmployeeAndOrganisationIds(Long registarId, long organisationId);
-
-    GetPositionOrganisationDepartmentShortsDtos getPositionOrganisationDepartmentByEmployeeAndOrganisationIds(Long registrarId, Long organisationId);
+    GetPositionOrganizationDepartmentShortsDtos getPositionOrganizationDepartmentByEmployeeId(Long registrarId);
 
     boolean existsByEmployeeId(Long registrarId);
+
 }

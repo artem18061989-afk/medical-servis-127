@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
 import java.security.Principal;
 import java.util.UUID;
 
@@ -99,12 +100,6 @@ public class RegistrarController {
     public GetCurrentRegistrarInfoResp getCurrentRegistrarInfo(@PathVariable Long registrarId, Principal principal) {
         log.debug("[getCurrentUserRegistrar request] principal={}", principal);
 
-        validate(registrarId, principal);
-
-        return registrarBusinessService.getCurrentRegistrarInfoResp(registrarId, principal);
-    }
-
-    void validate(Long registrarId, Principal principal) {
         // 1- медрегистратор существует
         if (!registrarService.existsByEmployeeId(registrarId)) {
             log.error("Registrar {} is not authorized. Principal UUID = {}", registrarId, principal);
@@ -123,5 +118,8 @@ public class RegistrarController {
             log.error("Registrar with ID {} is not have statusWork", registrarId);
             throw new RegistrarStatusException("The registrar is not in the WORK status.");
         }
+        GetCurrentRegistrarInfoResp responce = registrarBusinessService.getCurrentRegistrarInfoResp(registrarId, principal);
+        log.debug("[getCurrentRegistrarInfoResp] response={}", responce);
+        return responce;
     }
 }

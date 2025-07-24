@@ -8,6 +8,7 @@ import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
 import academy.kata.mis.medicalservice.repository.RegistrarRepository;
 import academy.kata.mis.medicalservice.service.RegistrarService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -38,12 +39,16 @@ public class RegistarServiseImpl implements RegistrarService {
 
     @Override
     public Registrar findByEmployeeId(Long employeeId) {
-        return registrarRepository.findByEmployeeId(employeeId).orElseThrow();
+        return registrarRepository.findByEmployeeId(employeeId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Registrar with employeeId=" + employeeId + " not found"));
     }
 
     @Override
     public PersonShortDto getPersonShortDto(Long registrarId) {
-        Long personId = registrarRepository.getPersonId(registrarId).orElseThrow();
+        Long personId = registrarRepository.getPersonId(registrarId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Can't find personId by registrarId =" + registrarId));
         return personFeignClient.getPersonShortDto(personId);
     }
 

@@ -15,8 +15,10 @@ import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
 import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.*;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -65,11 +67,16 @@ public class DoctorAppealController {
      необходимо
       - вернуть краткую информацию о всех обращениях пациента с переданным статусом; II - с пагинацией
      */
-    public GetAppealsByPatientResp getAppealsByPatient(int size,
-                                                       int page,
-                                                       AppealStatus status,
-                                                       Long doctorId,
-                                                       Long patientId) {
+    @GetMapping("/patient")
+    @Operation(summary = "Получить информацию",
+            description = "Доктор получит информацию об обращении пациента")
+    public ResponseEntity<GetAppealsByPatientResp> getAppealsByPatient(
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(required = false) AppealStatus status,
+            @RequestParam Long doctorId,
+            @RequestParam Long patientId,
+            Principal principal) {
         return null;
     }
 

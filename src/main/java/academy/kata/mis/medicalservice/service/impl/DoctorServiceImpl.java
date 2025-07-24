@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -34,6 +35,11 @@ public class DoctorServiceImpl implements DoctorService {
         Doctor doctor = doctorRepository.findDoctorById(employeeId);
         if (doctor == null) throw new NotFoundException("Doctor not found");
         return doctor;
+    }
+
+    @Override
+    public Optional<Doctor> findDoctorByEmployeeId(Long employeeId) {
+        return doctorRepository.findById(employeeId);
     }
 
     @Override

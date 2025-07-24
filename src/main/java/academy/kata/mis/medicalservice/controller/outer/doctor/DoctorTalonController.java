@@ -1,18 +1,34 @@
 package academy.kata.mis.medicalservice.controller.outer.doctor;
 
+import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorCurrentDayTalonsResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorTalonsByParamResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetTalonInfoResp;
+import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.talon.TalonWithPatientDto;
+import academy.kata.mis.medicalservice.feign.PersonFeignClient;
+import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
+import academy.kata.mis.medicalservice.service.impl.TalonServiceImpl;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
 import java.time.LocalDateTime;
 
-//@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
+@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
 @RestController
 @RequestMapping("/api/medical/doctor/talon")
 public class DoctorTalonController {
+
+    TalonServiceImpl talonService;
+
+    PersonFeignClient personFeignClient;
 
     /*
      доктор получает свои талоны на сегодня
@@ -65,8 +81,18 @@ public class DoctorTalonController {
       - талон существует
       - авторизованный пользователь является доктором-владельцем талона
      */
-    public GetTalonInfoResp getTalonFullInfo(Long talonId) {
+    @GetMapping("/full/info")
+    public GetTalonInfoResp getTalonFullInfo(@RequestParam Long talonId, Principal principal) {
+        Talon talon = talonService.getById(talonId);
+        principal = (Principal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        JwtAuthentication jwtAuthentication = (JwtAuthentication) principal;
+        if (talon != null && jwtAuthentication.getUserId() == talon.getDoctor().getUserId()) {
+            PersonShortDto  personShortDto = personFeignClient.getPersonShortDto(talon.getPatient().getPersonId());
+            PatientShortDto patientShortDto = new PatientShortDto(personShortDto.personId(), personShortDto);
+            TalonWithPatientDto talonWithPatientDto = new TalonWithPatientDto(talon.getPatient().getPersonId(), talon.getDatetime(), patientShortDto);
+
+            return new GetTalonInfoResp(talonWithPatientDto);
+        }
         return null;
     }
-
 }

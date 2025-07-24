@@ -1,4 +1,4 @@
-package academy.kata.mis.medicalservice.controller.registrar.registrar_controller;
+package academy.kata.mis.medicalservice.controller.outer.registrar.registrar_controller;
 
 import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
@@ -198,7 +198,7 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
         mockMvc.perform(get("/api/medical/registrar/info/{registrarId}", registrarId, principal)
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
         assertTrue(registrarService.existsByEmployeeId(registrarId));
         assertNotNull(registrarService.findByEmployeeId(registrarId));
         verifyNoInteractions(personFeignClient, structureFeignClient);

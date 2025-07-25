@@ -59,7 +59,8 @@ public class DoctorAppealController {
     @Value("${spring.application.name}")
     private String appName;
 
-    /* todo Димитрий Алексашкин
+    //todo Димитрий Алексашкин
+    /*
     Доктор получает информацию об обращениях пациента
     выполнить задачу в 2 этапа
     1 этап:
@@ -84,7 +85,7 @@ public class DoctorAppealController {
      */
     @GetMapping("/patient")
     @Operation(summary = "Получить информацию",
-            description = "Доктор получит информацию об обращении пациента")
+            description = "Доктор получит информацию об обращениях пациента")
     public ResponseEntity<GetAppealsByPatientResp> getAppealsByPatient(
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "1") int page,
@@ -96,38 +97,40 @@ public class DoctorAppealController {
         try {
             log.debug("[getAppealsByPatient request] size={}, page={}, status={}, doctorId={}, patientId={}, principal(name)={}",
                     size, page, status, doctorId, patientId, principal.getName());
-
             if (size < 1 || page < 1) {
                 throw new IllegalArgumentException("Параметры пагинации должны быть положительными");
             }
-            // 1. Проверка существования доктора
+// 1. Проверка существования доктора
             Doctor doctor = checkDoctorIsExist(doctorId);
-            // 2. Проверка существования пациента
+// 2. Проверка существования пациента
             Patient patient = checkPatientIsExist(patientId);
-            // 3. Авторизованный пользователь является переданным доктором
+// 3. Авторизованный пользователь является переданным доктором
             validateUserIsDoctor(principal, doctor);
-            // 4. Доктор и пациент из одной организации
+// 4. Доктор и пациент из одной организации
             validateSameOrganization(doctor, patient);
-            // 5. проверяю, что в mis_structure_service статус доктора WORK
+// 5. проверяю, что в mis_structure_service статус доктора WORK
             checkDoctorStatus(doctor.getEmployeeId());
-            // 6. Получение информации об обращениях с пагинацией
+// 6. Получение информации об обращениях с пагинацией
             Page<Appeal> appealsPage = getAppealsPage(patientId, status, page, size);
-            // 7. Формирование ответа
-            GetAppealsByPatientResp response = buildResponse(appealsPage);
+// 7. Формирование ответа
+            List<AppealShortDto> appealDtos = appealsPage.getContent().stream()
+                    .map(this::convertAppealToDto)
+                    .collect(Collectors.toList());
+            long totalSize = appealsPage.getTotalElements();
+            GetAppealsByPatientResp response = new GetAppealsByPatientResp(totalSize, appealDtos);
             ResponseEntity<GetAppealsByPatientResp> responseEntity = ResponseEntity.ok(response);
-            // 8. Логирование ответа
+// 8. Логирование ответа
             log.debug("[getAppealsByPatient RESPONSE] status={}, body={}",
                     responseEntity.getStatusCode(),
                     response);
-
-            //9. Отправляю запись в аудит
+//9. Отправляю запись в аудит
             kafkaAuditMessageClient.sendMessage(
                     kafkaAuditMessageClient.createAuditMessageDto(
                             doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(),
                             EventType.MANUAL,
                             UUID.randomUUID().toString(),
                             appName,
-                            "Доктор получил информацию об обращениях пациента",
+                            "Доктор получил краткую информацию об обращениях пациента",
                             principal.getName(),
                             response.toString(),
                             Status.SUCCESS));
@@ -149,17 +152,17 @@ public class DoctorAppealController {
     }
 
     // ----------------------- МЕТОДЫ ------------------------------ //
-
+// Проверка существования доктора
     private Doctor checkDoctorIsExist(Long doctorId) {
         try {
             return doctorService.findDoctorByEmployeeId(doctorId)
-                    .orElseThrow(() -> new IllegalArgumentException("Доктор с ID " + doctorId + " не существует"));
+                    .orElseThrow(() -> new NotFoundException("Доктор с ID " + doctorId + " не существует"));
         } catch (Exception e) {
             log.error("Ошибка при проверке существования доктора: {}", e.getMessage());
             throw e;
         }
     }
-
+// Проверка существования пациента
     private Patient checkPatientIsExist(Long patientId) {
         try {
             return patientService.findPatientById(patientId)
@@ -169,7 +172,7 @@ public class DoctorAppealController {
             throw e;
         }
     }
-
+// Авторизованный пользователь является переданным доктором
     private void validateUserIsDoctor(Principal principal, Doctor doctor) {
         try {
             UUID currentUserId = UUID.fromString(principal.getName());
@@ -181,7 +184,7 @@ public class DoctorAppealController {
             throw e;
         }
     }
-
+// Доктор и пациент из одной организации
     private void validateSameOrganization(Doctor doctor, Patient patient) {
         try {
             Long doctorOrganizationId = doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId();
@@ -196,7 +199,7 @@ public class DoctorAppealController {
             throw e;
         }
     }
-
+// В mis_structure_service статус доктора WORK
     private void checkDoctorStatus(Long employeeId) {
         try {
             List<GetEmployeeStatusDto> statuses = structureFeignClient
@@ -210,7 +213,7 @@ public class DoctorAppealController {
             throw e;
         }
     }
-
+// Получение информации об обращениях с пагинацией
     private Page<Appeal> getAppealsPage(Long patientId, AppealStatus status, int page, int size) {
         try {
             return appealService.findByPatientPersonIdAndStatus(
@@ -220,19 +223,6 @@ public class DoctorAppealController {
             );
         } catch (Exception e) {
             log.error("Ошибка при получении списка обращений: {}", e.getMessage());
-            throw e;
-        }
-    }
-
-    private GetAppealsByPatientResp buildResponse(Page<Appeal> appealsPage) {
-        try {
-            List<AppealShortDto> appealDtos = appealsPage.getContent().stream()
-                    .map(this::convertAppealToDto)
-                    .collect(Collectors.toList());
-            long totalSize = appealsPage.getTotalElements(); // для пагинации
-            return new GetAppealsByPatientResp(totalSize, appealDtos);
-        } catch (Exception e) {
-            log.error("Ошибка при формировании ответа: {}", e.getMessage());
             throw e;
         }
     }
@@ -255,7 +245,6 @@ public class DoctorAppealController {
             throw e;
         }
     }
-
     private DiseaseDepShortDto mapDiseaseDepToShortDto(DiseaseDep diseaseDep) {
         try {
             if (diseaseDep == null) {

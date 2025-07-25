@@ -13,6 +13,9 @@ import academy.kata.mis.medicalservice.service.DoctorService;
 import academy.kata.mis.medicalservice.service.PatientService;
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import org.hamcrest.core.Is;
+
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -24,6 +27,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -46,6 +51,7 @@ public class GetAppealsByPatientIT extends ContextIT {
     private final Long testPatientId = 2001L;
     private final Long testOrganizationId = 3001L; // ID медицинской организации
 
+    // 1. Тест работы контроллера при валидных параметрах.
     @Test
     void getAppealsByPatient_success() throws Exception {
         // 1. Общий тест. Проверка входных и выходных данных.
@@ -177,5 +183,64 @@ public class GetAppealsByPatientIT extends ContextIT {
                                 .param("patientId", testPatientId.toString())
                                 .header("Authorization", accessToken))
                 .andExpect(status().isForbidden());
+    }
+
+    // 3. Тест отсутствия статуса работника WORK у авторизованного доктора (ожидает исключение из контроллера и проверяет его тип)
+    @Test
+    void doctorNotWorking() throws Exception {
+        UUID userId = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
+        // 3.1 Мок аутентификации (валидный)
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userId);
+        jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
+        jwtInfoToken.setAuthenticated(true);
+        when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+        // 3.2 Мок доктора (валидный)
+        MedicalOrganization mockOrganization = MedicalOrganization.builder()
+                .medicalOrganizationId(testOrganizationId)
+                .build();
+        Doctor mockDoctor = Doctor.builder()
+                .employeeId(testDoctorId)
+                .userId(userId)
+                .department(Department.builder()
+                        .medicalOrganization(mockOrganization)
+                        .build())
+                .build();
+        when(doctorService.findDoctorByEmployeeId(testDoctorId))
+                .thenReturn(Optional.of(mockDoctor));
+
+        // 3.3 Мок пациента (валидный)
+        Patient mockPatient = Patient.builder()
+                .personId(testPatientId)
+                .medicalOrganization(mockOrganization)
+                .build();
+        when(patientService.findPatientById(testPatientId))
+                .thenReturn(Optional.of(mockPatient));
+
+        // 3.4 Мок статуса доктора (НЕ WORK - не валидный)
+        when(structureFeignClient.getEmployeeStatusByEmployeeIds(Set.of(testDoctorId)))
+                .thenReturn(List.of(new GetEmployeeStatusDto(testDoctorId, "FIRED"))); // просто левый статус
+
+        // 3.5 Выполнение запроса и проверка исключения
+        try {
+            mockMvc.perform(
+                    get("/api/medical/doctor/appeal/patient")
+                            .param("doctorId", testDoctorId.toString())
+                            .param("patientId", testPatientId.toString())
+                            .header("Authorization", accessToken));
+            // 3.5.1 Если исключение не было выброшено - тест провален
+            fail("Ожидалось IllegalStateException, но исключение не было выброшено");
+        } catch (Exception e) {
+            // 3.5.2 Проверяем, что контроллером было выброшено правильное исключение
+            assertTrue(e.getCause() instanceof IllegalStateException,
+                    "Ожидалось IllegalStateException, но получено: " + e.getCause().getClass());
+        }
+        // 3.6 Проверка количества вызовов
+        verify(structureFeignClient, times(1)).getEmployeeStatusByEmployeeIds(Set.of(testDoctorId));
+        verify(doctorService, times(1)).findDoctorByEmployeeId(testDoctorId);
+        verify(patientService, times(1)).findPatientById(testPatientId);
     }
 }

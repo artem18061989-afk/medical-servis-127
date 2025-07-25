@@ -16,11 +16,6 @@ public interface RegistrarService {
 
     Registrar findByEmployeeId(Long employeeId);
 
-    PersonShortDto getPersonShortDto(Long registrarId);
-
-    List<GetEmployeeStatusDto> getEmployeeStatusByEmployeeIds(Long employeeId);
-
-    GetPositionOrganizationDepartmentShortsDtos getPositionOrganizationDepartmentByEmployeeId(Long registrarId);
 
     boolean existsByEmployeeId(Long registrarId);
 

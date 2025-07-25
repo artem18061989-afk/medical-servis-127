@@ -13,13 +13,10 @@ import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
-import academy.kata.mis.medicalservice.service.RegistrarBusinessService;
-import academy.kata.mis.medicalservice.service.RegistrarService;
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
@@ -32,9 +29,9 @@ import java.util.UUID;
 
 import static academy.kata.mis.medicalservice.model.enums.Gender.MALE;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -49,23 +46,17 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
     private JwtProvider jwtProvider;
     @MockBean
     private StructureFeignClient structureFeignClient;
-
     @MockBean
     private PersonFeignClient personFeignClient;
-
-    @Autowired
-    private RegistrarService registrarService;
-
-    @Autowired
-    RegistrarBusinessService registrarBusinessService;
-
 
     private final String accessToken = "Bearer token";
 
     @ParameterizedTest
     @ValueSource(longs = {1001L, 1002L, 1003L, 1004L})
     void getCurrentRegistrarInfo_success(Long registrarId) throws Exception {
-        Registrar registrar = registrarService.findByEmployeeId(registrarId);
+
+        Registrar registrar = entityManager.createQuery(
+                "SELECT r FROM Registrar r where r.employeeId=:employeeId", Registrar.class).setParameter("employeeId", registrarId).getSingleResult();
         UUID userId = registrar.getUserId();
         Principal principal = () -> userId.toString();
 
@@ -127,6 +118,7 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
         mockMvc.perform(get("/api/medical/registrar/info/{registrarId}", registrarId, principal)
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken))
+                .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.registrarId").value(registrarId))
                 .andExpect(jsonPath("$.person.firstName").value("Keith"))
@@ -145,14 +137,8 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
         verify(jwtProvider).getAuthentication("token");
         verify(structureFeignClient).getEmployeeStatusByEmployeeIds(Set.of(registrarId));
         verify(personFeignClient).getPersonShortDto(registrar.getPersonId());
-        verify(structureFeignClient).getPositionOrganizationDepartmentByEmployeeId(
-                registrarId);
-        assertNotNull(registrarService.findByEmployeeId(registrarId));
-        assertNotNull(registrarService.getEmployeeStatusByEmployeeIds(registrarId));
-        assertNotNull(registrarService.getPositionOrganizationDepartmentByEmployeeId(registrarId));
-        assertTrue(registrarService.existsByEmployeeId(registrarId));
-        assertNotNull(registrarService.getPersonShortDto(registrarId));
-        assertNotNull(registrarBusinessService.getCurrentRegistrarInfoResp(registrarId, principal));
+        verify(structureFeignClient).getPositionOrganizationDepartmentByEmployeeId(registrarId);
+
     }
 
     // Выполнение запроса и проверки на то что пользователь отсутствует в базе данных
@@ -176,7 +162,6 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
                 .andExpect(status().isNotFound());
 
         // Проверка вызова
-        assertFalse(registrarService.existsByEmployeeId(registrarId));
         verifyNoInteractions(personFeignClient, structureFeignClient);
     }
 
@@ -199,8 +184,6 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken))
                 .andExpect(status().isForbidden());
-        assertTrue(registrarService.existsByEmployeeId(registrarId));
-        assertNotNull(registrarService.findByEmployeeId(registrarId));
         verifyNoInteractions(personFeignClient, structureFeignClient);
     }
 
@@ -209,20 +192,18 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
     @ValueSource(longs = {1005L, 1006L})
     void currentRegistrarHaveStatusWork_false(Long registrarId) throws Exception {
 
-        Registrar registrar = registrarService.findByEmployeeId(registrarId);
+        Registrar registrar = entityManager.createQuery(
+                "SELECT r FROM Registrar r where r.employeeId=:employeeId", Registrar.class).setParameter("employeeId", registrarId).getSingleResult();
         UUID userId = registrar.getUserId(); // Используем реальный ID из БД
         Principal principal = () -> userId.toString();
-
 
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
         jwtInfoToken.setUserId(userId);
         jwtInfoToken.setRoles(Set.of(new Role("REGISTRAR")));
         jwtInfoToken.setAuthenticated(true);
 
-
         when(structureFeignClient.getEmployeeStatusByEmployeeIds(Set.of(registrarId)))
                 .thenReturn(List.of(new GetEmployeeStatusDto(registrarId, EmployeeStatus.FIRED.name())));
-
         when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
@@ -235,8 +216,6 @@ class GetCurrentRegistrarInfoIT extends ContextIT {
 
         verify(structureFeignClient).getEmployeeStatusByEmployeeIds(Set.of(registrarId));
         verifyNoInteractions(personFeignClient);
-        assertNotNull(registrarService.findByEmployeeId(registrarId));
-        assertNotNull(registrarService.getEmployeeStatusByEmployeeIds(registrarId));
-        assertTrue(registrarService.existsByEmployeeId(registrarId));
+
     }
 }

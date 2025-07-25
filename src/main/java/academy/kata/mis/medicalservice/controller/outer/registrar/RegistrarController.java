@@ -113,12 +113,12 @@ public class RegistrarController {
             throw new AuthException("Current user is not registrar");
         }
         // 3- в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
-        String status = registrarService.getEmployeeStatusByEmployeeIds(registrarId).get(0).status();
+        String status = registrarBusinessService.getEmployeeStatusByEmployeeIds(registrarId).get(0).status();
         if (!EmployeeStatus.WORK.toString().equals(status)) {
             log.error("Registrar with ID {} is not have statusWork", registrarId);
             throw new RegistrarStatusException("The registrar is not in the WORK status.");
         }
-        GetCurrentRegistrarInfoResp responce = registrarBusinessService.getCurrentRegistrarInfoResp(registrarId, principal);
+        GetCurrentRegistrarInfoResp responce = registrarBusinessService.getCurrentRegistrarInfoResp(registrarId);
         log.debug("[getCurrentRegistrarInfoResp] response={}", responce);
         return responce;
     }

@@ -63,4 +63,9 @@ public class ExceptionHandlerAdvice {
     public ResponseEntity<String> handleNotFoundException(DoctorNotFoundException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
     }
+
+    @ExceptionHandler(RegistrarStatusException.class)
+    public ResponseEntity<String> handleRegistrarStatusException(RegistrarStatusException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
 }

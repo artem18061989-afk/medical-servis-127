@@ -1,10 +1,12 @@
 package academy.kata.mis.medicalservice.service.impl;
 
+import academy.kata.mis.medicalservice.dto.contract.registrar.GetCurrentRegistrarInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.registrar.GetCurrentUserRegistrarsResp;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithRegistrarsShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.position.GetPositionOrganizationDepartmentShortsDtos;
 import academy.kata.mis.medicalservice.dto.entity.registrar.RegistrarShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
@@ -13,10 +15,13 @@ import academy.kata.mis.medicalservice.mapper.DoctorMapper;
 import academy.kata.mis.medicalservice.mapper.RegistrarMapper;
 import academy.kata.mis.medicalservice.model.entity.Registrar;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.repository.RegistrarRepository;
 import academy.kata.mis.medicalservice.service.RegistrarBusinessService;
 import academy.kata.mis.medicalservice.service.RegistrarService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -24,10 +29,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class RegistrarBusinessServiceImpl implements RegistrarBusinessService {
     private final RegistrarService registrarService;
+    private final RegistrarRepository registrarRepository;
     private final StructureFeignClient structureFeignClient;
     private final PersonFeignClient personFeignClient;
     private final DoctorMapper doctorMapper;
     private final RegistrarMapper registrarMapper;
+
 
     @Override
     public GetCurrentUserRegistrarsResp getActiveRegistrars(UUID userId) {
@@ -92,4 +99,43 @@ public class RegistrarBusinessServiceImpl implements RegistrarBusinessService {
     private GetCurrentUserRegistrarsResp emptyAnswer() {
         return new GetCurrentUserRegistrarsResp(Collections.emptyList());
     }
+
+    @Override
+    public GetCurrentRegistrarInfoResp getCurrentRegistrarInfoResp(Long registrarId) {
+        Long personId = registrarRepository.getPersonId(registrarId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Can't find personId by registrarId =" + registrarId));
+        PersonShortDto personShortDto =
+                personFeignClient.getPersonShortDto(personId);
+        GetPositionOrganizationDepartmentShortsDtos positionOrganizationDepartmenShortsDtos =
+                structureFeignClient.getPositionOrganizationDepartmentByEmployeeId(
+                        registrarId);
+
+        return new GetCurrentRegistrarInfoResp(
+                registrarId,
+                personShortDto,
+                positionOrganizationDepartmenShortsDtos.position(),
+                positionOrganizationDepartmenShortsDtos.medicalOrganization(),
+                positionOrganizationDepartmenShortsDtos.department()
+        );
+    }
+
+    @Override
+    public PersonShortDto getPersonShortDto(Long registrarId) {
+        Long personId = registrarRepository.getPersonId(registrarId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Can't find personId by registrarId =" + registrarId));
+        return personFeignClient.getPersonShortDto(personId);
+    }
+
+    @Override
+    public List<GetEmployeeStatusDto> getEmployeeStatusByEmployeeIds(Long employeeId) {
+        return structureFeignClient.getEmployeeStatusByEmployeeIds(Set.of(employeeId));
+    }
+
+    @Override
+    public GetPositionOrganizationDepartmentShortsDtos getPositionOrganizationDepartmentByEmployeeId(Long registrarId) {
+        return structureFeignClient.getPositionOrganizationDepartmentByEmployeeId(registrarId);
+    }
+
 }

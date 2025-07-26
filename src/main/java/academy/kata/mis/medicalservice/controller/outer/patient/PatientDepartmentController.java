@@ -5,7 +5,7 @@ import academy.kata.mis.medicalservice.dto.contract.patient.GetDepartmentsResp;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
-import academy.kata.mis.medicalservice.service.PatientDepartmentService;
+import academy.kata.mis.medicalservice.service.DepartmentBusinessService;
 import academy.kata.mis.medicalservice.service.PatientService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @PreAuthorize("hasAuthority('PATIENT')")
@@ -26,8 +27,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PatientDepartmentController {
 
+    @Value("${patient.talon.visibility.days}")
+    private int patientScopeDays;
+
     private final PatientService patientService;
-    private final PatientDepartmentService patientDepartmentService;
+    private final DepartmentBusinessService departmentBusinessService;
+
 
 
     /* todo Яков Мамунц
@@ -45,7 +50,11 @@ public class PatientDepartmentController {
     @GetMapping("/by/{patientId}")
     public GetDepartmentsResp getDepartments(@PathVariable Long patientId) {
 
-        log.debug("[getDepartments request] patientId={}", patientId);
+        JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
+        UUID authUserId = (UUID) authentication.getPrincipal();
+
+        log.debug("[getDepartments request] patientId={} ", patientId);
+        log.debug("current authenticated userId: {}", authUserId);
         Patient patient = patientService.findPatientById(patientId)
                 .orElseThrow(
                         () -> {
@@ -53,15 +62,21 @@ public class PatientDepartmentController {
                             return new PatientNotFoundException("Not found patient with id: " + patientId);
                         });
 
-        JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
-        UUID authUserId = (UUID) authentication.getPrincipal();
         if (!patient.getUserId().equals(authUserId)) {
             log.error("Unauthorized patient with id: {}", patient.getUserId());
             throw new AuthException("Unauthorized patient with id: " + patient.getUserId());
         }
 
-        return patientDepartmentService.getDepartmentsWithFreeTalons(patient);
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime scopeEnd = now.plusDays(patientScopeDays);
+
+        GetDepartmentsResp response = new GetDepartmentsResp(
+                departmentBusinessService.getDepartmentsWithFreeTalonsByPatientIdAndDatetimeBetween(patientId, now, scopeEnd));
+
+        log.debug("[getDepartments] response={}", response);
+        return response;
     }
+
 
 }
 

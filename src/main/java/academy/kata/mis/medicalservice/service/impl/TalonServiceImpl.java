@@ -19,11 +19,9 @@ public class TalonServiceImpl implements TalonService {
     @Override
     public Set<Talon> findTalonsByDoctorIdAndDate(Long doctorId, LocalDate date) {
         return talonRepository.findAllByIdAndDate(doctorId, date);
-    public TalonServiceImpl(TalonRepository talonRepository) {
-        this.talonRepository = talonRepository;
     }
 
-
+    @Override
     public Talon getById(Long talonId) {
         return talonRepository.getById(talonId);
     }

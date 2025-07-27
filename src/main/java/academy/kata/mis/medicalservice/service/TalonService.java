@@ -7,4 +7,6 @@ import java.util.Set;
 
 public interface TalonService {
     Set<Talon> findTalonsByDoctorIdAndDate(Long doctorId, LocalDate now);
+
+    Talon getById(Long talonId);
 }

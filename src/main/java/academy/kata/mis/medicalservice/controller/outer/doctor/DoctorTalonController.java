@@ -18,13 +18,10 @@ import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
+import academy.kata.mis.medicalservice.service.TalonService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import academy.kata.mis.medicalservice.service.impl.TalonServiceImpl;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
 import java.time.LocalDate;
-import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -45,11 +41,11 @@ public class DoctorTalonController {
     private final DoctorService doctorService;
     private final DoctorBusinessService doctorBusinessService;
     private final StructureFeignClient structureFeignClient;
+    private final TalonService talonService;
+    private final PersonFeignClient personFeignClient;
 
     /* todo Евгений Куракин
-    TalonServiceImpl talonService;
 
-    PersonFeignClient personFeignClient;
 
     /*
      доктор получает свои талоны на сегодня
@@ -123,10 +119,10 @@ public class DoctorTalonController {
       - талон существует
       - авторизованный пользователь является доктором-владельцем талона
      */
-    @GetMapping("/full/info")
+    @GetMapping("/full-info")
     public GetTalonInfoResp getTalonFullInfo(@RequestParam Long talonId, Principal principal) {
         Talon talon = talonService.getById(talonId);
-        principal = (Principal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        // principal = (Principal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         JwtAuthentication jwtAuthentication = (JwtAuthentication) principal;
         if (talon != null && jwtAuthentication.getUserId() == talon.getDoctor().getUserId()) {
             PersonShortDto  personShortDto = personFeignClient.getPersonShortDto(talon.getPatient().getPersonId());

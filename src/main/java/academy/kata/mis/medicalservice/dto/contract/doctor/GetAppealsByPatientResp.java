@@ -4,5 +4,5 @@ import academy.kata.mis.medicalservice.dto.entity.appeal.AppealShortDto;
 
 import java.util.List;
 
-public record GetAppealsByPatientResp(List<AppealShortDto> appeals) {
+public record GetAppealsByPatientResp(Long totalSize, List<AppealShortDto> appeals) {
 }

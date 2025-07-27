@@ -1,5 +1,10 @@
 package academy.kata.mis.medicalservice.service;
 
-public interface TalonService {
+import academy.kata.mis.medicalservice.model.entity.Talon;
 
+import java.time.LocalDate;
+import java.util.Set;
+
+public interface TalonService {
+    Set<Talon> findTalonsByDoctorIdAndDate(Long doctorId, LocalDate now);
 }

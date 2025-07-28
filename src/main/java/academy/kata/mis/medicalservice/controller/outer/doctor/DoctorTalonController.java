@@ -122,7 +122,6 @@ public class DoctorTalonController {
     @GetMapping("/full-info")
     public GetTalonInfoResp getTalonFullInfo(@RequestParam Long talonId, Principal principal) {
         Talon talon = talonService.getById(talonId);
-        // principal = (Principal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         JwtAuthentication jwtAuthentication = (JwtAuthentication) principal;
         if (talon != null && jwtAuthentication.getUserId() == talon.getDoctor().getUserId()) {
             PersonShortDto  personShortDto = personFeignClient.getPersonShortDto(talon.getPatient().getPersonId());

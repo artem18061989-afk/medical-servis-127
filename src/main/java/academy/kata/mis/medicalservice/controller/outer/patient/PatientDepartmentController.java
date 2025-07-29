@@ -4,7 +4,7 @@ import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetDepartmentsResp;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
-import academy.kata.mis.medicalservice.model.exception.PatientNotFoundException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.DepartmentBusinessService;
 import academy.kata.mis.medicalservice.service.PatientService;
 import lombok.RequiredArgsConstructor;
@@ -56,7 +56,7 @@ public class PatientDepartmentController {
                 .orElseThrow(
                         () -> {
                             log.error("Not found patient with id: : {}", patientId);
-                            return new PatientNotFoundException("Not found patient with id: " + patientId);
+                            return new NotFoundException("Not found patient with id: " + patientId);
                         });
 
         JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();

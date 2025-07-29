@@ -15,5 +15,5 @@ public interface DepartmentBusinessService {
                                                                                        LocalDateTime from,
                                                                                        LocalDateTime to);
 
-    ;
+
 }

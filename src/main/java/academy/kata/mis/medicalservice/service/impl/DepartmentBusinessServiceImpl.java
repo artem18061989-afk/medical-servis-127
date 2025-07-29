@@ -47,20 +47,16 @@ public class DepartmentBusinessServiceImpl implements DepartmentBusinessService 
     }
 
     @Override
-    public List<DepartmentShortDto> getDepartmentsWithFreeTalonsByPatientIdAndDatetimeBetween(Long patientId,
-                                                                                              LocalDateTime from,
-                                                                                              LocalDateTime to) {
-
+    public List<DepartmentShortDto> getDepartmentsWithFreeTalonsByPatientIdAndDatetimeBetween(
+            Long patientId,
+            LocalDateTime from,
+            LocalDateTime to
+    ) {
         Set<Long> departmentsIds = departmentRepository.
                 findDepartmentIdsWithFreeTalonsByPatientIdAndDatetimeBetween(patientId, from, to);
-        Map<Long, String> departmentNamesByIds = structureFeignClient.getDepartmentNamesByIds(departmentsIds).departmentNames();
+        Map<Long, String> departmentNamesByIds = structureFeignClient.
+                getDepartmentNamesByIds(departmentsIds).departmentNames();
 
         return departmentMapper.createDepartmentsShortDto(departmentNamesByIds);
-
     }
-
 }
-
-
-
-

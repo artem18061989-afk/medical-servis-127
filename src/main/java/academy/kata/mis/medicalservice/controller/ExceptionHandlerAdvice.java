@@ -70,4 +70,9 @@ public class ExceptionHandlerAdvice {
         return ResponseEntity.badRequest().body("Неверный формат даты. Используй: yyyy-MM-dd HH:mm");
     }
 
+
+    @ExceptionHandler(RegistrarStatusException.class)
+    public ResponseEntity<String> handleRegistrarStatusException(RegistrarStatusException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
 }

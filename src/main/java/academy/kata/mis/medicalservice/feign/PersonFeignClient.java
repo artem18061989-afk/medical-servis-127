@@ -11,9 +11,11 @@ import java.util.Set;
 public interface PersonFeignClient {
 
     @GetMapping("/internal/person/short")
-    PersonShortDto getPersonShortDto(@RequestParam(name = "person_id") long personId);
+    PersonShortDto getPersonShortDto(@RequestParam(name = "person_id") Long personId);
+
 
     @GetMapping("/internal/person/shorts/by-ids")
     List<PersonShortDto> getPersonShortDtos(@RequestParam(name = "person_ids") Set<Long> ids);
 
 }
+

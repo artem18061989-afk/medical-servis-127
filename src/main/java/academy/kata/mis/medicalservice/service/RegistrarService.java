@@ -9,4 +9,10 @@ public interface RegistrarService {
     List<Registrar> findRegistrarsByUserId(UUID userId);
 
     Optional<Registrar> getRegistrarByEmployeeIdWithMedAndDep(Long employeeId);
+
+    Registrar findByEmployeeId(Long employeeId);
+
+
+    boolean existsByEmployeeId(Long registrarId);
+
 }

@@ -1,14 +1,46 @@
 package academy.kata.mis.medicalservice.controller.outer.doctor;
 
+import academy.kata.mis.auditclient.annotation.AuditClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.feign.PersonFeignClient;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.model.entity.Appeal;
+import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
+import academy.kata.mis.medicalservice.model.exception.AuthException;
+import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
+import academy.kata.mis.medicalservice.service.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-//@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
+import java.security.Principal;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+@Slf4j
+@AuditClient
+@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/medical/doctor/appeal")
 public class DoctorAppealController {
+    private final AppealService appealService;
+    private final DoctorService doctorService;
+    private final PatientService patientService;
+    private final StructureFeignClient structureFeignClient;
+    private final PersonFeignClient personFeignClient;
+    private final AppealBusinessService appealBusinessService;
 
     /* todo Димитрий Алексашкин
     Доктор получает информацию об обращениях пациента
@@ -55,10 +87,58 @@ public class DoctorAppealController {
      необходимо
       - вернуть информацию об обращении пациента
      */
-    public GetAppealInfoResp getAppealInfo(Long appealId,
-                                           Long doctorId,
-                                           Long patientId) {
-        return null;
+    @GetMapping("/info")
+    public GetAppealInfoResp getAppealInfo(@RequestParam Long appealId,
+                                           @RequestParam Long doctorId,
+                                           @RequestParam Long patientId,
+                                           Principal principal) {
+        log.debug("[getAppealInfo request] with params: appealId={},doctorId={},patientId={}", appealId, doctorId, patientId);
+        Doctor doctor = doctorService.getDoctorByEmployeeIdWithMedOrg(doctorId);
+        if (checkDoctorMisMatch(doctor, principal)) {
+            log.debug("doctor with id: {} has been mismatched", doctorId);
+            throw new AuthException("doctor with id " + doctorId + " has been mismatched");
+        }
+        Patient patient = patientService.getByPatientIdWithOrgAndAppeals(patientId, appealId);
+        if (checkPatientMisMatch(patient,
+                doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId())) {
+            log.debug("patient with id {} not found", patientId);
+            throw new NotFoundException("patient with id " + patientId + " not found");
+        }
+        Appeal appeal = appealService.getAppealById(appealId);
+        if (checkAppealMisMatch(appeal, patient.getAppeals())) {
+            log.debug("appeal with id {} not found or patient does not have this appeal", appealId);
+            throw new AppealNotFoundException("appeal with id " + appealId + " not found or patient does not have this appeal");
+        }
+        GetEmployeeStatusAndPositionShortDtoResp statusAndPositionShortDtoResp =
+                structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId);
+        if (statusAndPositionShortDtoResp.status().equals(EmployeeStatus.FIRED)) {
+            log.debug("doctor with {} is FIRED", doctorId);
+            throw new BusinessValidationException("doctor with " + doctorId + " is FIRED");
+        }
+        Set<Long> personIds = Set.of(doctor.getPersonId(), patientId);
+        List<PersonShortDto> personShorts = personFeignClient.getPersonShortDtos(personIds);
+        GetAppealInfoResp response = appealBusinessService.getAppealInfo(
+                doctor,
+                patient,
+                appeal,
+                personShorts,
+                statusAndPositionShortDtoResp);
+        log.debug("[getAppealInfo response] response: {}", response);
+        return response;
+    }
+
+    private boolean checkAppealMisMatch(Appeal appeal, Set<Appeal> appeals) {
+        return appeal == null || !appeals.contains(appeal);
+    }
+
+    private boolean checkPatientMisMatch(Patient patient, long medicalOrganizationId) {
+        return patient == null ||
+                medicalOrganizationId != patient.getMedicalOrganization().getMedicalOrganizationId();
+    }
+
+    private boolean checkDoctorMisMatch(Doctor doctor, Principal principal) {
+        UUID authUserId = UUID.fromString(principal.getName());
+        return doctor == null || !doctor.getUserId().equals(authUserId);
     }
 
     /*

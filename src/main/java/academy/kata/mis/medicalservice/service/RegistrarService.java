@@ -1,0 +1,22 @@
+package academy.kata.mis.medicalservice.service;
+
+import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.position.GetPositionOrganizationDepartmentShortsDtos;
+import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
+import academy.kata.mis.medicalservice.model.entity.Registrar;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface RegistrarService {
+    List<Registrar> findRegistrarsByUserId(UUID userId);
+
+    Optional<Registrar> getRegistrarByEmployeeIdWithMedAndDep(Long employeeId);
+
+    Registrar findByEmployeeId(Long employeeId);
+
+
+    boolean existsByEmployeeId(Long registrarId);
+
+}

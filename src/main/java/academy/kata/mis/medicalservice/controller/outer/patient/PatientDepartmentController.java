@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -48,13 +49,9 @@ public class PatientDepartmentController {
 
 
     @GetMapping("/by/{patientId}")
-    public GetDepartmentsResp getDepartments(@PathVariable Long patientId) {
+    public GetDepartmentsResp getDepartments(@PathVariable Long patientId, Principal principal) {
 
-        JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
-        UUID authUserId = (UUID) authentication.getPrincipal();
-
-        log.debug("[getDepartments request] patientId={} ", patientId);
-        log.debug("current authenticated userId: {}", authUserId);
+        log.debug("[getDepartments request] patientId={} with principal={}", patientId, principal);
         Patient patient = patientService.findPatientById(patientId)
                 .orElseThrow(
                         () -> {
@@ -62,6 +59,8 @@ public class PatientDepartmentController {
                             return new PatientNotFoundException("Not found patient with id: " + patientId);
                         });
 
+        JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
+        UUID authUserId = (UUID) authentication.getPrincipal();
         if (!patient.getUserId().equals(authUserId)) {
             log.error("Unauthorized patient with id: {}", patient.getUserId());
             throw new AuthException("Unauthorized patient with id: " + patient.getUserId());

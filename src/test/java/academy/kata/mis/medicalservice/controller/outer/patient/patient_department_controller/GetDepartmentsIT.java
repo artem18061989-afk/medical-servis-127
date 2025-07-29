@@ -69,7 +69,9 @@ public class GetDepartmentsIT extends ContextIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.departments.length()", Is.is(2)))
                 .andExpect(jsonPath("$.departments[0].id").exists())
-                .andExpect(jsonPath("$.departments[0].name").exists());
+                .andExpect(jsonPath("$.departments[0].name").exists())
+                .andExpect(jsonPath("$.departments[1].id").exists())
+                .andExpect(jsonPath("$.departments[1].name").exists());
 
         verify(structureFeignClient, times(1)).getDepartmentNamesByIds(anySet());
     }

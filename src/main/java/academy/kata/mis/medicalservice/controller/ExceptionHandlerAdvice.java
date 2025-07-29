@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import java.time.format.DateTimeParseException;
 
 @RestControllerAdvice
 public class ExceptionHandlerAdvice {
@@ -63,4 +64,10 @@ public class ExceptionHandlerAdvice {
     public ResponseEntity<String> handleNotFoundException(DoctorNotFoundException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
     }
+
+    @ExceptionHandler(DateTimeParseException.class)
+    public ResponseEntity<?> handleDateParseError(DateTimeParseException ex) {
+        return ResponseEntity.badRequest().body("Неверный формат даты. Используй: yyyy-MM-dd HH:mm");
+    }
+
 }

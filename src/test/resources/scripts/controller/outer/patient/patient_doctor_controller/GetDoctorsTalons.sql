@@ -1,0 +1,19 @@
+insert into medical_organizations (medical_organization_id)
+values (1),
+       (2);
+
+insert into departments (department_id, medical_organization_id)
+values (1, 1),
+       (2, 2);
+
+insert into patients (person_id, user_id, medical_organization_id)
+values (3, '31c2cd49-939a-4227-ae8e-c95b0a4456b6', 1),
+       (5, 'a0d0d6dd-0000-4000-bbbb-123456789abc', 1);
+
+insert into doctors (employee_id, person_id, user_id, department_id)
+values (3, 3, '31c2cd49-939a-4227-ae8e-c95b0a4456b6', 1),
+       (4, 4, '31c2cd49-939a-4227-ae8e-c95b0a4456b6', 2);
+
+insert into talons (id, doctor_id, datetime, patient_id)
+values (1, 3, '2025-07-29T10:00:00', null),
+       (2, 3, '2025-07-29T11:00:00', 3);

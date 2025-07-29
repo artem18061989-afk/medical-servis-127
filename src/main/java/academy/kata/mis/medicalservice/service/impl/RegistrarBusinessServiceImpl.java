@@ -28,7 +28,6 @@ public class RegistrarBusinessServiceImpl implements RegistrarBusinessService {
     private final PersonFeignClient personFeignClient;
     private final DoctorMapper doctorMapper;
     private final RegistrarMapper registrarMapper;
-
     @Override
     public GetCurrentUserRegistrarsResp getActiveRegistrars(UUID userId) {
         List<Registrar> registrars = registrarService.findRegistrarsByUserId(userId);

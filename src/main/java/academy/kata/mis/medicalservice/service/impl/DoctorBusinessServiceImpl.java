@@ -1,9 +1,11 @@
 package academy.kata.mis.medicalservice.service.impl;
 
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
+import academy.kata.mis.medicalservice.dto.entity.appeal.AppealShortDto;
 import academy.kata.mis.medicalservice.dto.entity.building.BuildingShortDto;
 import academy.kata.mis.medicalservice.dto.entity.cabinet.CabinetShortDto;
 import academy.kata.mis.medicalservice.dto.entity.day.DayWithDoctorsDto;
+import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithTalonsShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
@@ -18,14 +20,16 @@ import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.DoctorMapper;
 import academy.kata.mis.medicalservice.mapper.TalonMapper;
+import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Talon;
+import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
-import academy.kata.mis.medicalservice.service.DoctorBusinessService;
-import academy.kata.mis.medicalservice.service.DoctorService;
-import academy.kata.mis.medicalservice.service.TalonService;
+import academy.kata.mis.medicalservice.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -37,6 +41,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DoctorBusinessServiceImpl implements DoctorBusinessService {
     private final DoctorService doctorService;
+    private final AppealService appealService;
     private final PersonFeignClient personFeignClient;
     private final StructureFeignClient structureFeignClient;
     private final DoctorMapper doctorMapper;
@@ -133,5 +138,36 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                         .doctors(Collections.singletonList(doctorWithTalonsShortDto))
                         .build())
                 .build();
+    }
+
+    @Override
+    public GetAppealsByPatientResp getAppealsByPatient(Long patientId,
+                                                       AppealStatus status,
+                                                       int page,
+                                                       int size) {
+        log.debug("Fetching appeals for patientId={}, status={}, page={}, size={}",
+                patientId, status, page, size);
+        Page<Appeal> appealsPage = appealService.findByPatientPersonIdAndStatus(
+                patientId,
+                status,
+                PageRequest.of(page - 1, size));
+        return new GetAppealsByPatientResp(
+                appealsPage.getTotalElements(),
+                appealsPage.getContent().stream()
+                        .map(appeal -> AppealShortDto.builder()
+                                .appealId(appeal.getId())
+                                .firstVisit(appeal.getCreateDate())
+                                .status(appeal.getStatus())
+                                .disease(Optional.ofNullable(appeal.getDiseaseDep())
+                                        .map(dep -> DiseaseDepShortDto.builder()
+                                                .diseaseDepId(dep.getId())
+                                                .diseaseId(dep.getDisease() != null ? dep.getDisease().getDiseaseId() : null)
+                                                .name(dep.getDisease() != null ? dep.getDisease().getName() : null)
+                                                .identifier(dep.getDisease() != null ? dep.getDisease().getIdentifier() : null)
+                                                .build())
+                                        .orElse(null))
+                                .build())
+                        .collect(Collectors.toList())
+        );
     }
 }

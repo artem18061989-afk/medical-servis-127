@@ -5,31 +5,22 @@ import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
-import academy.kata.mis.medicalservice.dto.entity.appeal.AppealShortDto;
-import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
-import academy.kata.mis.medicalservice.model.entity.DiseaseDep;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
-import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
-import academy.kata.mis.medicalservice.model.exception.AuthException;
-import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
-import academy.kata.mis.medicalservice.model.exception.NotFoundException;
+import academy.kata.mis.medicalservice.model.exception.*;
 import academy.kata.mis.medicalservice.service.*;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -40,7 +31,6 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @AuditClient
@@ -55,6 +45,7 @@ public class DoctorAppealController {
     private final StructureFeignClient structureFeignClient;
     private final PersonFeignClient personFeignClient;
     private final AppealBusinessService appealBusinessService;
+    private final DoctorBusinessService doctorBusinessService;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
     @Value("${spring.application.name}")
     private String appName;
@@ -93,320 +84,202 @@ public class DoctorAppealController {
             @RequestParam Long doctorId,
             @RequestParam Long patientId,
             Principal principal) {
-        //логируем входные параметры
-        try {
-            log.debug("[getAppealsByPatient request] size={}, page={}, status={}, doctorId={}, patientId={}, principal(name)={}",
-                    size, page, status, doctorId, patientId, principal.getName());
-            if (size < 1 || page < 1) {
-                throw new IllegalArgumentException("Параметры пагинации должны быть положительными");
-            }
-// 1. Проверка существования доктора
-            Doctor doctor = checkDoctorIsExist(doctorId);
-// 2. Проверка существования пациента
-            Patient patient = checkPatientIsExist(patientId);
-// 3. Авторизованный пользователь является переданным доктором
-            validateUserIsDoctor(principal, doctor);
-// 4. Доктор и пациент из одной организации
-            validateSameOrganization(doctor, patient);
-// 5. проверяю, что в mis_structure_service статус доктора WORK
-            checkDoctorStatus(doctor.getEmployeeId());
-// 6. Получение информации об обращениях с пагинацией
-            Page<Appeal> appealsPage = getAppealsPage(patientId, status, page, size);
-// 7. Формирование ответа
-            List<AppealShortDto> appealDtos = appealsPage.getContent().stream()
-                    .map(this::convertAppealToDto)
-                    .collect(Collectors.toList());
-            long totalSize = appealsPage.getTotalElements();
-            GetAppealsByPatientResp response = new GetAppealsByPatientResp(totalSize, appealDtos);
-            ResponseEntity<GetAppealsByPatientResp> responseEntity = ResponseEntity.ok(response);
-// 8. Логирование ответа
-            log.debug("[getAppealsByPatient RESPONSE] status={}, body={}",
-                    responseEntity.getStatusCode(),
-                    response);
-//9. Отправляю запись в аудит
-            kafkaAuditMessageClient.sendMessage(
-                    kafkaAuditMessageClient.createAuditMessageDto(
-                            doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(),
-                            EventType.MANUAL,
-                            UUID.randomUUID().toString(),
-                            appName,
-                            "Доктор получил краткую информацию об обращениях пациента",
-                            principal.getName(),
-                            response.toString(),
-                            Status.SUCCESS));
-
-            return responseEntity;
-        } catch (IllegalArgumentException e) {
-            log.error("Ошибка валидации параметров: {}", e.getMessage());
-            throw e;
-        } catch (AccessDeniedException e) {
-            log.error("Ошибка доступа: {}", e.getMessage());
-            throw e;
-        } catch (IllegalStateException e) {
-            log.error("Ошибка статуса доктора: {}", e.getMessage());
-            throw e;
-        } catch (Exception e) {
-            log.error("Неизвестная ошибка при обработке запроса: {}", e.getMessage());
-            throw new RuntimeException("Произошла ошибка при обработке запроса", e);
+        log.debug("[getAppealsByPatient request] size={}, page={}, status={}, doctorId={}, patientId={}, principal(name)={}",
+                size, page, status, doctorId, patientId, principal.getName());
+        if (size < 1 || page < 1) {
+            log.debug("Invalid pagination parameters: size={}, page={}", size, page);
+            throw new BadRequestException("Параметры пагинации должны быть положительными");
         }
-    }
-
-    // ----------------------- МЕТОДЫ ------------------------------ //
-// Проверка существования доктора
-    private Doctor checkDoctorIsExist(Long doctorId) {
-        try {
-            return doctorService.findDoctorByEmployeeId(doctorId)
-                    .orElseThrow(() -> new NotFoundException("Доктор с ID " + doctorId + " не существует"));
-        } catch (Exception e) {
-            log.error("Ошибка при проверке существования доктора: {}", e.getMessage());
-            throw e;
+        Doctor doctor = doctorService.getDoctorByEmployeeIdWithMedOrg(doctorId);
+        if (doctor == null) {
+            log.debug("Doctor with id {} not found", doctorId);
+            throw new DoctorNotFoundException("Доктор с ID " + doctorId + " не найден");
         }
-    }
-// Проверка существования пациента
-    private Patient checkPatientIsExist(Long patientId) {
-        try {
-            return patientService.findPatientById(patientId)
-                    .orElseThrow(() -> new IllegalArgumentException("Пациент с ID " + patientId + " не существует"));
-        } catch (Exception e) {
-            log.error("Ошибка при проверке существования пациента: {}", e.getMessage());
-            throw e;
+        UUID authUserId = UUID.fromString(principal.getName());
+        if (!doctor.getUserId().equals(authUserId)) {
+            log.debug("User {} is not doctor {}", authUserId, doctorId);
+            throw new AuthException("Авторизованный пользователь не является указанным доктором");
         }
-    }
-// Авторизованный пользователь является переданным доктором
-    private void validateUserIsDoctor(Principal principal, Doctor doctor) {
-        try {
-            UUID currentUserId = UUID.fromString(principal.getName());
-            if (!currentUserId.equals(doctor.getUserId())) {
-                throw new AccessDeniedException("Авторизованный пользователь не является указанным доктором");
-            }
-        } catch (Exception e) {
-            log.error("Ошибка при проверке соответствия пользователя и доктора: {}", e.getMessage());
-            throw e;
+        List<GetEmployeeStatusDto> statuses = structureFeignClient
+                .getEmployeeStatusByEmployeeIds(Set.of(doctor.getEmployeeId()));
+        if (statuses.isEmpty()) {
+            log.debug("Doctor status not found for employeeId={}", doctor.getEmployeeId());
+            throw new EmployeeStatusException("Статус доктора не найден");
         }
-    }
-// Доктор и пациент из одной организации
-    private void validateSameOrganization(Doctor doctor, Patient patient) {
-        try {
-            Long doctorOrganizationId = doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId();
-            Long patientOrganizationId = patient.getMedicalOrganization().getMedicalOrganizationId();
-            if (!doctorOrganizationId.equals(patientOrganizationId)) {
-                throw new IllegalArgumentException(
-                        String.format("Доктор и пациент должны быть из одной организации. Доктор из: %d, Пациент из: %d",
-                                doctorOrganizationId, patientOrganizationId));
-            }
-        } catch (Exception e) {
-            log.error("Ошибка при проверке принадлежности к одной организации: {}", e.getMessage());
-            throw e;
+        if (!EmployeeStatus.WORK.name().equals(statuses.get(0).status())) {
+            log.debug("Doctor {} is not in WORK status", doctor.getEmployeeId());
+            throw new BusinessValidationException("Доктор не является действующим сотрудником");
         }
-    }
-// В mis_structure_service статус доктора WORK
-    private void checkDoctorStatus(Long employeeId) {
-        try {
-            List<GetEmployeeStatusDto> statuses = structureFeignClient
-                    .getEmployeeStatusByEmployeeIds(Set.of(employeeId));
-            if (statuses.isEmpty() ||
-                    !EmployeeStatus.WORK.name().equals(statuses.get(0).status())) {
-                throw new IllegalStateException("Доктор не является сотрудником");
-            }
-        } catch (Exception e) {
-            log.error("Ошибка при проверке статуса доктора: {}", e.getMessage());
-            throw e;
+        Patient patient = patientService.getByPatientIdWithOrgAndAppeals(patientId, null);
+        if (patient == null) {
+            log.debug("Patient with id {} not found", patientId);
+            throw new NotFoundException("Пациент с ID " + patientId + " не найден");
         }
-    }
-// Получение информации об обращениях с пагинацией
-    private Page<Appeal> getAppealsPage(Long patientId, AppealStatus status, int page, int size) {
-        try {
-            return appealService.findByPatientPersonIdAndStatus(
-                    patientId,
-                    status,
-                    PageRequest.of(page - 1, size)
-            );
-        } catch (Exception e) {
-            log.error("Ошибка при получении списка обращений: {}", e.getMessage());
-            throw e;
+        Long doctorOrgId = doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId();
+        Long patientOrgId = patient.getMedicalOrganization().getMedicalOrganizationId();
+        if (!doctorOrgId.equals(patientOrgId)) {
+            log.debug("Doctor {} and patient {} are from different organizations", doctorId, patientId);
+            throw new BusinessValidationException("Пациент не принадлежит организации доктора");
         }
+        GetAppealsByPatientResp response = doctorBusinessService.getAppealsByPatient(
+                patientId, status, page, size);
+        log.debug("[getAppealsByPatient RESPONSE] status=200, body={}", response);
+        kafkaAuditMessageClient.sendMessage(
+                kafkaAuditMessageClient.createAuditMessageDto(
+                        doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(),
+                        EventType.MANUAL,
+                        UUID.randomUUID().toString(),
+                        appName,
+                        "Доктор получил краткую информацию об обращениях пациента",
+                        principal.getName(),
+                        response.toString(),
+                        Status.SUCCESS));
+        return ResponseEntity.ok(response);
     }
 
-    // ----------------------- Маперы DTO ------------------------------ //
+    /* todo Евгений Куракин
+     доктор получает информацию о обращении пациента
 
-    public AppealShortDto convertAppealToDto(Appeal appeal) {
-        try {
-            if (appeal == null) {
-                return null;
-            }
-            return AppealShortDto.builder()
-                    .appealId(appeal.getId())
-                    .firstVisit(appeal.getCreateDate())
-                    .status(appeal.getStatus())
-                    .disease(mapDiseaseDepToShortDto(appeal.getDiseaseDep()))
-                    .build();
-        } catch (Exception e) {
-            log.error("Ошибка при конвертации обращения в DTO: {}", e.getMessage());
-            throw e;
+     необходимо проверить:
+      - доктор существует
+      - пациент существует
+      - обращение существует
+      - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
+      - авторизованный пользователь является переданным доктором
+      - доктор и пациент из одной организации
+      - обращение принадлежит пациенту
+     необходимо
+      - вернуть информацию об обращении пациента
+     */
+    @GetMapping("/info")
+    public GetAppealInfoResp getAppealInfo(@RequestParam Long appealId,
+                                           @RequestParam Long doctorId,
+                                           @RequestParam Long patientId,
+                                           Principal principal) {
+        log.debug("[getAppealInfo request] with params: appealId={},doctorId={},patientId={}", appealId, doctorId, patientId);
+        Doctor doctor = doctorService.getDoctorByEmployeeIdWithMedOrg(doctorId);
+        if (checkDoctorMisMatch(doctor, principal)) {
+            log.debug("doctor with id: {} has been mismatched", doctorId);
+            throw new AuthException("doctor with id " + doctorId + " has been mismatched");
         }
-    }
-    private DiseaseDepShortDto mapDiseaseDepToShortDto(DiseaseDep diseaseDep) {
-        try {
-            if (diseaseDep == null) {
-                return null;
-            }
-            return DiseaseDepShortDto.builder()
-                    .diseaseDepId(diseaseDep.getId())
-                    .diseaseId(diseaseDep.getDisease() != null ? diseaseDep.getDisease().getDiseaseId() : 0L)
-                    .name(diseaseDep.getDisease() != null ? diseaseDep.getDisease().getName() : null)
-                    .identifier(diseaseDep.getDisease() != null ? diseaseDep.getDisease().getIdentifier() : null)
-                    .build();
-        } catch (Exception e) {
-            log.error("Ошибка при конвертации диагноза в DTO: {}", e.getMessage());
-            throw e;
+        Patient patient = patientService.getByPatientIdWithOrgAndAppeals(patientId, appealId);
+        if (checkPatientMisMatch(patient,
+                doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId())) {
+            log.debug("patient with id {} not found", patientId);
+            throw new NotFoundException("patient with id " + patientId + " not found");
         }
+        Appeal appeal = appealService.getAppealById(appealId);
+        if (checkAppealMisMatch(appeal, patient.getAppeals())) {
+            log.debug("appeal with id {} not found or patient does not have this appeal", appealId);
+            throw new AppealNotFoundException("appeal with id " + appealId + " not found or patient does not have this appeal");
+        }
+        GetEmployeeStatusAndPositionShortDtoResp statusAndPositionShortDtoResp =
+                structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId);
+        if (statusAndPositionShortDtoResp.status().equals(EmployeeStatus.FIRED)) {
+            log.debug("doctor with {} is FIRED", doctorId);
+            throw new BusinessValidationException("doctor with " + doctorId + " is FIRED");
+        }
+        Set<Long> personIds = Set.of(doctor.getPersonId(), patientId);
+        List<PersonShortDto> personShorts = personFeignClient.getPersonShortDtos(personIds);
+        GetAppealInfoResp response = appealBusinessService.getAppealInfo(
+                doctor,
+                patient,
+                appeal,
+                personShorts,
+                statusAndPositionShortDtoResp);
+        log.debug("[getAppealInfo response] response: {}", response);
+        return response;
+    }
+
+    private boolean checkAppealMisMatch(Appeal appeal, Set<Appeal> appeals) {
+        return appeal == null || !appeals.contains(appeal);
+    }
+
+    private boolean checkPatientMisMatch(Patient patient, long medicalOrganizationId) {
+        return patient == null ||
+                medicalOrganizationId != patient.getMedicalOrganization().getMedicalOrganizationId();
+    }
+
+    private boolean checkDoctorMisMatch(Doctor doctor, Principal principal) {
+        UUID authUserId = UUID.fromString(principal.getName());
+        return doctor == null || !doctor.getUserId().equals(authUserId);
+    }
+
+    /*
+     доктор получает полную информацию об обращении пациента
+     делаем задачу в 3 этапа:
+     1 этап
+     - не делаем запросы в другие микросервисы. Если чего то нет в текущем сервисе - сэтим null в респонс
+     - покрываем тестами
+     2 этап
+     - далаем запросы в другие сервисы и возвращаем полный респонс
+     - правим тесты
+     3 этап
+     - добавляем в принимаемые параметры булеан флаг
+       если true то:
+       - в report-service формируем pdf документ
+       - сохраняем документ в file-api-service
+       - отправляем доктору уведомление через notification-service с ссылкой для скачивания
+
+     необходимо проверить:
+      - доктор существует
+      - пациент существует
+      - обращение существует
+      - авторизованный пользователь является переданным доктором
+      - доктор и пациент из одной организации
+      - обращение принадлежит пациенту
+      - необходимо вернуть полную информацию об обращении пациента
+      - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
+     */
+    public GetAppealFullInfoResp getAppealFullInfo(Long appealId,
+                                                   Long doctorId,
+                                                   Long patientId) {
+        return null;
+    }
+
+    /*
+     доктор создает обращение по заболеванию пациенту
+
+     необходимо проверить:
+      - доктор существует
+      - пациент и доктор разные люди (персоны)
+      - пациент существует
+      - заболевание существует
+      - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
+      - заболевание видимо для доктора
+      - авторизованный пользователь является переданным доктором
+      - доктор и пациент из одной организации
+      - доктор и заболевание из одного отделения
+     необходимо
+      - создать обращение для пациента
+      - создать посещение в этом обращении с переданным доктором
+      - отправить пациенту сообщение на почту что ему начато лечение у переданного доктора в отделении доктора - через кафку в мессадж сервис
+      (уважаемый такой-то вы начали лечение в таком-то отделении у такого-то доктора) - почту взять из персон сервиса пациента
+      - отправить событие в аудит
+     */
+    public CreateAppealForPatientResp createAppealForPatient(Long doctorId,
+                                                             Long patientId,
+                                                             Long diseaseDepId) {
+        return null;
     }
 
 
+    /*
+     доктор удаляет обращение
 
-/* todo Евгений Куракин
- доктор получает информацию о обращении пациента
-
- необходимо проверить:
-  - доктор существует
-  - пациент существует
-  - обращение существует
-  - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
-  - авторизованный пользователь является переданным доктором
-  - доктор и пациент из одной организации
-  - обращение принадлежит пациенту
- необходимо
-  - вернуть информацию об обращении пациента
- */
-@GetMapping("/info")
-public GetAppealInfoResp getAppealInfo(@RequestParam Long appealId,
-                                       @RequestParam Long doctorId,
-                                       @RequestParam Long patientId,
-                                       Principal principal) {
-    log.debug("[getAppealInfo request] with params: appealId={},doctorId={},patientId={}", appealId, doctorId, patientId);
-    Doctor doctor = doctorService.getDoctorByEmployeeIdWithMedOrg(doctorId);
-    if (checkDoctorMisMatch(doctor, principal)) {
-        log.debug("doctor with id: {} has been mismatched", doctorId);
-        throw new AuthException("doctor with id " + doctorId + " has been mismatched");
+     необходимо проверить:
+      - доктор существует
+      - обращение существует
+      - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
+      - авторизованный пользователь является переданным доктором
+      - доктор и обращение из одной организации
+      - в обращении нет ни одного посещения
+     необходимо
+      - удалить пустое обращение
+      - отправить событие в аудит
+     */
+    public DeleteAppealResp deleteAppeal(Long doctorId,
+                                         Long appealId) {
+        return null;
     }
-    Patient patient = patientService.getByPatientIdWithOrgAndAppeals(patientId, appealId);
-    if (checkPatientMisMatch(patient,
-            doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId())) {
-        log.debug("patient with id {} not found", patientId);
-        throw new NotFoundException("patient with id " + patientId + " not found");
-    }
-    Appeal appeal = appealService.getAppealById(appealId);
-    if (checkAppealMisMatch(appeal, patient.getAppeals())) {
-        log.debug("appeal with id {} not found or patient does not have this appeal", appealId);
-        throw new AppealNotFoundException("appeal with id " + appealId + " not found or patient does not have this appeal");
-    }
-    GetEmployeeStatusAndPositionShortDtoResp statusAndPositionShortDtoResp =
-            structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId);
-    if (statusAndPositionShortDtoResp.status().equals(EmployeeStatus.FIRED)) {
-        log.debug("doctor with {} is FIRED", doctorId);
-        throw new BusinessValidationException("doctor with " + doctorId + " is FIRED");
-    }
-    Set<Long> personIds = Set.of(doctor.getPersonId(), patientId);
-    List<PersonShortDto> personShorts = personFeignClient.getPersonShortDtos(personIds);
-    GetAppealInfoResp response = appealBusinessService.getAppealInfo(
-            doctor,
-            patient,
-            appeal,
-            personShorts,
-            statusAndPositionShortDtoResp);
-    log.debug("[getAppealInfo response] response: {}", response);
-    return response;
-}
-
-private boolean checkAppealMisMatch(Appeal appeal, Set<Appeal> appeals) {
-    return appeal == null || !appeals.contains(appeal);
-}
-
-private boolean checkPatientMisMatch(Patient patient, long medicalOrganizationId) {
-    return patient == null ||
-            medicalOrganizationId != patient.getMedicalOrganization().getMedicalOrganizationId();
-}
-
-private boolean checkDoctorMisMatch(Doctor doctor, Principal principal) {
-    UUID authUserId = UUID.fromString(principal.getName());
-    return doctor == null || !doctor.getUserId().equals(authUserId);
-}
-
-/*
- доктор получает полную информацию об обращении пациента
- делаем задачу в 3 этапа:
- 1 этап
- - не делаем запросы в другие микросервисы. Если чего то нет в текущем сервисе - сэтим null в респонс
- - покрываем тестами
- 2 этап
- - далаем запросы в другие сервисы и возвращаем полный респонс
- - правим тесты
- 3 этап
- - добавляем в принимаемые параметры булеан флаг
-   если true то:
-   - в report-service формируем pdf документ
-   - сохраняем документ в file-api-service
-   - отправляем доктору уведомление через notification-service с ссылкой для скачивания
-
- необходимо проверить:
-  - доктор существует
-  - пациент существует
-  - обращение существует
-  - авторизованный пользователь является переданным доктором
-  - доктор и пациент из одной организации
-  - обращение принадлежит пациенту
-  - необходимо вернуть полную информацию об обращении пациента
-  - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
- */
-public GetAppealFullInfoResp getAppealFullInfo(Long appealId,
-                                               Long doctorId,
-                                               Long patientId) {
-    return null;
-}
-
-/*
- доктор создает обращение по заболеванию пациенту
-
- необходимо проверить:
-  - доктор существует
-  - пациент и доктор разные люди (персоны)
-  - пациент существует
-  - заболевание существует
-  - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
-  - заболевание видимо для доктора
-  - авторизованный пользователь является переданным доктором
-  - доктор и пациент из одной организации
-  - доктор и заболевание из одного отделения
- необходимо
-  - создать обращение для пациента
-  - создать посещение в этом обращении с переданным доктором
-  - отправить пациенту сообщение на почту что ему начато лечение у переданного доктора в отделении доктора - через кафку в мессадж сервис
-  (уважаемый такой-то вы начали лечение в таком-то отделении у такого-то доктора) - почту взять из персон сервиса пациента
-  - отправить событие в аудит
- */
-public CreateAppealForPatientResp createAppealForPatient(Long doctorId,
-                                                         Long patientId,
-                                                         Long diseaseDepId) {
-    return null;
-}
-
-
-/*
- доктор удаляет обращение
-
- необходимо проверить:
-  - доктор существует
-  - обращение существует
-  - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
-  - авторизованный пользователь является переданным доктором
-  - доктор и обращение из одной организации
-  - в обращении нет ни одного посещения
- необходимо
-  - удалить пустое обращение
-  - отправить событие в аудит
- */
-public DeleteAppealResp deleteAppeal(Long doctorId,
-                                     Long appealId) {
-    return null;
-}
 }

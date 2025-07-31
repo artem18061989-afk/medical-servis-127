@@ -100,13 +100,13 @@ public class DoctorAppealController {
             log.debug("User {} is not doctor {}", authUserId, doctorId);
             throw new AuthException("Авторизованный пользователь не является указанным доктором");
         }
-        List<GetEmployeeStatusDto> statuses = structureFeignClient
-                .getEmployeeStatusByEmployeeIds(Set.of(doctor.getEmployeeId()));
-        if (statuses.isEmpty()) {
+        GetEmployeeStatusDto statusDto = structureFeignClient
+                .getEmployeeStatusByEmployeeId(doctor.getEmployeeId());
+        if (statusDto == null) {
             log.debug("Doctor status not found for employeeId={}", doctor.getEmployeeId());
             throw new EmployeeStatusException("Статус доктора не найден");
         }
-        if (!EmployeeStatus.WORK.name().equals(statuses.get(0).status())) {
+        if (!EmployeeStatus.WORK.name().equals(statusDto.status())) {
             log.debug("Doctor {} is not in WORK status", doctor.getEmployeeId());
             throw new BusinessValidationException("Доктор не является действующим сотрудником");
         }

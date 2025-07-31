@@ -18,9 +18,11 @@ import academy.kata.mis.medicalservice.dto.feign.GetOrganizationNamesWithIds;
 import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.mapper.DoctorAppealMapper;
 import academy.kata.mis.medicalservice.mapper.DoctorMapper;
 import academy.kata.mis.medicalservice.mapper.TalonMapper;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
+import academy.kata.mis.medicalservice.model.entity.DiseaseDep;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
@@ -47,6 +49,7 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
     private final DoctorMapper doctorMapper;
     private final TalonService talonService;
     private final TalonMapper talonMapper;
+    private final DoctorAppealMapper doctorAppealMapper;
 
     @Override
     public GetCurrentUserDoctorsResp getCurrentUserDoctors(UUID userId) {
@@ -151,23 +154,11 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                 patientId,
                 status,
                 PageRequest.of(page - 1, size));
-        return new GetAppealsByPatientResp(
-                appealsPage.getTotalElements(),
-                appealsPage.getContent().stream()
-                        .map(appeal -> AppealShortDto.builder()
-                                .appealId(appeal.getId())
-                                .firstVisit(appeal.getCreateDate())
-                                .status(appeal.getStatus())
-                                .disease(Optional.ofNullable(appeal.getDiseaseDep())
-                                        .map(dep -> DiseaseDepShortDto.builder()
-                                                .diseaseDepId(dep.getId())
-                                                .diseaseId(dep.getDisease() != null ? dep.getDisease().getDiseaseId() : null)
-                                                .name(dep.getDisease() != null ? dep.getDisease().getName() : null)
-                                                .identifier(dep.getDisease() != null ? dep.getDisease().getIdentifier() : null)
-                                                .build())
-                                        .orElse(null))
-                                .build())
-                        .collect(Collectors.toList())
-        );
+
+        List<AppealShortDto> appealDtos = appealsPage.getContent().stream()
+                .map(doctorAppealMapper::getAppealShortDto)
+                .collect(Collectors.toList());
+
+        return new GetAppealsByPatientResp(appealsPage.getTotalElements(), appealDtos);
     }
 }

@@ -28,6 +28,7 @@ kafka:
       audit-topic: audit.save-event
       dead-letter-topic: dead-letter-queue
       send-email-message-topic: send-email-message-topic
+      send-email-message-topic.dlt: send-email-message-topic.dlt
       notification-topic: notification.save
   consumer:
     bootstrap-servers: 127.0.0.1:9092
@@ -55,6 +56,7 @@ jwt:
 app:
   init-fake-data: ${INIT_FAKE_DATA:false}
   registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES:5}
+  email-message-client-enabled: true
 
 patient:
   talon:

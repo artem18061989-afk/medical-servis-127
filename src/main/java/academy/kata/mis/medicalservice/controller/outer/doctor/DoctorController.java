@@ -4,10 +4,14 @@ import academy.kata.mis.auditclient.annotation.AuditClient;
 import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
+import academy.kata.mis.emailmessageclient.config.EmailMessageClientProperties;
+import academy.kata.mis.emailmessageclient.service.KafkaEmailMessageClient;
+import academy.kata.mis.medicalservice.config.EmailMessageClientCustomProperties;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentDoctorInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.kafka.TypedKafkaMessage;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
@@ -27,8 +31,11 @@ import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
 import java.util.UUID;
 
+import static academy.kata.mis.emailmessageclient.model.enums.MessageType.REPORT_NOTIFICATION;
+
 @Slf4j
 @AuditClient
+//@EmailMassageClient
 @PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
 @RestController
 @RequiredArgsConstructor
@@ -38,8 +45,10 @@ public class DoctorController {
 
     private final DoctorBusinessService doctorBusinessService;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
-    private final StructureFeignClient structureFeignClient;
     private final DoctorService doctorService;
+    private final StructureFeignClient structureFeignClient;
+    private final KafkaEmailMessageClient kafkaEmailMessageClient;
+    private final EmailMessageClientProperties properties;
 
     @Value("${spring.application.name}")
     private String appName;
@@ -101,28 +110,36 @@ public class DoctorController {
     @Operation(summary = "Получить информацию",
             description = "Авторизованный доктор получает информацию о себе, занимаемой позици, организации, здании и кабинете")
     public GetCurrentDoctorInfoResp getCurrentDoctorInfo(@RequestParam("doctor_id") Long doctorId) {
-        log.debug("[getCurrentDoctorInfo request] doctorId={}", doctorId);
+        log.debug("[GetCurrentDoctorInfo request] doctorId={}", doctorId);
         Doctor doctor = doctorService.findDoctorById(doctorId);
         UUID principalUUID = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
         if (doctorService.findDoctorById(doctorId) == null) {
-            log.error("Doctor with employeeId = {} is not present in database.", doctorId);
+            log.error("[GetCurrentDoctorInfo] Doctor with employeeId = {} is not present in database.", doctorId);
             throw new NotFoundException("Doctor is not present in database.");
         }
         UUID doctorsUUID = doctor.getUserId();
         String userName = doctorsUUID.toString();
         if (!principalUUID.equals(doctorsUUID)) {
-            log.error("Doctor {} is not authorized. Principal UUID = {}", doctor, principalUUID);
+            log.error("[GetCurrentDoctorInfo] Doctor {} is not authorized. Principal UUID = {}", doctor, principalUUID);
             throw new AuthException("Doctor is not authorized.");
         }
         GetEmployeeStatusDto getEmployeeStatusDto = structureFeignClient.getEmployeeStatusByEmployeeId(doctorId);
         if (!getEmployeeStatusDto.status().equals(EmployeeStatus.WORK.name())) {
-            log.error("Doctor with employeeId {} has 'FIRED' status.", doctorId);
+            log.error("[GetCurrentDoctorInfo] Doctor with employeeId {} has 'FIRED' status.", doctorId);
             throw new DoctorStatusException("Doctor had been fired. Information about doctor is not accessible.");
         }
         GetCurrentDoctorInfoResp response = doctorBusinessService.getCurrentDoctorInfo(doctorId);
-        log.debug("[getCurrentDoctorInfo] response={}", response);
+        log.debug("[GetCurrentDoctorInfo] response = {}", response);
+        if (properties.isEnableEmailMessageClient()) {
+            TypedKafkaMessage<GetCurrentDoctorInfoResp> kafkaMessage = new TypedKafkaMessage<>("GetCurrentDoctorInfoResp", response);
+            kafkaEmailMessageClient.sendEmailNotification(kafkaMessage, REPORT_NOTIFICATION);
+            log.debug("[Kafka] Message has been sent to kafka topic: {}. Message: {}", properties.getSendEmailMessageTopic(), kafkaMessage);
+        } else {
+            log.debug("[GetCurrentDoctorInfo] Impossible to send message to Kafka. EnableEmailMessageClient property is 'false'.");
+        }
         long organizationId = response.medicalOrganization().id();
         sendMessageToAuditClient(response, organizationId, userName);
+        log.debug("[AuditClient] Message has been sent to auditClient = {}", response);
 
         return  response;
     }

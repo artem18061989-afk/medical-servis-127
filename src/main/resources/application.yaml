@@ -48,6 +48,7 @@ kafka:
       audit-topic: ${KAFKA_AUDIT_TOPIC}
       dead-letter-topic: ${KAFKA_DEAD_LETTER_TOPIC}
       send-email-message-topic: ${KAFKA_SEND_EMAIL_MESSAGE_TOPIC}
+      send-email-message-topic.dlt: send-email-message-topic.dlt
   consumer:
     topic:
       replica-topic: ${KAFKA_REPLICA_TOPIC}
@@ -67,6 +68,7 @@ jwt:
 app:
   init-fake-data: ${INIT_FAKE_DATA:false}
   registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES}
+  email-message-client-enabled: false
 
 springdoc:
   api-docs:

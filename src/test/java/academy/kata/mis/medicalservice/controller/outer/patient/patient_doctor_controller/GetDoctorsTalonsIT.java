@@ -55,56 +55,56 @@ public class GetDoctorsTalonsIT extends ContextIT {
 
     @Test
     void shouldReturnFreeTalonsSuccessfully() throws Exception {
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(3L))
-                .thenReturn(new GetEmployeeStatusDto(3L, EmployeeStatus.WORK.name()));
+        when(structureFeignClient.getEmployeeStatusByEmployeeId(1003L))
+                .thenReturn(new GetEmployeeStatusDto(1003L, EmployeeStatus.WORK.name()));
 
-        performRequest("3", "3", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
+        performRequest("103", "1003", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCount").value(1))
                 .andExpect(jsonPath("$.days.length()").value(1))
                 .andExpect(jsonPath("$.days[0].talons.length()").value(1))
-                .andExpect(jsonPath("$.days[0].talons[0].id").value(1));
+                .andExpect(jsonPath("$.days[0].talons[0].id").value(10001));
     }
 
     @Test
     void shouldReturnBadRequest_whenStartAfterEnd() throws Exception {
-        performRequest("3", "3", "2025-07-30T00:00:00", "2025-07-28T00:00:00")
+        performRequest("103", "1003", "2025-07-30T00:00:00", "2025-07-28T00:00:00")
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Некорректный диапазон дат"));
     }
 
     @Test
     void shouldReturnNotFound_whenPatientNotExists() throws Exception {
-        performRequest("999", "3", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
+        performRequest("999", "1003", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
                 .andExpect(status().isNotFound())
                 .andExpect(content().string("Пациент с id 999 не найден"));
     }
 
     @Test
     void shouldReturnForbidden_whenUserMismatch() throws Exception {
-        performRequest("5", "3", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
+        performRequest("105", "1003", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
                 .andExpect(status().isForbidden())
                 .andExpect(content().string("Пользователь не имеет доступа к данным пациента"));
     }
 
     @Test
     void shouldReturnBadRequest_whenDoctorAndPatientFromDifferentOrg() throws Exception {
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(4L))
-                .thenReturn(new GetEmployeeStatusDto(4L, EmployeeStatus.WORK.name()));
+        when(structureFeignClient.getEmployeeStatusByEmployeeId(1004L))
+                .thenReturn(new GetEmployeeStatusDto(1004L, EmployeeStatus.WORK.name()));
 
-        performRequest("3", "4", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
+        performRequest("103", "1004", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Доктор и пациент находятся в разных организациях"));
     }
 
     @Test
     void shouldReturnBadRequest_whenDoctorStatusIsNotWork() throws Exception {
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(3L))
-                .thenReturn(new GetEmployeeStatusDto(3L, "ON_VACATION"));
+        when(structureFeignClient.getEmployeeStatusByEmployeeId(1003L))
+                .thenReturn(new GetEmployeeStatusDto(1003L, EmployeeStatus.FIRED.name()));
 
-        performRequest("3", "3", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
+        performRequest("103", "1003", "2025-07-28T00:00:00", "2025-07-30T00:00:00")
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Статус доктора: ON_VACATION"));
+                .andExpect(content().string("Статус доктора: "+EmployeeStatus.FIRED.name()));
     }
 
     private ResultActions performRequest(String patientId, String doctorId, String start, String end) throws Exception {

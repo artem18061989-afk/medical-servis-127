@@ -15,7 +15,6 @@ import academy.kata.mis.medicalservice.mapper.TalonMapper;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.ordering.DateOrder;
-import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import academy.kata.mis.medicalservice.service.PatientService;
 import academy.kata.mis.medicalservice.service.TalonService;
@@ -100,7 +99,7 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         if (doctorTalons.isEmpty()) {
             log.info("У доктора {} нет свободных талонов в диапазоне {} — {}",
                     doctorId, dateStart, dateEnd);
-            throw new NotFoundException("У доктора нет свободных талонов по заданному диапазону");
+            return emptyAnswerForDoctorsTalonsResp();
         }
 
         // 2. Группировка талонов по дням
@@ -125,6 +124,11 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         if (fromIndex >= list.size()) return List.of();
         int toIndex = Math.min(fromIndex + count, list.size());
         return list.subList(fromIndex, toIndex);
+    }
+
+    private GetDoctorsTalonsResp emptyAnswerForDoctorsTalonsResp() {
+        return new GetDoctorsTalonsResp(
+                0, Collections.emptyList());
     }
 
     private GetCurrentUserPatientsResp emptyAnswer() {

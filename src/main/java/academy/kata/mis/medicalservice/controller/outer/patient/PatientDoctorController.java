@@ -205,9 +205,6 @@ public class PatientDoctorController {
             } catch (Exception e) {
                 log.error("[getDoctorsTalons] Ошибка при отправке в Kafka: {}", e.getMessage());
             }
-        } else {
-            log.warn("[getDoctorsTalons] userId={} — не найдено свободных талонов", userId);
-            throw new NotFoundException("не найдено свободных талонов");
         }
         // 7. Финальный ответ
         return response;

@@ -10,10 +10,8 @@ import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-
 import java.util.List;
 import java.util.Set;
-
 
 @FeignClient(name = "structure-service")
 public interface StructureFeignClient {

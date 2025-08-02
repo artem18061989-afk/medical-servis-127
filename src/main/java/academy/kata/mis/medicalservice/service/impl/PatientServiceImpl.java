@@ -6,8 +6,8 @@ import academy.kata.mis.medicalservice.service.PatientService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -29,6 +29,11 @@ public class PatientServiceImpl implements PatientService {
     @Override
     public Patient getByPatientIdWithOrgAndAppeals(Long patientId, Long appealId) {
         return patientRepository.getByPatientIdWithOrgAndAppeals(patientId, appealId);
+    }
+
+    @Override
+    public Optional<Patient> findByUserId(UUID userId) {
+        return patientRepository.findByUserId(userId);
     }
 }
 

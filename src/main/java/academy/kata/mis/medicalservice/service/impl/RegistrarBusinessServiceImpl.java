@@ -21,7 +21,6 @@ import academy.kata.mis.medicalservice.service.RegistrarService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
 import java.util.*;
 import java.util.stream.Collectors;
 

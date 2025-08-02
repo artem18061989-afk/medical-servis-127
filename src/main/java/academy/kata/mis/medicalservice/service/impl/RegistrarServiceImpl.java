@@ -6,15 +6,13 @@ import academy.kata.mis.medicalservice.service.RegistrarService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-
 @Service
 @RequiredArgsConstructor
-public class RegistarServiseImpl implements RegistrarService {
+public class RegistrarServiceImpl implements RegistrarService {
 
     private final RegistrarRepository registrarRepository;
 

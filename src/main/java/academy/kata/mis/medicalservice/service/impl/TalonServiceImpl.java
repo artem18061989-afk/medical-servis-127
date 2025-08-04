@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -22,7 +23,7 @@ public class TalonServiceImpl implements TalonService {
     }
 
     @Override
-    public Talon getById(Long talonId) {
-        return talonRepository.getById(talonId);
+    public Optional<Talon> findTalonById(Long talonId) {
+        return talonRepository.findById(talonId);
     }
 }

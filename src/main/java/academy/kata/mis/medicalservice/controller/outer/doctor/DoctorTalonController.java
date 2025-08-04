@@ -16,6 +16,8 @@ import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
+import academy.kata.mis.medicalservice.model.exception.TalonOwnershipException;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
 import academy.kata.mis.medicalservice.service.TalonService;
@@ -121,16 +123,28 @@ public class DoctorTalonController {
      */
     @GetMapping("/full-info")
     public GetTalonInfoResp getTalonFullInfo(@RequestParam Long talonId, Principal principal) {
-        Talon talon = talonService.getById(talonId);
-        JwtAuthentication jwtAuthentication = (JwtAuthentication) principal;
-        if (talon != null && jwtAuthentication.getUserId() == talon.getDoctor().getUserId()) {
-            PersonShortDto  personShortDto = personFeignClient.getPersonShortDto(talon.getPatient().getPersonId());
-            PatientShortDto patientShortDto = new PatientShortDto(personShortDto.personId(), personShortDto);
-            TalonWithPatientDto talonWithPatientDto = new TalonWithPatientDto(talon.getPatient().getPersonId(), talon.getDatetime(), patientShortDto);
+        Talon talon = talonService.findTalonById(talonId)
+                .orElseThrow(() -> {
+                    log.error("Talon with id {} does not exist", talonId);
+                    return new NotFoundException("Talon with id: " + talonId + " does not exist");
+                });
 
-            return new GetTalonInfoResp(talonWithPatientDto);
+        JwtAuthentication jwtAuthentication = (JwtAuthentication) principal;
+        if (jwtAuthentication.getUserId() != talon.getDoctor().getUserId()) {
+            log.error("Doctor with id {} is not the owner of talon {}", jwtAuthentication.getUserId(), talonId);
+            throw new TalonOwnershipException("Doctor is not the owner of the talon: " + talonId);
         }
-        return null;
+
+        PersonShortDto personShortDto = personFeignClient.getPersonShortDto(talon.getPatient().getPersonId());
+        PatientShortDto patientShortDto = new PatientShortDto(talon.getPatient().getPersonId(), personShortDto);
+
+        TalonWithPatientDto talonWithPatientDto = new TalonWithPatientDto(
+                talon.getId(),
+                talon.getDatetime(),
+                patientShortDto
+        );
+
+        return new GetTalonInfoResp(talonWithPatientDto);
     }
 
 }

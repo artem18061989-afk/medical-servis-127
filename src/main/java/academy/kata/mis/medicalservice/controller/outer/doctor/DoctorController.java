@@ -6,7 +6,6 @@ import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.emailmessageclient.config.EmailMessageClientProperties;
 import academy.kata.mis.emailmessageclient.service.KafkaEmailMessageClient;
-import academy.kata.mis.medicalservice.config.EmailMessageClientCustomProperties;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentDoctorInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
@@ -35,7 +34,6 @@ import static academy.kata.mis.emailmessageclient.model.enums.MessageType.REPORT
 
 @Slf4j
 @AuditClient
-//@EmailMassageClient
 @PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
 @RestController
 @RequiredArgsConstructor
@@ -109,11 +107,13 @@ public class DoctorController {
     @GetMapping("/by/doctor")
     @Operation(summary = "Получить информацию",
             description = "Авторизованный доктор получает информацию о себе, занимаемой позици, организации, здании и кабинете")
-    public GetCurrentDoctorInfoResp getCurrentDoctorInfo(@RequestParam("doctor_id") Long doctorId) {
+    public GetCurrentDoctorInfoResp getCurrentDoctorInfo(
+            @RequestParam("doctor_id") Long doctorId,
+            @RequestParam(name = "email_flag", required = false, defaultValue = "false") boolean emailFlag) {
         log.debug("[GetCurrentDoctorInfo request] doctorId={}", doctorId);
         Doctor doctor = doctorService.findDoctorById(doctorId);
         UUID principalUUID = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
-        if (doctorService.findDoctorById(doctorId) == null) {
+        if (doctor == null) {
             log.error("[GetCurrentDoctorInfo] Doctor with employeeId = {} is not present in database.", doctorId);
             throw new NotFoundException("Doctor is not present in database.");
         }
@@ -130,12 +130,12 @@ public class DoctorController {
         }
         GetCurrentDoctorInfoResp response = doctorBusinessService.getCurrentDoctorInfo(doctorId);
         log.debug("[GetCurrentDoctorInfo] response = {}", response);
-        if (properties.isEnableEmailMessageClient()) {
+        if (emailFlag && properties.isEnableEmailMessageClient()) {
             TypedKafkaMessage<GetCurrentDoctorInfoResp> kafkaMessage = new TypedKafkaMessage<>("GetCurrentDoctorInfoResp", response);
             kafkaEmailMessageClient.sendEmailNotification(kafkaMessage, REPORT_NOTIFICATION);
             log.debug("[Kafka] Message has been sent to kafka topic: {}. Message: {}", properties.getSendEmailMessageTopic(), kafkaMessage);
         } else {
-            log.debug("[GetCurrentDoctorInfo] Impossible to send message to Kafka. EnableEmailMessageClient property is 'false'.");
+            log.debug("[GetCurrentDoctorInfo] Message wasn't sent to Kafka. [emailFlag] is 'false' or [EnableEmailMessageClient] property is 'false'.");
         }
         long organizationId = response.medicalOrganization().id();
         sendMessageToAuditClient(response, organizationId, userName);

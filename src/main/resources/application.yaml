@@ -35,6 +35,13 @@ spring:
   mvc:
     pathmatch:
       matching-strategy: ant_path_matcher
+  kafka:
+    consumer:
+      group-id: medical-service
+    dead-letter-consumer:
+      group-id: medical-service_dlq
+    topic:
+      email-sender-dead-letter-topic: send-email-message-topic.dlt
 
 logging:
   level:
@@ -48,7 +55,7 @@ kafka:
       audit-topic: ${KAFKA_AUDIT_TOPIC}
       dead-letter-topic: ${KAFKA_DEAD_LETTER_TOPIC}
       send-email-message-topic: ${KAFKA_SEND_EMAIL_MESSAGE_TOPIC}
-      send-email-message-topic.dlt: send-email-message-topic.dlt
+      email-sender-dead-letter-topic: send-email-message-topic.dlt
   consumer:
     topic:
       replica-topic: ${KAFKA_REPLICA_TOPIC}
@@ -68,7 +75,7 @@ jwt:
 app:
   init-fake-data: ${INIT_FAKE_DATA:false}
   registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES}
-  email-message-client-enabled: false
+  email-message-client-enabled: true
 
 springdoc:
   api-docs:

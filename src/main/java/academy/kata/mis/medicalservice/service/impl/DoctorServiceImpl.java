@@ -1,5 +1,6 @@
 package academy.kata.mis.medicalservice.service.impl;
 
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithVisitsFullInfo;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
@@ -12,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -79,5 +81,11 @@ public class DoctorServiceImpl implements DoctorService {
     @Override
     public Doctor getDoctorByEmployeeIdWithMedOrg(Long doctorId) {
         return doctorRepository.getByEmployeeIdWithMedOrg(doctorId);
+    }
+
+    @Override
+    public List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(LocalDateTime startInc, LocalDateTime endInc) {
+        List<Doctor> activeDoctorsForPeriod = doctorRepository.getActiveDoctorsForPeriod(startInc, endInc);
+        return activeDoctorsForPeriod;
     }
 }

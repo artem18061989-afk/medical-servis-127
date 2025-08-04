@@ -1,9 +1,27 @@
 package academy.kata.mis.medicalservice.controller.internal;
 
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithVisitsFullInfo;
+import academy.kata.mis.medicalservice.service.DoctorService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Slf4j
 @RestController
 @RequestMapping("/internal/medical/")
+@RequiredArgsConstructor
 public class MedicalServiceController {
+    private final DoctorService doctorService;
+
+    @GetMapping("/doctors/with/services/for/period")
+    public List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(@RequestParam LocalDateTime startInc,
+                                                                    @RequestParam LocalDateTime endInc) {
+        return doctorService.getActiveDoctorsForPeriod(startInc, endInc);
+    }
 }

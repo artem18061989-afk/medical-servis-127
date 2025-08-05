@@ -19,9 +19,9 @@ import java.util.List;
 public class MedicalServiceController {
     private final DoctorService doctorService;
 
-    @GetMapping("/doctors/with/services/for/period")
-    public List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(@RequestParam LocalDateTime startInc,
-                                                                    @RequestParam LocalDateTime endInc) {
-        return doctorService.getActiveDoctorsForPeriod(startInc, endInc);
+    @GetMapping("doctors/with/services/for/period")
+    public List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(@RequestParam LocalDateTime startTime,
+                                                                    @RequestParam LocalDateTime endTime) {
+        return doctorService.getActiveDoctorsForPeriod(startTime, endTime);
     }
 }

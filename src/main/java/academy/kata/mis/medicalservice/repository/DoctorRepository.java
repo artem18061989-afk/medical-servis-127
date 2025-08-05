@@ -1,6 +1,5 @@
 package academy.kata.mis.medicalservice.repository;
 
-import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithVisitsFullInfo;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -48,15 +47,20 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     })
     @Query("SELECT d FROM Doctor d WHERE d.employeeId = :doctorId")
     Doctor getByEmployeeIdWithMedOrg(Long doctorId);
+
+    @EntityGraph(attributePaths = {
+            "department",
+            "department.medicalOrganization",
+            "visits.medicalServicesDep",
+            "visits.medicalServicesDep.medicalService"
+    })
     @Query("""
-            SELECT d FROM Doctor d
-            JOIN FETCH d.department dep
-            JOIN FETCH dep.medicalOrganization 
-            JOIN FETCH d.visits v
-            JOIN FETCH v.medicalServicesDep msd
-            JOIN FETCH msd.medicalService
-            WHERE v.visitTime >= :startInc
+            SELECT DISTINCT d FROM Doctor d
+            JOIN d.visits v
+            WHERE v.visitTime >= :startTime
+            AND v.visitTime <= :endTime
             """)
-    List<Doctor> getActiveDoctorsForPeriod(@Param("startInc") LocalDateTime startInc,
-                                                             @Param("endInc") LocalDateTime endInc);
+    List<Doctor> getActiveDoctorsForPeriod(
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime);
 }

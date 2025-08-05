@@ -1,6 +1,8 @@
 package academy.kata.mis.medicalservice.service.impl;
 
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithVisitsFullInfo;
+import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceShortDto;
+import academy.kata.mis.medicalservice.dto.entity.visit.VisitTimeAndMedServices;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -84,8 +87,28 @@ public class DoctorServiceImpl implements DoctorService {
     }
 
     @Override
-    public List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(LocalDateTime startInc, LocalDateTime endInc) {
-        List<Doctor> activeDoctorsForPeriod = doctorRepository.getActiveDoctorsForPeriod(startInc, endInc);
-        return activeDoctorsForPeriod;
+    public List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(LocalDateTime startTime, LocalDateTime endTime) {
+        List<Doctor> doctors = doctorRepository.getActiveDoctorsForPeriod(startTime, endTime);
+        return doctors.stream().map(doctor -> {
+            Set<VisitTimeAndMedServices> visitDtos = doctor.getVisits().stream().map(visit -> {
+                List<MedicalServiceShortDto> serviceShortDtos = visit.getMedicalServicesDep().stream()
+                        .map(service -> MedicalServiceShortDto.builder()
+                        .serviceId(service.getMedicalService().getMedicalServiceId())
+                        .identifier(service.getMedicalService().getIdentifier())
+                        .name(service.getMedicalService().getName())
+                        .build()).toList();
+                return VisitTimeAndMedServices.builder()
+                        .visitTime(visit.getVisitTime())
+                        .medicalServicesDep(serviceShortDtos)
+                        .build();
+            }).collect(Collectors.toSet());
+            return DoctorWithVisitsFullInfo.builder()
+                    .employeeId(doctor.getEmployeeId())
+                    .personId(doctor.getPersonId())
+                    .departmentId(doctor.getDepartment().getDepartmentId())
+                    .medicalOrganizationId(doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId())
+                    .visits(visitDtos)
+                    .build();
+        }).toList();
     }
 }

@@ -132,12 +132,11 @@ public class DoctorController {
         }
         GetCurrentDoctorInfoResp response = doctorBusinessService.getCurrentDoctorInfo(doctorId);
         log.debug("[GetCurrentDoctorInfo] response = {}", response);
-        if (emailFlag && properties.isEnableEmailMessageClient()) {
-            TypedKafkaMessage<GetCurrentDoctorInfoResp> kafkaMessage = new TypedKafkaMessage<>(
-                    "GetCurrentDoctorInfoResp", response.person().personId(), response);
-            sendMessageToEmail(kafkaMessage, REPORT_NOTIFICATION);
+        if (emailFlag) {
+            long personId = response.person().personId();
+            sendMessageToEmail(response, "GetCurrentDoctorInfoResp", personId, REPORT_NOTIFICATION);
         } else {
-            log.debug("[GetCurrentDoctorInfo] Message wasn't sent to Kafka. [emailFlag] is 'false' or [EnableEmailMessageClient] property is 'false'.");
+            log.debug("[GetCurrentDoctorInfo] Message wasn't sent to Kafka. [emailFlag] is 'false'");
         }
         long organizationId = response.medicalOrganization().id();
         sendMessageToAuditClient(response, organizationId, userName);
@@ -146,19 +145,21 @@ public class DoctorController {
         return  response;
     }
 
-    private <T> void sendMessageToEmail(TypedKafkaMessage<T> kafkaMessage, MessageType messageType){
+    private <T> void sendMessageToEmail(T response, String type, Long personID, MessageType messageType){
         String topic = properties.getSendEmailMessageTopic();
-        if(kafkaMessage.personId() == null){
-            log.debug("[sendMessageToEmail] Impossible to send message: personId can't be null. Message: {}",kafkaMessage);
+        if (!properties.isEnableEmailMessageClient() || personID == null || personID <= 0) {
+            log.debug("[sendMessageToEmail] Impossible to send message to Kafka. personID={}, enableEmailMessageClient={}", personID, properties.isEnableEmailMessageClient());
+            log.debug("Message: {}", response);
             return;
         }
+        TypedKafkaMessage<T> kafkaMessage = new TypedKafkaMessage<>(type, personID, response);
         try {
             kafkaEmailMessageClient.sendEmailNotification(kafkaMessage, messageType);
             log.debug("[Kafka] Message has been sent to kafka topic: {}. Message: {}",
-                    topic, kafkaMessage);
+                        topic, kafkaMessage);
         } catch (Exception e) {
             log.error("[Kafka] Failed to send message to Kafka topic: {}. Error: {}",
-                    topic, e.getMessage(), e);
+                        topic, e.getMessage(), e);
         }
     }
 

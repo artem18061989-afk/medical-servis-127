@@ -1,4 +1,4 @@
 package academy.kata.mis.medicalservice.kafka;
 
-public record TypedKafkaMessage<T>(String type, T payload) {
+public record TypedKafkaMessage<T>(String type, Long personId, T payload) {
 }

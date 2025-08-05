@@ -5,6 +5,7 @@ import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.emailmessageclient.config.EmailMessageClientProperties;
+import academy.kata.mis.emailmessageclient.model.enums.MessageType;
 import academy.kata.mis.emailmessageclient.service.KafkaEmailMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentDoctorInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
@@ -28,6 +29,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.Optional;
 import java.util.UUID;
 
 import static academy.kata.mis.emailmessageclient.model.enums.MessageType.REPORT_NOTIFICATION;
@@ -111,12 +113,12 @@ public class DoctorController {
             @RequestParam("doctor_id") Long doctorId,
             @RequestParam(name = "email_flag", required = false, defaultValue = "false") boolean emailFlag) {
         log.debug("[GetCurrentDoctorInfo request] doctorId={}", doctorId);
-        Doctor doctor = doctorService.findDoctorById(doctorId);
         UUID principalUUID = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
-        if (doctor == null) {
-            log.error("[GetCurrentDoctorInfo] Doctor with employeeId = {} is not present in database.", doctorId);
-            throw new NotFoundException("Doctor is not present in database.");
-        }
+        Doctor doctor = Optional.ofNullable(doctorService.findDoctorById(doctorId))
+                .orElseThrow(() -> {
+                    log.error("[GetCurrentDoctorInfo] Doctor with employeeId = {} is not present in database.", doctorId);
+                    return new NotFoundException("Doctor is not present in database.");
+                });
         UUID doctorsUUID = doctor.getUserId();
         String userName = doctorsUUID.toString();
         if (!principalUUID.equals(doctorsUUID)) {
@@ -124,16 +126,16 @@ public class DoctorController {
             throw new AuthException("Doctor is not authorized.");
         }
         GetEmployeeStatusDto getEmployeeStatusDto = structureFeignClient.getEmployeeStatusByEmployeeId(doctorId);
-        if (!getEmployeeStatusDto.status().equals(EmployeeStatus.WORK.name())) {
+        if (!EmployeeStatus.WORK.name().equals(getEmployeeStatusDto.status())) {
             log.error("[GetCurrentDoctorInfo] Doctor with employeeId {} has 'FIRED' status.", doctorId);
             throw new DoctorStatusException("Doctor had been fired. Information about doctor is not accessible.");
         }
         GetCurrentDoctorInfoResp response = doctorBusinessService.getCurrentDoctorInfo(doctorId);
         log.debug("[GetCurrentDoctorInfo] response = {}", response);
         if (emailFlag && properties.isEnableEmailMessageClient()) {
-            TypedKafkaMessage<GetCurrentDoctorInfoResp> kafkaMessage = new TypedKafkaMessage<>("GetCurrentDoctorInfoResp", response);
-            kafkaEmailMessageClient.sendEmailNotification(kafkaMessage, REPORT_NOTIFICATION);
-            log.debug("[Kafka] Message has been sent to kafka topic: {}. Message: {}", properties.getSendEmailMessageTopic(), kafkaMessage);
+            TypedKafkaMessage<GetCurrentDoctorInfoResp> kafkaMessage = new TypedKafkaMessage<>(
+                    "GetCurrentDoctorInfoResp", response.person().personId(), response);
+            sendMessageToEmail(kafkaMessage, REPORT_NOTIFICATION);
         } else {
             log.debug("[GetCurrentDoctorInfo] Message wasn't sent to Kafka. [emailFlag] is 'false' or [EnableEmailMessageClient] property is 'false'.");
         }
@@ -142,6 +144,22 @@ public class DoctorController {
         log.debug("[AuditClient] Message has been sent to auditClient = {}", response);
 
         return  response;
+    }
+
+    private <T> void sendMessageToEmail(TypedKafkaMessage<T> kafkaMessage, MessageType messageType){
+        String topic = properties.getSendEmailMessageTopic();
+        if(kafkaMessage.personId() == null){
+            log.debug("[sendMessageToEmail] Impossible to send message: personId can't be null. Message: {}",kafkaMessage);
+            return;
+        }
+        try {
+            kafkaEmailMessageClient.sendEmailNotification(kafkaMessage, messageType);
+            log.debug("[Kafka] Message has been sent to kafka topic: {}. Message: {}",
+                    topic, kafkaMessage);
+        } catch (Exception e) {
+            log.error("[Kafka] Failed to send message to Kafka topic: {}. Error: {}",
+                    topic, e.getMessage(), e);
+        }
     }
 
     private <T> void sendMessageToAuditClient(T response, long organizationId, String userName) {

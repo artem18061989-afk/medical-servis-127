@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.mapper;
 
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetAppealInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
+import academy.kata.mis.medicalservice.dto.entity.appeal.AppealShortDto;
 import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
@@ -81,5 +82,30 @@ public class DoctorAppealMapper {
                 disease.getDiseaseId(),
                 disease.getName(),
                 disease.getIdentifier());
+    }
+
+    public AppealShortDto getAppealShortDto(Appeal appeal) {
+        if (appeal == null) {
+            return null;
+        }
+        return AppealShortDto.builder()
+                .appealId(appeal.getId())
+                .firstVisit(appeal.getCreateDate())
+                .status(appeal.getStatus())
+                .disease(getDiseaseDepShortDto(appeal.getDiseaseDep()))
+                .build();
+    }
+
+    public DiseaseDepShortDto getDiseaseDepShortDto(DiseaseDep diseaseDep) {
+        if (diseaseDep == null) {
+            return null;
+        }
+        Disease disease = diseaseDep.getDisease();
+        return DiseaseDepShortDto.builder()
+                .diseaseDepId(diseaseDep.getId())
+                .diseaseId(disease != null ? disease.getDiseaseId() : null)
+                .name(disease != null ? disease.getName() : null)
+                .identifier(disease != null ? disease.getIdentifier() : null)
+                .build();
     }
 }

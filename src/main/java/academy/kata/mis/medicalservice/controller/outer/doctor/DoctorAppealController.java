@@ -1,8 +1,12 @@
 package academy.kata.mis.medicalservice.controller.outer.doctor;
 
 import academy.kata.mis.auditclient.annotation.AuditClient;
+import academy.kata.mis.auditclient.enums.EventType;
+import academy.kata.mis.auditclient.enums.Status;
+import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
@@ -10,13 +14,13 @@ import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
-import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
-import academy.kata.mis.medicalservice.model.exception.AuthException;
-import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
-import academy.kata.mis.medicalservice.model.exception.NotFoundException;
+import academy.kata.mis.medicalservice.model.exception.*;
 import academy.kata.mis.medicalservice.service.*;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,8 +45,13 @@ public class DoctorAppealController {
     private final StructureFeignClient structureFeignClient;
     private final PersonFeignClient personFeignClient;
     private final AppealBusinessService appealBusinessService;
+    private final DoctorBusinessService doctorBusinessService;
+    private final KafkaAuditMessageClient kafkaAuditMessageClient;
+    @Value("${spring.application.name}")
+    private String appName;
 
-    /* todo Димитрий Алексашкин
+    //todo Димитрий Алексашкин
+    /*
     Доктор получает информацию об обращениях пациента
     выполнить задачу в 2 этапа
     1 этап:
@@ -65,12 +74,67 @@ public class DoctorAppealController {
      необходимо
       - вернуть краткую информацию о всех обращениях пациента с переданным статусом; II - с пагинацией
      */
-    public GetAppealsByPatientResp getAppealsByPatient(int size,
-                                                       int page,
-                                                       AppealStatus status,
-                                                       Long doctorId,
-                                                       Long patientId) {
-        return null;
+    @GetMapping("/patient")
+    @Operation(summary = "Получить информацию",
+            description = "Доктор получит информацию об обращениях пациента")
+    public ResponseEntity<GetAppealsByPatientResp> getAppealsByPatient(
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(required = false) AppealStatus status,
+            @RequestParam Long doctorId,
+            @RequestParam Long patientId,
+            Principal principal) {
+        log.debug("[getAppealsByPatient request] size={}, page={}, status={}, doctorId={}, patientId={}, principal(name)={}",
+                size, page, status, doctorId, patientId, principal.getName());
+        if (size < 1 || page < 1) {
+            log.debug("Invalid pagination parameters: size={}, page={}", size, page);
+            throw new BadRequestException("Параметры пагинации должны быть положительными");
+        }
+        Doctor doctor = doctorService.getDoctorByEmployeeIdWithMedOrg(doctorId);
+        if (doctor == null) {
+            log.debug("Doctor with id {} not found", doctorId);
+            throw new DoctorNotFoundException("Доктор с ID " + doctorId + " не найден");
+        }
+        UUID authUserId = UUID.fromString(principal.getName());
+        if (!doctor.getUserId().equals(authUserId)) {
+            log.debug("User {} is not doctor {}", authUserId, doctorId);
+            throw new AuthException("Авторизованный пользователь не является указанным доктором");
+        }
+        GetEmployeeStatusDto statusDto = structureFeignClient
+                .getEmployeeStatusByEmployeeId(doctor.getEmployeeId());
+        if (statusDto == null) {
+            log.debug("Doctor status not found for employeeId={}", doctor.getEmployeeId());
+            throw new EmployeeStatusException("Статус доктора не найден");
+        }
+        if (!EmployeeStatus.WORK.name().equals(statusDto.status())) {
+            log.debug("Doctor {} is not in WORK status", doctor.getEmployeeId());
+            throw new BusinessValidationException("Доктор не является действующим сотрудником");
+        }
+        Patient patient = patientService.getByPatientIdWithOrgAndAppeals(patientId, null);
+        if (patient == null) {
+            log.debug("Patient with id {} not found", patientId);
+            throw new NotFoundException("Пациент с ID " + patientId + " не найден");
+        }
+        Long doctorOrgId = doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId();
+        Long patientOrgId = patient.getMedicalOrganization().getMedicalOrganizationId();
+        if (!doctorOrgId.equals(patientOrgId)) {
+            log.debug("Doctor {} and patient {} are from different organizations", doctorId, patientId);
+            throw new BusinessValidationException("Пациент не принадлежит организации доктора");
+        }
+        GetAppealsByPatientResp response = doctorBusinessService.getAppealsByPatient(
+                patientId, status, page, size);
+        log.debug("[getAppealsByPatient RESPONSE] status=200, body={}", response);
+        kafkaAuditMessageClient.sendMessage(
+                kafkaAuditMessageClient.createAuditMessageDto(
+                        doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(),
+                        EventType.MANUAL,
+                        UUID.randomUUID().toString(),
+                        appName,
+                        "Доктор получил краткую информацию об обращениях пациента",
+                        principal.getName(),
+                        response.toString(),
+                        Status.SUCCESS));
+        return ResponseEntity.ok(response);
     }
 
     /* todo Евгений Куракин

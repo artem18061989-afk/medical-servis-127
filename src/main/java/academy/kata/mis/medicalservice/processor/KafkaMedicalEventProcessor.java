@@ -3,7 +3,7 @@ package academy.kata.mis.medicalservice.processor;
 import academy.kata.mis.medicalservice.dto.contract.replication.MedicalServiceReplicationEventShort;
 import academy.kata.mis.medicalservice.model.entity.directory.MedicalService;
 import academy.kata.mis.medicalservice.model.enums.OperationTypeForMedicalService;
-import academy.kata.mis.medicalservice.repository.MedicalServiceRepository;
+import academy.kata.mis.medicalservice.service.MedicalServiceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,7 +16,7 @@ import static academy.kata.mis.medicalservice.model.enums.UsableStatus.*;
 @Slf4j
 @RequiredArgsConstructor
 public class KafkaMedicalEventProcessor implements MedicalEventProcessor {
-    private final MedicalServiceRepository serviceRepository;
+    private final MedicalServiceService medicalServiceService;
 
     @Override
     public void processEvent(OperationTypeForMedicalService operation, MedicalServiceReplicationEventShort event) {
@@ -33,7 +33,7 @@ public class KafkaMedicalEventProcessor implements MedicalEventProcessor {
     }
 
     private void addOrUpdateService(MedicalServiceReplicationEventShort event) {
-        serviceRepository.findByIdentifier(event.identifier())
+        medicalServiceService.findByIdentifier(event.identifier())
                 .ifPresentOrElse(service ->
                                 updateExistingService(service, event),
                         () -> createNewService(event));
@@ -47,7 +47,7 @@ public class KafkaMedicalEventProcessor implements MedicalEventProcessor {
         service.setUsableStatus(ENABLE);
         service.setCreate(LocalDateTime.now());
         service.setUpdate(LocalDateTime.now());
-        serviceRepository.save(service);
+        medicalServiceService.save(service);
         log.info("Created new service: {}", event.identifier());
     }
 
@@ -56,17 +56,17 @@ public class KafkaMedicalEventProcessor implements MedicalEventProcessor {
         service.setIdentifier(event.identifier());
         service.setUsableStatus(ENABLE);
         service.setUpdate(LocalDateTime.now());
-        serviceRepository.save(service);
+        medicalServiceService.save(service);
         log.info("Updated service: {}", event.identifier());
     }
 
     private void disableService(MedicalServiceReplicationEventShort event) {
-        serviceRepository.findByIdentifier(event.identifier())
+        medicalServiceService.findByIdentifier(event.identifier())
                 .ifPresent(service -> {
                     service.setName(event.name());
                     service.setUsableStatus(DISABLE);
                     service.setUpdate(LocalDateTime.now());
-                    serviceRepository.save(service);
+                    medicalServiceService.save(service);
                     log.info("Disabled service: {}", event.identifier());
                 });
     }

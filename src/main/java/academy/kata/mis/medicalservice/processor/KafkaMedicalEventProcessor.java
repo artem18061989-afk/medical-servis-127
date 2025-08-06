@@ -47,7 +47,6 @@ public class KafkaMedicalEventProcessor implements MedicalEventProcessor {
         service.setUsableStatus(ENABLE);
         service.setCreate(LocalDateTime.now());
         service.setUpdate(LocalDateTime.now());
-        //отсутствует информация о медицинских департаментах в ивенте
         serviceRepository.save(service);
         log.info("Created new service: {}", event.identifier());
     }

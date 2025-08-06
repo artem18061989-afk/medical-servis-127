@@ -1,9 +1,8 @@
 package academy.kata.mis.medicalservice.service;
 
 import academy.kata.mis.medicalservice.model.entity.Patient;
-
-import java.util.Optional;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PatientService {
@@ -12,5 +11,7 @@ public interface PatientService {
     List<Patient> findAllByUserIdWithOrganizationAndpatients(UUID userId);
 
     Patient getByPatientIdWithOrgAndAppeals(Long patientId, Long appealId);
+
+    Optional<Patient> findByUserId(UUID userId);
 }
 

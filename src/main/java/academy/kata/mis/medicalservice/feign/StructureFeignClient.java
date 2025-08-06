@@ -3,16 +3,15 @@ package academy.kata.mis.medicalservice.feign;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationDto;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
+import academy.kata.mis.medicalservice.dto.entity.position.GetPositionOrganizationDepartmentShortsDtos;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-
 import java.util.List;
 import java.util.Set;
-
 
 @FeignClient(name = "structure-service")
 public interface StructureFeignClient {
@@ -38,7 +37,10 @@ public interface StructureFeignClient {
     @GetMapping("/internal/structure/organization/by-ids")
     List<OrganizationDto> getOrganizationsByIds(@RequestParam(name = "org_ids") Set<Long> ids);
 
-
     @GetMapping("/internal/structure/employee/status/and/position/by/id")
     GetEmployeeStatusAndPositionShortDtoResp getEmployeeStatusAndPositionShortDtoByEmployeeId(@RequestParam(name = "id") long employeeId);
+
+    @GetMapping("/internal/structure/registrar/info")
+    GetPositionOrganizationDepartmentShortsDtos getPositionOrganizationDepartmentByEmployeeId(
+            @RequestParam(name = "employee_id") long employeeId);
 }

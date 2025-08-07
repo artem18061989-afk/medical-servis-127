@@ -93,12 +93,13 @@ public class DoctorServiceImpl implements DoctorService {
             Set<VisitTimeAndMedServices> visitDtos = doctor.getVisits().stream().map(visit -> {
                 List<MedicalServiceShortDto> serviceShortDtos = visit.getMedicalServicesDep().stream()
                         .map(service -> MedicalServiceShortDto.builder()
-                        .serviceId(service.getMedicalService().getMedicalServiceId())
-                        .identifier(service.getMedicalService().getIdentifier())
-                        .name(service.getMedicalService().getName())
-                        .build()).toList();
+                                .serviceId(service.getMedicalService().getMedicalServiceId())
+                                .identifier(service.getMedicalService().getIdentifier())
+                                .name(service.getMedicalService().getName())
+                                .build()).toList();
                 return VisitTimeAndMedServices.builder()
                         .visitTime(visit.getVisitTime())
+                        .orderId(visit.getAppeal().getOrderId())
                         .medicalServicesDep(serviceShortDtos)
                         .build();
             }).collect(Collectors.toSet());

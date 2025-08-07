@@ -51,6 +51,7 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     @EntityGraph(attributePaths = {
             "department",
             "department.medicalOrganization",
+            "visits.appeal",
             "visits.medicalServicesDep",
             "visits.medicalServicesDep.medicalService"
     })

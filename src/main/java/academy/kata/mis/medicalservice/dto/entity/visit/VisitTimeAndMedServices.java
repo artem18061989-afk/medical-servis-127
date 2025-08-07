@@ -8,5 +8,6 @@ import java.util.List;
 
 @Builder
 public record VisitTimeAndMedServices(LocalDateTime visitTime,
+                                      long orderId,
                                       List<MedicalServiceShortDto> medicalServicesDep) {
 }

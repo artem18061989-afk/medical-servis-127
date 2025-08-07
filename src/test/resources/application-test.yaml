@@ -29,7 +29,15 @@ kafka:
       send-email-message-topic: send-email-message-topic
       notification-topic: notification.save
   consumer:
-    group-id: medical_service_test
+    bootstrap-servers: 127.0.0.1:9092
+    key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+    topic:
+      medical-events: replica.directory
+    group-id: medical_service_local
+    retry:
+      delay: 1000
+      attempts: 3
 
 eureka:
   instance:

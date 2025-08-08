@@ -4,14 +4,11 @@ import academy.kata.mis.auditclient.annotation.AuditClient;
 import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
-import academy.kata.mis.emailmessageclient.config.EmailMessageClientProperties;
-import academy.kata.mis.emailmessageclient.model.enums.MessageType;
-import academy.kata.mis.emailmessageclient.service.KafkaEmailMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentDoctorInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetCurrentUserDoctorsResp;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
-import academy.kata.mis.medicalservice.kafka.TypedKafkaMessage;
+import academy.kata.mis.medicalservice.kafka.service.KafkaStringEmailMessageService;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
@@ -33,6 +30,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static academy.kata.mis.emailmessageclient.model.enums.MessageType.REPORT_NOTIFICATION;
+import static academy.kata.mis.medicalservice.model.enums.ContractName.GET_CURRENT_DOCTOR_INFO_RESP;
 
 @Slf4j
 @AuditClient
@@ -47,8 +45,7 @@ public class DoctorController {
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
     private final DoctorService doctorService;
     private final StructureFeignClient structureFeignClient;
-    private final KafkaEmailMessageClient kafkaEmailMessageClient;
-    private final EmailMessageClientProperties properties;
+    private final KafkaStringEmailMessageService kafkaStringEmailMessageService;
 
     @Value("${spring.application.name}")
     private String appName;
@@ -134,7 +131,8 @@ public class DoctorController {
         log.debug("[GetCurrentDoctorInfo] response = {}", response);
         if (emailFlag) {
             long personId = response.person().personId();
-            sendMessageToEmail(response, "GetCurrentDoctorInfoResp", personId, REPORT_NOTIFICATION);
+            kafkaStringEmailMessageService.sendMessageToEmail(response, GET_CURRENT_DOCTOR_INFO_RESP,
+                                                                            personId, REPORT_NOTIFICATION);
         } else {
             log.debug("[GetCurrentDoctorInfo] Message wasn't sent to Kafka. [emailFlag] is 'false'");
         }
@@ -143,24 +141,6 @@ public class DoctorController {
         log.debug("[AuditClient] Message has been sent to auditClient = {}", response);
 
         return  response;
-    }
-
-    private <T> void sendMessageToEmail(T response, String type, Long personID, MessageType messageType){
-        String topic = properties.getSendEmailMessageTopic();
-        if (!properties.isEnableEmailMessageClient() || personID == null || personID <= 0) {
-            log.debug("[sendMessageToEmail] Impossible to send message to Kafka. personID={}, enableEmailMessageClient={}", personID, properties.isEnableEmailMessageClient());
-            log.debug("Message: {}", response);
-            return;
-        }
-        TypedKafkaMessage<T> kafkaMessage = new TypedKafkaMessage<>(type, personID, response);
-        try {
-            kafkaEmailMessageClient.sendEmailNotification(kafkaMessage, messageType);
-            log.debug("[Kafka] Message has been sent to kafka topic: {}. Message: {}",
-                        topic, kafkaMessage);
-        } catch (Exception e) {
-            log.error("[Kafka] Failed to send message to Kafka topic: {}. Error: {}",
-                        topic, e.getMessage(), e);
-        }
     }
 
     private <T> void sendMessageToAuditClient(T response, long organizationId, String userName) {

@@ -1,4 +1,6 @@
 package academy.kata.mis.medicalservice.kafka;
 
-public record TypedKafkaMessage<T>(String type, Long personId, T payload) {
+import academy.kata.mis.medicalservice.model.enums.ContractName;
+
+public record TypedKafkaMessage<T>(ContractName type, Long personId, T payload) {
 }

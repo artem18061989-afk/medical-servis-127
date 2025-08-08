@@ -14,15 +14,11 @@ public class EmailMessageClientCustomProperties {
     @Value("${kafka.producer.topic.send-email-message-topic}")
     private String sendEmailMessageTopic;
 
-    @Value("${app.email-message-client-enabled}")
-    private boolean enableEmailMessageClient;
-
     @Bean
     public EmailMessageClientProperties emailMessageClientProperties() {
         EmailMessageClientProperties emailMessageClientProperties = new EmailMessageClientProperties();
         emailMessageClientProperties.setHost(bootstrapServer);
         emailMessageClientProperties.setSendEmailMessageTopic(sendEmailMessageTopic);
-        emailMessageClientProperties.setEnableEmailMessageClient(enableEmailMessageClient);
         return emailMessageClientProperties;
     }
 }

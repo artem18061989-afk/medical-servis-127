@@ -75,7 +75,6 @@ jwt:
 app:
   init-fake-data: ${INIT_FAKE_DATA:false}
   registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES}
-  email-message-client-enabled: true
 
 springdoc:
   api-docs:

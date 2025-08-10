@@ -47,19 +47,12 @@ public class DoctorAppealController {
     private final AppealBusinessService appealBusinessService;
     private final DoctorBusinessService doctorBusinessService;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
+
     @Value("${spring.application.name}")
     private String appName;
 
-    //todo Димитрий Алексашкин
     /*
     Доктор получает информацию об обращениях пациента
-    выполнить задачу в 2 этапа
-    1 этап:
-    - вернуть обращения без пагинации
-    - написать тесты
-    2 этап:
-    - прикрутить пагинацию
-    - править тесты
 
      необходимо проверить:
       - доктор существует
@@ -137,7 +130,7 @@ public class DoctorAppealController {
         return ResponseEntity.ok(response);
     }
 
-    /* todo Евгений Куракин
+    /*
      доктор получает информацию о обращении пациента
 
      необходимо проверить:

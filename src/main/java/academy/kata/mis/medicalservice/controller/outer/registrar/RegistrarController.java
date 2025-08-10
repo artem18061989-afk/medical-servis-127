@@ -84,7 +84,6 @@ public class RegistrarController {
     }
 
     /**
-     * todo Даниил Дудко
      * <p>
      * Медрегистратор получает информацию о себе.
      * <p>

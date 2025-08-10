@@ -36,7 +36,7 @@ public class PatientDepartmentController {
 
 
 
-    /* todo Яков Мамунц
+    /*
     пациент получает все отделения
 
     необходимо проверить:

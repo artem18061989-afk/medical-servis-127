@@ -23,10 +23,8 @@ public class SampleMapper {
     public GetSampleByIdResp getSampleByIdResponse(Long sampleId, Long doctorId) {
         Sample sample = sampleService.findSampleById(sampleId);
 
-        // Используем Optional для проверки diseaseDep и его полей
         DiseaseDepShortDto diseaseDepDto = Optional.ofNullable(sample.getDiseaseDep())
                 .map(diseaseDep -> {
-                    // Проверяем, что disease не null
                     return Optional.ofNullable(diseaseDep.getDisease())
                             .map(disease -> new DiseaseDepShortDto(
                                     diseaseDep.getId(),
@@ -43,7 +41,6 @@ public class SampleMapper {
                     return new IllegalStateException("Invalid sample data: diseaseDep is missing");
                 });
 
-        // Используем Optional для безопасной работы с medicalServicesDep
         List<MedicalServiceDepShortDto> medicalServicesDto = Optional.ofNullable(sample.getMedicalServicesDep())
                 .map(services -> services.stream()
                         .filter(service -> service.getUsableStatus() == UsableStatus.ENABLE)
@@ -56,7 +53,6 @@ public class SampleMapper {
                         .toList())
                 .orElse(List.of());
 
-        // Создаем SampleDto
         SampleDto sampleDto = new SampleDto(
                 sample.getId(),
                 sample.getName(),

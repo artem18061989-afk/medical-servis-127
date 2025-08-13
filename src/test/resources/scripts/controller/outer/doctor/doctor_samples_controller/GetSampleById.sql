@@ -23,7 +23,7 @@ INSERT INTO samples (id, name, description, disease_dep_id) VALUES (2, 'Sample 2
 
 -- Шаблон, содержащий диагноз со статусом DISABLE в diseases
 INSERT INTO samples (id, name, description, disease_dep_id) VALUES (3, 'Disabled Sample', 'Should be unavailable', 101);
---
+-- Шаблон из отделения, отличного от отделения доктора
 INSERT INTO samples (id, name, description, disease_dep_id) VALUES (4, 'Sample from Other Dep', 'Desc for other dep', 102);
 
 -- Доктор

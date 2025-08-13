@@ -59,6 +59,7 @@ public class DoctorSamplesController {
     public GetAllSamplesByDiseaseDepResp getAllSamplesByDiseaseDep(Long diseaseDepId, Long doctorId) {
         return null;
     }
+
     // todo Алексашкин
     /*
      доктор получает конкретный шаблон для заболевания
@@ -80,19 +81,15 @@ public class DoctorSamplesController {
                                            Principal principal) {
         log.debug("Получен запрос на шаблон id={} от доктора id={}", sampleId, doctorId);
 
-// 1. Проверка существования доктора
         Doctor doctor = doctorService.findDoctorById(doctorId);
         log.debug("Доктор id={} найден: userId={}", doctorId, doctor.getUserId());
-        // ошибку бросает doctorService
 
-// 2. Проверка авторизованного пользователя
         UUID authUserId = UUID.fromString(principal.getName());
         if (!doctor.getUserId().equals(authUserId)) {
             log.warn("Доступ запрещен: пользователь {} не является доктором {}", authUserId, doctorId);
             throw new AuthException("Авторизованный пользователь не является указанным доктором");
         }
 
-// 3. Проверка должности и статуса сотрудника через feign в structure-service
         GetEmployeeStatusDto statusDto = structureFeignClient
                 .getEmployeeStatusByEmployeeId(doctor.getEmployeeId());
         if (statusDto == null) {
@@ -105,16 +102,11 @@ public class DoctorSamplesController {
         }
         log.debug("Статус доктора id={} подтверждён - {}", doctorId, EmployeeStatus.WORK.name());
 
-// 4. Проверка существования шаблона (метод в репозитории реализован так, что загружает не только сам Sample, но и
-// связанные с ним сущности (для дальнейшей реализации метода):
-// diseaseDep.disease (заболевание из справочника) и medicalServicesDep.medicalService (мед.услуги из справочника)
         Sample sample = sampleService.findSampleById(sampleId);
         log.debug("Шаблон id={} найден, diseaseDepId={}", sampleId, sample.getDiseaseDep().getId());
-        // ошибку бросает sampleService
 
-// 5. Проверка статуса видимости заболевания для врачей (в общем справочнике и справочнике отделения)
-        if (sample.getDiseaseDep().getUsableStatus() != UsableStatus.ENABLE || // справочник отделения
-                sample.getDiseaseDep().getDisease().getUsableStatus() != UsableStatus.ENABLE) { // общий справочник
+        if (sample.getDiseaseDep().getUsableStatus() != UsableStatus.ENABLE ||
+                sample.getDiseaseDep().getDisease().getUsableStatus() != UsableStatus.ENABLE) {
             log.warn("Заболевание в шаблоне {} недоступно (diseaseDep status={}, disease status={})",
                     sampleId,
                     sample.getDiseaseDep().getUsableStatus(),
@@ -123,7 +115,6 @@ public class DoctorSamplesController {
         }
         log.debug("Статус заболевания {} на всех уровнях", UsableStatus.ENABLE);
 
-// 6. Проверка через department, что шаблон привязан к отделению авторизованного доктора
         long sampleDepId = sample.getDiseaseDep().getDepartment().getDepartmentId();
         long doctorDepId = doctor.getDepartment().getDepartmentId();
         if (sampleDepId != doctorDepId) {
@@ -133,7 +124,6 @@ public class DoctorSamplesController {
         }
         log.debug("Шаблон id={} и доктор id={} из одного отделения", sampleId, doctorId);
 
-// 7. Сборка DTO ответа с полным преобразованием с учетом всех связей
         GetSampleByIdResp response = sampleMapper.getSampleByIdResponse(sampleId, doctorId);
 
         log.info("Шаблон {} возвращён для доктора {}", sampleId, doctorId);

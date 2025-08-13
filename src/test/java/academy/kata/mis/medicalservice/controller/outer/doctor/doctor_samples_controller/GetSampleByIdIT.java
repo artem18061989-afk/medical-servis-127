@@ -41,7 +41,6 @@ public class GetSampleByIdIT extends ContextIT {
     private final Long testDoctorId = 1002L;
     private final Long testSampleId = 1L;
 
-    // 1. Успешный запрос
     @Test
     void getSampleById_success() throws Exception {
         Doctor doctor = doctorService.findDoctorById(testDoctorId);
@@ -67,14 +66,11 @@ public class GetSampleByIdIT extends ContextIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sample.id").value(testSampleId))
                 .andExpect(jsonPath("$.sample.name").exists())
-                // Проверяем описание шаблона
                 .andExpect(jsonPath("$.sample.description").exists())
-                // Проверяем ID заболевания в шаблоне
                 .andExpect(jsonPath("$.sample.diseaseDep.diseaseDepId").value(100))
-                // Проверяем что есть хотя бы одна медицинская услуга
                 .andExpect(jsonPath("$.sample.medicalServicesDep").isArray())
                 .andExpect(jsonPath("$.sample.medicalServicesDep[0].serviceDepId").value(50));
-        // Проверяем вызовы моков:
+
         verify(jwtProvider, times(1)).getTokenFromRequest(accessToken);
         verify(jwtProvider, times(1)).validateAccessToken("token");
         verify(jwtProvider, times(1)).getAuthentication("token");
@@ -82,12 +78,11 @@ public class GetSampleByIdIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
     }
 
-    // 2. Доктор не найден
     @Test
     void doctorNotFound() throws Exception {
         Long invalidDoctorId = 9999L;
-        // Добавляем моки для успешной авторизации (как в success-тесте)
-        Doctor mockDoctor = doctorService.findDoctorById(testDoctorId); // Используем реального доктора для userId
+
+        Doctor mockDoctor = doctorService.findDoctorById(testDoctorId);
         UUID userId = mockDoctor.getUserId();
 
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
@@ -105,6 +100,7 @@ public class GetSampleByIdIT extends ContextIT {
                                 .param("sampleId", testSampleId.toString())
                                 .header("Authorization", accessToken))
                 .andExpect(status().isNotFound());
+
         verify(jwtProvider, times(1)).getTokenFromRequest(accessToken);
         verify(jwtProvider, times(1)).validateAccessToken("token");
         verify(jwtProvider, times(1)).getAuthentication("token");
@@ -112,10 +108,9 @@ public class GetSampleByIdIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
     }
 
-    // 3. Шаблон из другого отделения
     @Test
     void sampleFromAnotherDepartment() throws Exception {
-        Long sampleIdFromOtherDep = 4L; // шаблон из department_id=20
+        Long sampleIdFromOtherDep = 4L;
         Doctor doctor = doctorService.findDoctorById(testDoctorId);
         UUID userId = doctor.getUserId();
 
@@ -138,6 +133,7 @@ public class GetSampleByIdIT extends ContextIT {
                 .andExpect(status().isBadRequest())
                 .andExpect(result -> Assertions.assertTrue(
                         result.getResolvedException() instanceof BusinessValidationException));
+
         verify(jwtProvider, times(1)).getTokenFromRequest(accessToken);
         verify(jwtProvider, times(1)).validateAccessToken("token");
         verify(jwtProvider, times(1)).getAuthentication("token");
@@ -145,7 +141,6 @@ public class GetSampleByIdIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
     }
 
-    // 4. Неавторизованный доступ (статус 401)
     @Test
     void unauthorizedAccess() throws Exception {
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
@@ -165,7 +160,6 @@ public class GetSampleByIdIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
     }
 
-    // 5. Неправильная роль (PATIENT вместо DOCTOR)
     @Test
     void invalidRole() throws Exception {
         Doctor doctor = doctorService.findDoctorById(testDoctorId);
@@ -184,6 +178,7 @@ public class GetSampleByIdIT extends ContextIT {
                                 .param("sampleId", testSampleId.toString())
                                 .header("Authorization", accessToken))
                 .andExpect(status().isForbidden());
+
         verify(jwtProvider, times(1)).getTokenFromRequest(accessToken);
         verify(jwtProvider, times(1)).validateAccessToken("token");
         verify(jwtProvider, times(1)).getAuthentication("token");
@@ -191,7 +186,6 @@ public class GetSampleByIdIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
     }
 
-    // 6. Статус работника не-WORK у авторизованного доктора
     @Test
     void doctorNotWorkingStatus() throws Exception {
         Doctor doctor = doctorService.findDoctorById(testDoctorId);
@@ -218,6 +212,7 @@ public class GetSampleByIdIT extends ContextIT {
                 .andExpect(result -> assertNotNull(
                         result.getResolvedException(),
                         "Ожидалось, что контроллер бросит исключение при статусе " + notWorkStatus));
+
         verify(jwtProvider, times(1)).getTokenFromRequest(accessToken);
         verify(jwtProvider, times(1)).validateAccessToken("token");
         verify(jwtProvider, times(1)).getAuthentication("token");
@@ -225,7 +220,6 @@ public class GetSampleByIdIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
     }
 
-    // 7. Заболевание имеет статус DISABLE в справочнике
     @Test
     void diseaseDisabledInDirectory() throws Exception {
         Long sampleWithDisabledDisease = 3L; // в скрипте это DISABLE заболевание
@@ -250,6 +244,7 @@ public class GetSampleByIdIT extends ContextIT {
                 .andExpect(status().isBadRequest())
                 .andExpect(result -> Assertions.assertTrue(
                         result.getResolvedException() instanceof BusinessValidationException));
+
         verify(jwtProvider, times(1)).getTokenFromRequest(accessToken);
         verify(jwtProvider, times(1)).validateAccessToken("token");
         verify(jwtProvider, times(1)).getAuthentication("token");

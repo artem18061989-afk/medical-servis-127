@@ -1,5 +1,6 @@
 package academy.kata.mis.medicalservice.controller.outer.doctor.doctor_controller;
 
+import academy.kata.mis.emailmessageclient.service.KafkaEmailMessageClient;
 import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
@@ -47,6 +48,9 @@ class GetCurrentDoctorInfoIT extends ContextIT {
 
     @MockBean
     private PersonFeignClient personFeignClient;
+
+    @MockBean
+    private KafkaEmailMessageClient  kafkaEmailMessageClient;
 
     @Autowired
     private DoctorService  doctorService;

@@ -7,6 +7,8 @@ import academy.kata.mis.medicalservice.service.SampleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 public class SampleServiceImpl implements SampleService {
@@ -14,8 +16,8 @@ public class SampleServiceImpl implements SampleService {
 
     @Override
     public Sample findSampleById(Long sampleId) {
-        Sample sample = sampleRepository.findSampleById(sampleId);
-        if (sample == null) throw new NotFoundException("Шаблон не найден");
-        return sample;
+        // Optional для безопасной работы с возможным null значением
+        return Optional.ofNullable(sampleRepository.findSampleById(sampleId))
+                .orElseThrow(() -> new NotFoundException("Шаблон не найден"));
     }
 }

@@ -6,12 +6,9 @@ import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetAllSamplesByDiseaseDepResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetSampleByIdResp;
-import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
-import academy.kata.mis.medicalservice.dto.entity.sample.SampleDto;
-import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceDepShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
-import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.mapper.SampleMapper;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Sample;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
@@ -29,10 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
-import java.util.ArrayList;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @AuditClient
@@ -42,7 +36,7 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/medical/doctor/sample")
 public class DoctorSamplesController {
     private final DoctorService doctorService;
-    private final SampleBusinessService sampleBusinessService;
+    private final SampleMapper sampleMapper;
     private final SampleService sampleService;
     private final StructureFeignClient structureFeignClient;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
@@ -65,8 +59,8 @@ public class DoctorSamplesController {
     public GetAllSamplesByDiseaseDepResp getAllSamplesByDiseaseDep(Long diseaseDepId, Long doctorId) {
         return null;
     }
-
-    /* todo Алексашкин
+    // todo Алексашкин
+    /*
      доктор получает конкретный шаблон для заболевания
 
      необходимо проверить:
@@ -84,7 +78,7 @@ public class DoctorSamplesController {
     public GetSampleByIdResp getSampleById(@RequestParam Long doctorId,
                                            @RequestParam Long sampleId,
                                            Principal principal) {
-        log.info("Ok. Получен запрос на шаблон id={} от доктора id={}", sampleId, doctorId);
+        log.debug("Получен запрос на шаблон id={} от доктора id={}", sampleId, doctorId);
 
 // 1. Проверка существования доктора
         Doctor doctor = doctorService.findDoctorById(doctorId);
@@ -109,13 +103,13 @@ public class DoctorSamplesController {
             log.warn("Доктор id={} не имеет статус {}", doctor.getEmployeeId(), EmployeeStatus.WORK.name());
             throw new BusinessValidationException("Доктор не является действующим сотрудником");
         }
-        log.debug("Ok. Статус доктора id={} подтверждён - {}", doctorId, EmployeeStatus.WORK.name());
+        log.debug("Статус доктора id={} подтверждён - {}", doctorId, EmployeeStatus.WORK.name());
 
 // 4. Проверка существования шаблона (метод в репозитории реализован так, что загружает не только сам Sample, но и
 // связанные с ним сущности (для дальнейшей реализации метода):
 // diseaseDep.disease (заболевание из справочника) и medicalServicesDep.medicalService (мед.услуги из справочника)
         Sample sample = sampleService.findSampleById(sampleId);
-        log.debug("Ok. Шаблон id={} найден, diseaseDepId={}", sampleId, sample.getDiseaseDep().getId());
+        log.debug("Шаблон id={} найден, diseaseDepId={}", sampleId, sample.getDiseaseDep().getId());
         // ошибку бросает sampleService
 
 // 5. Проверка статуса видимости заболевания для врачей (в общем справочнике и справочнике отделения)
@@ -127,7 +121,7 @@ public class DoctorSamplesController {
                     sample.getDiseaseDep().getDisease().getUsableStatus());
             throw new BusinessValidationException("Заболевание в шаблоне недоступно");
         }
-        log.debug("Ok. Статус заболевания {} на всех уровнях", UsableStatus.ENABLE);
+        log.debug("Статус заболевания {} на всех уровнях", UsableStatus.ENABLE);
 
 // 6. Проверка через department, что шаблон привязан к отделению авторизованного доктора
         long sampleDepId = sample.getDiseaseDep().getDepartment().getDepartmentId();
@@ -137,12 +131,12 @@ public class DoctorSamplesController {
                     sampleId, sampleDepId, doctorDepId);
             throw new BusinessValidationException("Шаблон не принадлежит отделению доктора");
         }
-        log.debug("Ok. Шаблон id={} и доктор id={} из одного отделения", sampleId, doctorId);
+        log.debug("Шаблон id={} и доктор id={} из одного отделения", sampleId, doctorId);
 
 // 7. Сборка DTO ответа с полным преобразованием с учетом всех связей
-        GetSampleByIdResp response = sampleBusinessService.getSampleByIdResponse(sampleId, doctorId);
+        GetSampleByIdResp response = sampleMapper.getSampleByIdResponse(sampleId, doctorId);
 
-        log.info("Ok. Шаблон {} возвращён для доктора {}", sampleId, doctorId);
+        log.info("Шаблон {} возвращён для доктора {}", sampleId, doctorId);
         kafkaAuditMessageClient.sendMessage(
                 kafkaAuditMessageClient.createAuditMessageDto(
                         doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(),

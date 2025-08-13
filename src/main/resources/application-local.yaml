@@ -57,6 +57,12 @@ jwt:
   access:
     secret: 9CeoZ+XP0l4Bc+nHo9zZEM2Fv6vXby2WtptPE6XZVEoEQAieZK0r+ns3eiho7uu9j3mUv3gSeW+pCXKvBcq5ng==
 
+logging:
+  level:
+    academy.kata.mis.medicalservice.controller: DEBUG
+    org.springframework.web: WARN
+    feign: ERROR
+
 app:
   init-fake-data: ${INIT_FAKE_DATA:false}
   registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES:5}

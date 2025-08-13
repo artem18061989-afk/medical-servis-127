@@ -171,7 +171,7 @@ public class GetSampleByIdIT extends ContextIT {
         Doctor doctor = doctorService.findDoctorById(testDoctorId);
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
         jwtInfoToken.setUserId(doctor.getUserId());
-        jwtInfoToken.setRoles(Set.of(new Role("PATIENT"))); // исправил ИИ: Указана невалидная роль
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT"))); // невалидная роль
         jwtInfoToken.setAuthenticated(true);
 
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
@@ -228,8 +228,7 @@ public class GetSampleByIdIT extends ContextIT {
     // 7. Заболевание имеет статус DISABLE в справочнике
     @Test
     void diseaseDisabledInDirectory() throws Exception {
-        // Используем SQL-скрипт для создания DISABLE заболевания
-        Long sampleWithDisabledDisease = 3L;
+        Long sampleWithDisabledDisease = 3L; // в скрипте это DISABLE заболевание
 
         Doctor doctor = doctorService.findDoctorById(testDoctorId);
         JwtAuthentication jwtInfoToken = new JwtAuthentication();

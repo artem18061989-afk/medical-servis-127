@@ -44,7 +44,7 @@ public class DoctorTalonController {
     private final DoctorBusinessService doctorBusinessService;
     private final StructureFeignClient structureFeignClient;
     private final TalonService talonService;
-    private final PersonFeignClient personFeignClient;
+
 
     /* todo Евгений Куракин
 
@@ -123,28 +123,8 @@ public class DoctorTalonController {
      */
     @GetMapping("/full-info")
     public GetTalonInfoResp getTalonFullInfo(@RequestParam Long talonId, Principal principal) {
-        Talon talon = talonService.findTalonById(talonId)
-                .orElseThrow(() -> {
-                    log.error("Talon with id {} does not exist", talonId);
-                    return new NotFoundException("Talon with id: " + talonId + " does not exist");
-                });
-
-        JwtAuthentication jwtAuthentication = (JwtAuthentication) principal;
-        if (jwtAuthentication.getUserId() != talon.getDoctor().getUserId()) {
-            log.error("Doctor with id {} is not the owner of talon {}", jwtAuthentication.getUserId(), talonId);
-            throw new TalonOwnershipException("Doctor is not the owner of the talon: " + talonId);
-        }
-
-        PersonShortDto personShortDto = personFeignClient.getPersonShortDto(talon.getPatient().getPersonId());
-        PatientShortDto patientShortDto = new PatientShortDto(talon.getPatient().getPersonId(), personShortDto);
-
-        TalonWithPatientDto talonWithPatientDto = new TalonWithPatientDto(
-                talon.getId(),
-                talon.getDatetime(),
-                patientShortDto
-        );
-
-        return new GetTalonInfoResp(talonWithPatientDto);
+        JwtAuthentication jwtAuth = (JwtAuthentication) principal;
+        return talonService.getTalonFullInfo(talonId, jwtAuth.getUserId());
     }
 
 }

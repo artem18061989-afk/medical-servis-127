@@ -41,7 +41,7 @@ public class PatientController {
     private String appName;
 
 
-    /* todo Сергей Литвиненко
+    /*
      авторизованный пользователь получает всех пациентов которыми он является
 
      необходимо:
@@ -72,7 +72,7 @@ public class PatientController {
         return response;
     }
 
-    /* todo Супхонидин Супхонидинов
+    /*
     пациент получает информацию о себе
 
     необходимо проверить:

@@ -16,6 +16,13 @@ spring:
     default-schema: test
   application:
     name: medical-service-test
+  kafka:
+    consumer:
+      group-id: medical-service
+    dead-letter-consumer:
+      group-id: medical-service_dlq
+    topic:
+      email-sender-dead-letter-topic: send-email-message-topic.dlt
 
 kafka:
   bootstrap-servers: 127.0.0.1:9092
@@ -29,7 +36,15 @@ kafka:
       send-email-message-topic: send-email-message-topic
       notification-topic: notification.save
   consumer:
-    group-id: medical_service_test
+    bootstrap-servers: 127.0.0.1:9092
+    key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+    topic:
+      medical-events: replica.directory
+    group-id: medical_service_local
+    retry:
+      delay: 1000
+      attempts: 3
 
 eureka:
   instance:

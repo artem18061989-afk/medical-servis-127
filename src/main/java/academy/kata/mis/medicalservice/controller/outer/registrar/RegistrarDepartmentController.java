@@ -45,25 +45,22 @@ import java.util.UUID;
 public class RegistrarDepartmentController {
 
     private final RegistrarService registrarService;
-
     private final DepartmentBusinessService departmentBusinessService;
-
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
-
     private final StructureFeignClient structureFeignClient;
 
     @Value("${spring.application.name}")
     private String applicationName;
 
-    /* todo Сергей Кирющенко
-            медрегисратор получает отделенеия своей организации
+    /*
+      медрегисратор получает отделенеия своей организации
 
-            необходимо проверить что:
-             - медрегисратор существует
-             - авторизованный пользователь является переданным медрегисратор
-             - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
-             - аотправит запрос в аудит
-             */
+      необходимо проверить что:
+      - медрегисратор существует
+      - авторизованный пользователь является переданным медрегисратор
+      - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
+      - аотправит запрос в аудит
+    */
     @GetMapping("/all/departments")
     @Operation(
             summary = "Получить список отделов медицинской организации регистратора",

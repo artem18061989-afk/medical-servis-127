@@ -30,7 +30,7 @@ public class DoctorDiseaseDepController {
     private final DoctorService doctorService;
     private final DiseaseDepBusinessService doctorBusinessService;
 
-    /* todo Александр Супхонидинов
+    /*
      доктор получает открытые заболевания своего отделения с пагинацией, с сортировкой, с параметрами
 
      необходимо проверить что:

@@ -1,6 +1,7 @@
 package academy.kata.mis.medicalservice;
 
 import academy.kata.mis.auditclient.config.KafkaAuditAutoConfiguration;
+import academy.kata.mis.emailmessageclient.config.KafkaEmailMessageAutoConfig;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
@@ -10,7 +11,7 @@ import org.springframework.context.annotation.Import;
 @EnableFeignClients
 @EnableDiscoveryClient
 @SpringBootApplication
-@Import({KafkaAuditAutoConfiguration.class})
+@Import({KafkaAuditAutoConfiguration.class, KafkaEmailMessageAutoConfig.class})
 public class MedicalServiceApplication {
 
     public static void main(String[] args) {

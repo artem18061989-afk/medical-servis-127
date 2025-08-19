@@ -17,6 +17,6 @@ public class SampleServiceImpl implements SampleService {
     @Override
     public Sample findSampleById(Long sampleId) {
         return Optional.ofNullable(sampleRepository.findSampleById(sampleId))
-                .orElseThrow(() -> new NotFoundException("Шаблон не найден"));
+                .orElseThrow(() -> new NotFoundException("Шаблон id=" + sampleId + " не найден"));
     }
 }

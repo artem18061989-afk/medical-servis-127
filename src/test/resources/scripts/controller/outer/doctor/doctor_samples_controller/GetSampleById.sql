@@ -14,7 +14,7 @@ VALUES (2, 'DIS-002', 'Disabled Disease', 'DISABLE', NOW(), NOW());
 -- Диагнозы из справочника подразделения
 INSERT INTO diseases_dep (id, disease_id, department_id, usable_status) VALUES (100, 1, 10, 'ENABLE');
 INSERT INTO diseases_dep (id, disease_id, department_id, usable_status) VALUES (101, 2, 10, 'ENABLE');
--- отделение отличное от отделения доктора
+-- Диагноз из отделения, отличного от отделения доктора
 INSERT INTO diseases_dep (id, disease_id, department_id, usable_status) VALUES (102, 1, 20, 'ENABLE');
 
 -- Шаблоны лечения диагнозов валидные
@@ -30,7 +30,7 @@ INSERT INTO samples (id, name, description, disease_dep_id) VALUES (4, 'Sample f
 INSERT INTO doctors (employee_id, person_id, user_id, department_id)
 VALUES (1002, 2002, '0e8e16b9-a474-41f6-9d78-0fe41e6aa564', 10);
 
--- Добавляем медицинские услуги для проверки фильтрации
+-- Медицинские услуги для проверки фильтрации
 INSERT INTO medical_services (medical_service_id, identifier, name, usable_status, create_datetime, update_datetime)
 VALUES (50, 'SRV-001', 'Therapy', 'ENABLE', NOW(), NOW());
 

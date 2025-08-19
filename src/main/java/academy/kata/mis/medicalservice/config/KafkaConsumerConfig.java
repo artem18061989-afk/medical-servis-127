@@ -32,7 +32,6 @@ public class KafkaConsumerConfig {
         return factory;
     }
 
-
     @Bean
     public DefaultErrorHandler errorHandler() {
         FixedBackOff backOff = new FixedBackOff(retryDelay, retryAttempts);

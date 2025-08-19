@@ -20,7 +20,7 @@ public class MedicalServiceDepMapper {
                     if (service.getUsableStatus() != UsableStatus.ENABLE) {
                         log.warn("MedicalServiceDep id={} недоступен (status={})",
                                 service.getId(), service.getUsableStatus());
-                        return null; // возврат null для исключения из результата
+                        throw new BusinessValidationException("Медицинская услуга в шаблоне недоступна");
                     }
                     return Optional.ofNullable(service.getMedicalService())
                             .map(medService -> MedicalServiceDepShortDto.builder()
@@ -30,19 +30,24 @@ public class MedicalServiceDepMapper {
                                     .identifier(medService.getIdentifier())
                                     .build())
                             .orElseThrow(() -> {
-                                log.error("MedicalService == null для medicalServiceDep id={}", service.getId());
-                                return new BusinessValidationException("Недопустимые данные medicalServiceDep: medicalService отсутствует");
+                                log.error("Медицинская услуга null для medicalServiceDep id={}", service.getId());
+                                return new BusinessValidationException("Недопустимые данные medicalServiceDep: медицинская услуга отсутствует");
                             });
                 })
-                .orElse(null); // возврат null, если medicalServiceDep null
+                .orElseThrow(() -> {
+                    log.error("MedicalServiceDep null");
+                    return new BusinessValidationException("Недопустимые данные шаблона: medicalServiceDep отсутствует");
+                });
     }
 
     public List<MedicalServiceDepShortDto> getMedicalServiceDepShortDtos(Set<MedicalServiceDep> medicalServicesDep) {
         return Optional.ofNullable(medicalServicesDep)
                 .map(services -> services.stream()
                         .map(this::getMedicalServiceDepShortDto)
-                        .filter(dto -> dto != null) // фильтрация null значений (недоступные услуги)
                         .toList())
-                .orElse(List.of());
+                .orElseThrow(() -> {
+                    log.error("MedicalServicesDep set null");
+                    return new BusinessValidationException("Недопустимые данные шаблона: medicalServicesDep отсутствует");
+                });
     }
 }

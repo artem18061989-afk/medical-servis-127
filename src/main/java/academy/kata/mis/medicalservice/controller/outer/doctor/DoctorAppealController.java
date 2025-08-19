@@ -83,7 +83,7 @@ public class DoctorAppealController {
             log.debug("Invalid pagination parameters: size={}, page={}", size, page);
             throw new BadRequestException("Параметры пагинации должны быть положительными");
         }
-        Doctor doctor = doctorService.getDoctorByEmployeeIdWithMedOrg(doctorId);
+        Doctor doctor = doctorService.findDoctorById(doctorId);
         if (doctor == null) {
             log.debug("Doctor with id {} not found", doctorId);
             throw new DoctorNotFoundException("Доктор с ID " + doctorId + " не найден");
@@ -117,6 +117,7 @@ public class DoctorAppealController {
         GetAppealsByPatientResp response = doctorBusinessService.getAppealsByPatient(
                 patientId, status, page, size);
         log.debug("[getAppealsByPatient RESPONSE] status=200, body={}", response);
+
         kafkaAuditMessageClient.sendMessage(
                 kafkaAuditMessageClient.createAuditMessageDto(
                         doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(),

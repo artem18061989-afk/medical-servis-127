@@ -1,20 +1,30 @@
 package academy.kata.mis.medicalservice.service.impl;
 
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationDto;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorsTalonsResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
+import academy.kata.mis.medicalservice.dto.contract.patient.SignUpForTalonResp;
+import academy.kata.mis.medicalservice.dto.entity.department.DepartmentDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorDto;
+import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithPatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.talon.DailyFreeTalonsDto;
+import academy.kata.mis.medicalservice.dto.entity.talon.TalonFullDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.PatientMapper;
 import academy.kata.mis.medicalservice.mapper.TalonMapper;
+import academy.kata.mis.medicalservice.model.entity.Department;
+import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.ordering.DateOrder;
+import academy.kata.mis.medicalservice.model.exception.BadRequestException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import academy.kata.mis.medicalservice.service.PatientService;
 import academy.kata.mis.medicalservice.service.TalonService;
@@ -117,6 +127,65 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
 
         // 5. Финальный ответ
         return new GetDoctorsTalonsResp(dailyTalons.size(), pagedTalons);
+    }
+
+    @Override
+    public SignUpForTalonResp getSignUpForTalon(long patientId, long talonId) {
+        // 1. Получаем основные сущности из БД
+        Patient patient = patientService.findPatientByPersonId(patientId)
+                .orElseThrow(() -> new NotFoundException("Пациент с ID " + patientId + " не найден."));
+
+        Talon talon = talonService.findTalonById(talonId)
+                .orElseThrow(() -> new NotFoundException("Талон с ID " + talonId + " не найден."));
+
+        Doctor doctor = talon.getDoctor();
+        Department department = doctor.getDepartment();
+
+        // 2. Бизнес-логика: проверка, что у пациента нет другой записи в это же отделение
+        boolean hasExistingTalon = talonService.findTalonsByPatientId(patientId)
+                .stream()
+                .filter(t -> t.getDatetime().isAfter(LocalDateTime.now()))
+                .filter(t -> t.getDoctor() != null && t.getDoctor().getDepartment() != null)
+                .anyMatch(t -> Objects.equals(
+                        t.getDoctor().getDepartment().getDepartmentId(),
+                        department.getDepartmentId()
+                ));
+
+        if (hasExistingTalon) {
+            log.warn("У пациента {} уже есть активный талон в департамент {}", patientId, department.getDepartmentId());
+            throw new BadRequestException("У вас уже есть активная запись к врачу в этом отделении.");
+        }
+
+        // 3. Обновляем информацию о талоне
+        talon.setPatient(patient);
+        log.info("Сохраняем талон с ID: {}", talon.getId());
+        talonService.saveTalon(talon);
+        log.info("id и пациент {} {}", talon.getId(), talon.getPatient());
+
+        // 4. Получаем данные из других микросервисов (оставляем оптимизацию с одним вызовом)
+        GetDoctorInformationDto doctorInfo = structureFeignClient.getDoctorInfo(doctor.getEmployeeId());
+
+        // Агрегируем DTO
+        PersonShortDto patientPersonDto = personFeignClient.getPersonShortDto(patientId);
+        PatientShortDto patientShortDto = new PatientShortDto(patientId, patientPersonDto);
+
+        OrganizationDto organizationDto = structureFeignClient.getOrganizationById(
+                department.getMedicalOrganization().getMedicalOrganizationId()
+        );
+
+        PersonShortDto doctorPersonDto = personFeignClient.getPersonShortDto(doctor.getPersonId());
+        DoctorDto doctorDto = new DoctorDto(
+                doctor.getEmployeeId(),
+                doctorPersonDto,
+                doctorInfo.positionShortDto(),
+                doctorInfo.cabinetShortDto()
+        );
+
+        DepartmentDto departmentDto = structureFeignClient.getDepartmentDtoById(department.getDepartmentId());
+
+        // 5. Маппинг в финальный DTO и возврат результата
+        TalonFullDto talonDto = talonMapper.toFullDto(talon, departmentDto, organizationDto, doctorDto, patientShortDto);
+        return new SignUpForTalonResp(talonDto);
     }
 
     private List<DailyFreeTalonsDto> paginate(List<DailyFreeTalonsDto> list, int page, int count) {

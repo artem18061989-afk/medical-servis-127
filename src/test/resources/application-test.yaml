@@ -46,6 +46,12 @@ kafka:
       delay: 1000
       attempts: 3
 
+email-message-client:
+    host: 127.0.0.1:9092
+    sendEmailMessageTopic: send-email-message-topic
+    enableEmailMessageClient: false
+
+
 eureka:
   instance:
     instance-id: ${spring.application.name}:${random.value}
@@ -60,3 +66,4 @@ jwt:
 app:
   init-fake-data: false
   registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES:5}
+

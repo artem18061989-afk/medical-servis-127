@@ -1,8 +1,13 @@
 package academy.kata.mis.medicalservice.mapper;
 
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorsTalonsResp;
+import academy.kata.mis.medicalservice.dto.entity.department.DepartmentDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorDto;
+import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
+import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.talon.DailyFreeTalonsDto;
 import academy.kata.mis.medicalservice.dto.entity.talon.FreeTalonDetailsDto;
+import academy.kata.mis.medicalservice.dto.entity.talon.TalonFullDto;
 import academy.kata.mis.medicalservice.dto.entity.talon.TalonShortDto;
 import academy.kata.mis.medicalservice.model.entity.Talon;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +42,7 @@ public class TalonMapper {
         return new FreeTalonDetailsDto(
                 talon.getId(),
                 talon.getDatetime(),
-                false, // т.к свободный
+                false,
                 talon.getDoctor().getEmployeeId()
         );
     }
@@ -53,5 +58,13 @@ public class TalonMapper {
                                 .collect(Collectors.toList())
                 ))
                 .collect(Collectors.toList());
+    }
+
+    public TalonFullDto toFullDto(Talon talon, DepartmentDto department,
+                                  OrganizationDto organization,
+                                  DoctorDto doctor,
+                                  PatientShortDto patient) {
+        return new TalonFullDto(talon.getId(), talon.getDatetime(), organization, department, doctor, patient);
+
     }
 }

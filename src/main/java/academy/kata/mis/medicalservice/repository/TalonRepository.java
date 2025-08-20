@@ -26,5 +26,12 @@ public interface TalonRepository extends JpaRepository<Talon, Long> {
                   AND t.datetime <= :dateEnd
             """)
     Set<Talon> findFreeTalonsByDoctorIdAndDateRange(Long doctorId, LocalDateTime dateStart, LocalDateTime dateEnd);
+
+    @Query("""
+            SELECT t FROM Talon t
+            LEFT JOIN FETCH t.patient p
+            WHERE p.personId=:patientId
+            """)
+    Set<Talon> findTalonsByPatientId(Long patientId);
 }
 

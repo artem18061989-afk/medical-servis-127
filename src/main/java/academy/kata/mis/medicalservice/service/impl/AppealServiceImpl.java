@@ -9,6 +9,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 public class AppealServiceImpl implements AppealService {
@@ -19,8 +24,24 @@ public class AppealServiceImpl implements AppealService {
     public Appeal getAppealById(Long appeal_id) {
         return appealRepository.getAppealWithDiseaseDepAndDiseasesAndVisitsByAppealId(appeal_id);
     }
+
     @Override
-    public Page<Appeal> findByPatientPersonIdAndStatus(Long patientId, AppealStatus status, Pageable pageable){
+    public Page<Appeal> findByPatientPersonIdAndStatus(Long patientId, AppealStatus status, Pageable pageable) {
         return appealRepository.findByPatientPersonIdAndStatus(patientId, status, pageable);
+    }
+
+    @Override
+    public Set<Appeal> getAllAppealsByIds(Set<Long> appealIDs) {
+        return new HashSet<>(appealRepository.findAllById(appealIDs));
+    }
+
+    @Override
+    public Set<LocalDateTime> findVisitTimesByAppealId(Long appealId) {
+        return appealRepository.findVisitTimesByAppealId(appealId);
+    }
+
+    @Override
+    public List<Long> findAppealIdsNotBelongingToOrganization(Set<Long> appealIds, Long organizationId) {
+        return appealRepository.findAppealIdsNotBelongingToOrganization(appealIds, organizationId);
     }
 }

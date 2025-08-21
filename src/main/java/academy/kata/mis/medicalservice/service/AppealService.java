@@ -4,8 +4,23 @@ import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import academy.kata.mis.medicalservice.model.entity.Appeal;
+import academy.kata.mis.medicalservice.model.enums.AppealStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
 
 public interface AppealService {
     Appeal getAppealById(Long appeal_id);
     Page<Appeal> findByPatientPersonIdAndStatus(Long patientId, AppealStatus status, Pageable pageable);
+
+    Set<Appeal> getAllAppealsByIds(Set<Long> appealIDs);
+
+    Set<LocalDateTime> findVisitTimesByAppealId(Long appealId);
+
+    List<Long> findAppealIdsNotBelongingToOrganization(Set<Long> appealIds, Long organizationId);
+
 }

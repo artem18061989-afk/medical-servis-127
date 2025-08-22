@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 
 import static org.hamcrest.Matchers.*;
@@ -19,8 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class GetActiveDoctorsForPeriodIT extends ContextIT {
     @Test
     void getActiveDoctorsForPeriodIT_success() throws Exception {
-        LocalDateTime startTime = LocalDateTime.now().minusDays(7);
-        LocalDateTime endTime = LocalDateTime.now();
+        LocalDate startTime = LocalDate.now().minusDays(7);
+        LocalDate endTime = LocalDate.now();
 
         mockMvc.perform(
                         get("/internal/medical/doctors/with/services/for/period")

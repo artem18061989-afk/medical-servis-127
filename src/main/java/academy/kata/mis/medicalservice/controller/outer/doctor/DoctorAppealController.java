@@ -47,19 +47,12 @@ public class DoctorAppealController {
     private final AppealBusinessService appealBusinessService;
     private final DoctorBusinessService doctorBusinessService;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
+
     @Value("${spring.application.name}")
     private String appName;
 
-    //todo Димитрий Алексашкин
     /*
     Доктор получает информацию об обращениях пациента
-    выполнить задачу в 2 этапа
-    1 этап:
-    - вернуть обращения без пагинации
-    - написать тесты
-    2 этап:
-    - прикрутить пагинацию
-    - править тесты
 
      необходимо проверить:
       - доктор существует
@@ -90,7 +83,7 @@ public class DoctorAppealController {
             log.debug("Invalid pagination parameters: size={}, page={}", size, page);
             throw new BadRequestException("Параметры пагинации должны быть положительными");
         }
-        Doctor doctor = doctorService.getDoctorByEmployeeIdWithMedOrg(doctorId);
+        Doctor doctor = doctorService.findDoctorById(doctorId);
         if (doctor == null) {
             log.debug("Doctor with id {} not found", doctorId);
             throw new DoctorNotFoundException("Доктор с ID " + doctorId + " не найден");
@@ -124,6 +117,7 @@ public class DoctorAppealController {
         GetAppealsByPatientResp response = doctorBusinessService.getAppealsByPatient(
                 patientId, status, page, size);
         log.debug("[getAppealsByPatient RESPONSE] status=200, body={}", response);
+
         kafkaAuditMessageClient.sendMessage(
                 kafkaAuditMessageClient.createAuditMessageDto(
                         doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(),
@@ -137,7 +131,7 @@ public class DoctorAppealController {
         return ResponseEntity.ok(response);
     }
 
-    /* todo Евгений Куракин
+    /*
      доктор получает информацию о обращении пациента
 
      необходимо проверить:

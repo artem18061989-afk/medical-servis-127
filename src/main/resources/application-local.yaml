@@ -15,6 +15,13 @@ spring:
     default-schema: public
   application:
     name: medical-service
+  kafka:
+    consumer:
+      group-id: medical-service-local
+    dead-letter-consumer:
+      group-id: medical-service_dlq-local
+    topic:
+      email-sender-dead-letter-topic: send-email-message-topic.dlt
 
 
 kafka:
@@ -28,12 +35,18 @@ kafka:
       audit-topic: audit.save-event
       dead-letter-topic: dead-letter-queue
       send-email-message-topic: send-email-message-topic
+      email-sender-dead-letter-topic: send-email-message-topic.dlt
       notification-topic: notification.save
   consumer:
     bootstrap-servers: 127.0.0.1:9092
+    key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
     topic:
-      replica-topic: replica.directory
+      medical-events: replica.directory
     group-id: medical_service_local
+    retry:
+      delay: 1000
+      attempts: 3
 
 springdoc:
   api-docs:
@@ -60,5 +73,3 @@ patient:
   talon:
     visibility:
       days: 14
-
-

@@ -122,7 +122,7 @@ public class GetAppealsByPatientIT extends ContextIT {
 
     // 2.2 Отсутствие прав (роль PATIENT вместо DOCTOR).
     @Test
-    void doctorRoleCheck() throws Exception {
+    void invalidRole() throws Exception {
         Doctor doctor = doctorService.findDoctorById(testDoctorId);
         UUID userId = doctor.getUserId();
 

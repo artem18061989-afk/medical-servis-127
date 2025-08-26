@@ -72,7 +72,7 @@ public class GetTalonFullInfoIT extends ContextIT {
                 .personId(101L)
                 .firstName("Alice")
                 .lastName("Smith")
-                .patronymic("null")
+                .patronymic(null)
                 .gender(Gender.FEMALE)
                 .birthday(LocalDate.parse("1990-01-01"))
                 .build();

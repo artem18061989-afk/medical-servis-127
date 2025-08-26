@@ -30,7 +30,5 @@ public interface TalonRepository extends JpaRepository<Talon, Long> {
             """)
     Set<Talon> findFreeTalonsByDoctorIdAndDateRange(Long doctorId, LocalDateTime dateStart, LocalDateTime dateEnd);
 
-
-    Optional<Talon> findById(Long talonId);
 }
 

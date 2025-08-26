@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -46,4 +47,21 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     })
     @Query("SELECT d FROM Doctor d WHERE d.employeeId = :doctorId")
     Doctor getByEmployeeIdWithMedOrg(Long doctorId);
+
+    @EntityGraph(attributePaths = {
+            "department",
+            "department.medicalOrganization",
+            "visits.appeal",
+            "visits.medicalServicesDep",
+            "visits.medicalServicesDep.medicalService"
+    })
+    @Query("""
+            SELECT DISTINCT d FROM Doctor d
+            JOIN d.visits v
+            WHERE v.visitTime >= :startTime
+            AND v.visitTime <= :endTime
+            """)
+    List<Doctor> getActiveDoctorsForPeriod(
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime);
 }

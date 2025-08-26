@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Component
@@ -37,13 +38,12 @@ public class TalonMapper {
         return new DailyFreeTalonsDto(date, talons);
     }
 
-
-    public FreeTalonDetailsDto toFreeTalonDetailsDto(Talon talon) {
+    public FreeTalonDetailsDto toFreeTalonDetailsDto(Talon talon, long employeeId) {
         return new FreeTalonDetailsDto(
                 talon.getId(),
                 talon.getDatetime(),
                 false,
-                talon.getDoctor().getEmployeeId()
+                employeeId
         );
     }
 
@@ -54,7 +54,7 @@ public class TalonMapper {
                 .map(entry -> getDailyFreeTalons(
                         entry.getKey(),
                         entry.getValue().stream()
-                                .map(this::toFreeTalonDetailsDto)
+                                .map(t -> toFreeTalonDetailsDto(t, t.getDoctor().getEmployeeId()))
                                 .collect(Collectors.toList())
                 ))
                 .collect(Collectors.toList());

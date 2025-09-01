@@ -18,16 +18,13 @@ import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.PatientMapper;
 import academy.kata.mis.medicalservice.mapper.TalonMapper;
-import academy.kata.mis.medicalservice.model.entity.Department;
-import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.ordering.DateOrder;
-import academy.kata.mis.medicalservice.model.exception.BadRequestException;
-import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import academy.kata.mis.medicalservice.service.PatientService;
 import academy.kata.mis.medicalservice.service.TalonService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -107,7 +104,7 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
                 doctorId, dateStart, dateEnd);
 
         if (doctorTalons.isEmpty()) {
-            log.info("У доктора {} нет свободных талонов в диапазоне {} — {}",
+            log.debug("У доктора {} нет свободных талонов в диапазоне {} — {}",
                     doctorId, dateStart, dateEnd);
             return emptyAnswerForDoctorsTalonsResp();
         }
@@ -129,54 +126,35 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         return new GetDoctorsTalonsResp(dailyTalons.size(), pagedTalons);
     }
 
+    @Transactional
     @Override
-    public SignUpForTalonResp getSignUpForTalon(long patientId, long talonId) {
-        Patient patient = patientService.findPatientByPersonId(patientId)
-                .orElseThrow(() -> new NotFoundException("Пациент с ID " + patientId + " не найден."));
-
-        Talon talon = talonService.findTalonById(talonId)
-                .orElseThrow(() -> new NotFoundException("Талон с ID " + talonId + " не найден."));
-
-        Doctor doctor = talon.getDoctor();
-        Department department = doctor.getDepartment();
-
-        //проверка, что у пациента нет другой записи в это же отделение
-        boolean hasExistingTalon = talonService.findTalonsByPatientId(patientId)
-                .stream()
-                .filter(t -> t.getDatetime().isAfter(LocalDateTime.now()))
-                .filter(t -> t.getDoctor() != null && t.getDoctor().getDepartment() != null)
-                .anyMatch(t -> Objects.equals(
-                        t.getDoctor().getDepartment().getDepartmentId(),
-                        department.getDepartmentId()
-                ));
-
-        if (hasExistingTalon) {
-            log.warn("У пациента {} уже есть активный талон в департамент {}", patientId, department.getDepartmentId());
-            throw new BadRequestException("У вас уже есть активная запись к врачу в этом отделении.");
-        }
-
+    public SignUpForTalonResp getSignUpForTalon(Talon talon, Patient patient, Long patientId) {
         talon.setPatient(patient);
-        log.info("Сохраняем талон с ID: {}", talon.getId());
+        log.debug("Сохраняем талон с ID: {}", talon.getId());
         talonService.saveTalon(talon);
-        log.info("id и пациент {} {}", talon.getId(), talon.getPatient());
 
-        GetDoctorInformationDto doctorInfo = structureFeignClient.getDoctorInfo(doctor.getEmployeeId());
-        PersonShortDto patientPersonDto = personFeignClient.getPersonShortDto(patientId);
-        PatientShortDto patientShortDto = new PatientShortDto(patientId, patientPersonDto);
+        GetDoctorInformationDto doctorInfo = structureFeignClient.getDoctorInfo(talon.getDoctor().getEmployeeId());
 
-        OrganizationDto organizationDto = structureFeignClient.getOrganizationById(
-                department.getMedicalOrganization().getMedicalOrganizationId()
+        PatientShortDto patientShortDto = new PatientShortDto(
+                patientId,
+                personFeignClient.getPersonShortDto(patientId)
         );
 
-        PersonShortDto doctorPersonDto = personFeignClient.getPersonShortDto(doctor.getPersonId());
+        OrganizationDto organizationDto = structureFeignClient.getOrganizationById(
+                talon.getDoctor().getDepartment().getMedicalOrganization().getMedicalOrganizationId()
+        );
+
         DoctorDto doctorDto = new DoctorDto(
-                doctor.getEmployeeId(),
-                doctorPersonDto,
+                talon.getDoctor().getEmployeeId(),
+                personFeignClient.getPersonShortDto(talon.getDoctor().getPersonId()),
                 doctorInfo.positionShortDto(),
                 doctorInfo.cabinetShortDto()
         );
 
-        DepartmentDto departmentDto = structureFeignClient.getDepartmentDtoById(department.getDepartmentId());
+        DepartmentDto departmentDto = structureFeignClient.getDepartmentDtoById(
+                talon.getDoctor().getDepartment().getDepartmentId()
+        );
+
         TalonFullDto talonDto = talonMapper.toFullDto(talon, departmentDto, organizationDto, doctorDto, patientShortDto);
         return new SignUpForTalonResp(talonDto);
     }
@@ -196,6 +174,4 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
     private GetCurrentUserPatientsResp emptyAnswer() {
         return new GetCurrentUserPatientsResp(Collections.emptyList());
     }
-
-
 }

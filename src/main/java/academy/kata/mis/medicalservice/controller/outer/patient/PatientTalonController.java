@@ -10,8 +10,8 @@ import academy.kata.mis.medicalservice.dto.contract.patient.GetAssignedTalonsByP
 import academy.kata.mis.medicalservice.dto.contract.patient.GetPatientTalonFullInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.SignUpForTalonResp;
 import academy.kata.mis.medicalservice.kafka.service.KafkaStringEmailMessageService;
+import academy.kata.mis.medicalservice.model.entity.Department;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
-import academy.kata.mis.medicalservice.model.entity.MedicalOrganization;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.ContractName;
@@ -101,6 +101,7 @@ public class PatientTalonController {
                                                    long talonId) {
         return null;
     }
+
     /*
     пациент записывается на прием к доктору
 
@@ -120,11 +121,14 @@ public class PatientTalonController {
      - отправить запись в аудит
     */
     @GetMapping("/sign/up")
-    @Operation(summary = "записаться на прием к доктору",
-            description = "Авторизированный пользователь записывается на прием к врачу совей мед организации и департамента")
-    public SignUpForTalonResp signUpForTalon(@RequestParam long patientId, @RequestParam long talonId, Principal principal) {
+    @Operation(summary = "Записаться на приём к доктору",
+            description = "Авторизованный пользователь записывается на приём к врачу своей медорганизации")
+    public SignUpForTalonResp signUpForTalon(@RequestParam long patientId,
+                                             @RequestParam long talonId,
+                                             Principal principal) {
 
         UUID userId = UUID.fromString(principal.getName());
+
         Patient patient = patientService.findPatientByPersonId(patientId)
                 .orElseThrow(() -> {
                     log.warn("Пациент с ID {} не найден", patientId);
@@ -132,73 +136,79 @@ public class PatientTalonController {
                 });
 
         if (!userId.equals(patient.getUserId())) {
-            log.warn("авторизированный пользователь пытается получить данные пациента {}", patientId);
-            throw new BadRequestException("авторизированный пользователь пытается получить данные пациента " +
-                    patientId);
+            log.warn("Пользователь {} не имеет доступа к пациенту {}", userId, patientId);
+            throw new BadRequestException("Нет доступа к данным пациента");
         }
 
-        Talon talon = talonService.findTalonById(talonId)
+        Talon talon = talonService.findTalonWithDoctorAndDepartmentById(talonId)
                 .orElseThrow(() -> {
                     log.warn("Талон с ID {} не найден", talonId);
                     return new NotFoundException("Талон с id " + talonId + " не найден");
                 });
 
-        if (talon.getPatient() != null && talon.getPatient().getPersonId() != patientId) {
-            log.warn("Талон с id {} уже занят другим пациентом", talonId);
+        if (talon.getPatient() != null && !Objects.equals(talon.getPatient().getPersonId(), patientId)) {
+            log.warn("Талон {} уже занят другим пациентом", talonId);
             throw new BadRequestException("Талон уже занят другим пациентом");
         }
 
         if (talon.getDatetime().isBefore(LocalDateTime.now())) {
-            log.warn("Талон номер {} не актуален", talonId);
-            throw new BadRequestException("Талон номер " + talonId + " не актуален");
+            log.warn("Талон {} просрочен", talonId);
+            throw new BadRequestException("Талон не актуален");
         }
 
-        Doctor doctor = doctorService.findDoctorByEmployeeId(talon.getDoctor().getEmployeeId())
-                .orElseThrow(() -> {
-                    log.warn("Доктор с ID {} не найден", talon.getDoctor().getEmployeeId());
-                    return new NotFoundException("Доктор в талоне не найден");
-                });
+        Doctor doctor = talon.getDoctor();
+        Department department = doctor.getDepartment();
 
-        MedicalOrganization talonOrg = doctor.getDepartment().getMedicalOrganization();
-        if (!Objects.equals(
-                patient.getMedicalOrganization().getMedicalOrganizationId(),
-                talonOrg.getMedicalOrganizationId())) {
+        if (!Objects.equals(patient.getMedicalOrganization().getMedicalOrganizationId(),
+                department.getMedicalOrganization().getMedicalOrganizationId())) {
             log.warn("Пациент и талон из разных организаций");
             throw new BadRequestException("Пациент и талон из разных организаций");
         }
 
-        if (patient.getUserId().equals(doctor.getUserId())) {
-            log.warn("Ошибка! Пациент и доктор это один и тот же человек");
-            throw new BadRequestException("Ошибка! Пациент и доктор это один и тот же человек");
+        if (Objects.equals(patient.getUserId(), doctor.getUserId())) {
+            log.warn("Пациент и доктор — один и тот же пользователь");
+            throw new BadRequestException("Пациент и доктор не могут быть одним лицом");
         }
 
-        //Валидация времени до записи
         long minutesUntilTalon = Duration.between(LocalDateTime.now(), talon.getDatetime()).toMinutes();
         if (minutesUntilTalon < minutesBeforeAppointment) {
-            log.warn("До приёма осталось {} минут, что меньше лимита {} минут",
-                    minutesUntilTalon, minutesBeforeAppointment);
-            throw new BadRequestException("Запись невозможна: осталось меньше " +
-                    minutesBeforeAppointment + " минут до приёма.");
+            log.warn("До приёма осталось {} минут, меньше лимита {}", minutesUntilTalon, minutesBeforeAppointment);
+            throw new BadRequestException("Запись невозможна: осталось меньше " + minutesBeforeAppointment + " минут");
+        }
+
+        Long departmentId = department.getDepartmentId();
+        boolean hasExistingTalon = talonService.existsActiveTalonInDepartment(patientId, departmentId);
+        if (hasExistingTalon) {
+            log.warn("У пациента {} уже есть активный талон в департамент {}", patientId, departmentId);
+            throw new BadRequestException("У вас уже есть активная запись в этом отделении");
         }
 
         try {
-            SignUpForTalonResp resp = patientBusinessService.getSignUpForTalon(patientId, talonId);
+            SignUpForTalonResp resp = patientBusinessService.getSignUpForTalon(talon, patient, patientId);
+
             kafkaAuditMessageClient.sendMessage(
                     kafkaAuditMessageClient.createAuditMessageDto(
                             resp.talon().organization().id(),
                             EventType.MANUAL,
                             UUID.randomUUID().toString(),
                             appName,
-                            "Пользователь записался на прием",
+                            "Пользователь записался на приём",
                             principal.getName(),
                             resp.toString(),
                             Status.SUCCESS
-                    ));
+                    )
+            );
+
             SignUpTalonNotificationDto notificationDto = new SignUpTalonNotificationDto(resp);
-            emailMessageService.sendMessageToEmail(notificationDto, ContractName.SIGN_UP_RESP_TALON_RESP, patientId, MessageType.APPOINTMENT_NOTIFICATION);
+            emailMessageService.sendMessageToEmail(notificationDto,
+                    ContractName.SIGN_UP_RESP_TALON_RESP,
+                    patientId,
+                    MessageType.APPOINTMENT_NOTIFICATION);
+
             return resp;
+
         } catch (Exception e) {
-            log.warn("Ошибка в бизнес сервисе");
+            log.error("Ошибка при записи на приём: {}", e.getMessage(), e);
             throw e;
         }
     }

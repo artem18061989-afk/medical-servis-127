@@ -110,7 +110,7 @@ class SignUpForTalonRespIT extends ContextIT {
         mockAuth(UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6"));
         performRequest(103, 10003)
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Талон номер 10003 не актуален"));
+                .andExpect(content().string("Талон не актуален"));
     }
 
     @Test
@@ -119,7 +119,7 @@ class SignUpForTalonRespIT extends ContextIT {
         mockAuth(UUID.fromString("aaaaaaaa-0000-4000-bbbb-123456789abc"));
         performRequest(106, 10007)
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Запись невозможна: осталось меньше 30 минут до приёма."));
+                .andExpect(content().string("Запись невозможна: осталось меньше 30 минут"));
     }
 
     @Test
@@ -137,6 +137,6 @@ class SignUpForTalonRespIT extends ContextIT {
         mockAuth(UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6"));
         performRequest(101, 10001)
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Ошибка! Пациент и доктор это один и тот же человек"));
+                .andExpect(content().string("Пациент и доктор не могут быть одним лицом"));
     }
 }

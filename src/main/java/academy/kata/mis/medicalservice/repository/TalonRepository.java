@@ -1,10 +1,13 @@
 package academy.kata.mis.medicalservice.repository;
 
 import academy.kata.mis.medicalservice.model.entity.Talon;
+import academy.kata.mis.medicalservice.service.TalonService;
+import feign.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.Set;
 
 public interface TalonRepository extends JpaRepository<Talon, Long> {
@@ -27,11 +30,20 @@ public interface TalonRepository extends JpaRepository<Talon, Long> {
             """)
     Set<Talon> findFreeTalonsByDoctorIdAndDateRange(Long doctorId, LocalDateTime dateStart, LocalDateTime dateEnd);
 
-    @Query("""
-            SELECT t FROM Talon t
-            LEFT JOIN FETCH t.patient p
-            WHERE p.personId=:patientId
-            """)
-    Set<Talon> findTalonsByPatientId(Long patientId);
+    @Query("SELECT COUNT(t) > 0 FROM Talon t " +
+            "JOIN t.doctor d " +
+            "JOIN d.department dep " +
+            "WHERE t.patient.personId = :patientId " +
+            "AND dep.departmentId = :departmentId " +
+            "AND t.datetime > CURRENT_TIMESTAMP")
+    boolean existsActiveTalonInDepartment(@Param("patientId") Long patientId,
+                                          @Param("departmentId") Long departmentId);
+
+    @Query("SELECT t FROM Talon t " +
+            "JOIN FETCH t.doctor d " +
+            "JOIN FETCH d.department dep " +
+            "WHERE t.id = :id")
+    Optional<Talon> findTalonWithDoctorAndDepartmentById(@Param("id") Long id);
+
 }
 

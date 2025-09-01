@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Set;
 
 public interface DepartmentRepository extends JpaRepository<Department, Long> {
-
     @Query("""
     SELECT DISTINCT d.departmentId
     FROM Patient p

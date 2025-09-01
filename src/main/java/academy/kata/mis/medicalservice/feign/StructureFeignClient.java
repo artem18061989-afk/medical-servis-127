@@ -45,6 +45,6 @@ public interface StructureFeignClient {
     GetPositionOrganizationDepartmentShortsDtos getPositionOrganizationDepartmentByEmployeeId(
             @RequestParam(name = "employee_id") long employeeId);
 
-    @GetMapping("/internal/structure/department/dto")
+    @GetMapping("/internal/structure/department/departments/by-ids")
     DepartmentDto getDepartmentDtoById(@RequestParam(name = "department_id") long departmentId);
 }

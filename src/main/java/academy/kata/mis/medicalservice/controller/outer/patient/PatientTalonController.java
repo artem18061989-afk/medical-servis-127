@@ -177,11 +177,11 @@ public class PatientTalonController {
         }
 
         Long departmentId = department.getDepartmentId();
-        boolean hasExistingTalon = talonService.existsActiveTalonInDepartment(patientId, departmentId);
-        if (hasExistingTalon) {
-            log.warn("У пациента {} уже есть активный талон в департамент {}", patientId, departmentId);
-            throw new BadRequestException("У вас уже есть активная запись в этом отделении");
-        }
+//        boolean hasExistingTalon = talonService.existsActiveTalonInDepartment(patientId, departmentId);
+//        if (hasExistingTalon) {
+//            log.warn("У пациента {} уже есть активный талон в департамент {}", patientId, departmentId);
+//            throw new BadRequestException("У вас уже есть активная запись в этом отделении");
+//        }
 
         try {
             SignUpForTalonResp resp = patientBusinessService.getSignUpForTalon(talon, patient, patientId);

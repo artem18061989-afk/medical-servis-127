@@ -126,7 +126,6 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         return new GetDoctorsTalonsResp(dailyTalons.size(), pagedTalons);
     }
 
-    @Transactional
     @Override
     public SignUpForTalonResp getSignUpForTalon(Talon talon, Patient patient, Long patientId) {
         talon.setPatient(patient);

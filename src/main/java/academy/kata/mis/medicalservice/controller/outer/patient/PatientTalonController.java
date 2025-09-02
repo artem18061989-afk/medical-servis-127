@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -120,7 +120,7 @@ public class PatientTalonController {
      - отправить пациенту информацию о том что он записался на прием к врачу (телеграмм и мейл)
      - отправить запись в аудит
     */
-    @GetMapping("/sign/up")
+    @PostMapping("/sign/up")
     @Operation(summary = "Записаться на приём к доктору",
             description = "Авторизованный пользователь записывается на приём к врачу своей медорганизации")
     public SignUpForTalonResp signUpForTalon(@RequestParam long patientId,
@@ -177,11 +177,11 @@ public class PatientTalonController {
         }
 
         Long departmentId = department.getDepartmentId();
-//        boolean hasExistingTalon = talonService.existsActiveTalonInDepartment(patientId, departmentId);
-//        if (hasExistingTalon) {
-//            log.warn("У пациента {} уже есть активный талон в департамент {}", patientId, departmentId);
-//            throw new BadRequestException("У вас уже есть активная запись в этом отделении");
-//        }
+        boolean hasExistingTalon = talonService.existsActiveTalonInDepartment(patientId, departmentId);
+        if (hasExistingTalon) {
+            log.warn("У пациента {} уже есть активный талон в департамент {}", patientId, departmentId);
+            throw new BadRequestException("У вас уже есть активная запись в этом отделении");
+        }
 
         try {
             SignUpForTalonResp resp = patientBusinessService.getSignUpForTalon(talon, patient, patientId);

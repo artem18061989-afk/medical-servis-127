@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -79,7 +79,7 @@ class SignUpForTalonRespIT extends ContextIT {
     }
 
     private ResultActions performRequest(long patientId, long talonId) throws Exception {
-        return mockMvc.perform(get(URL)
+        return mockMvc.perform(post(URL)
                 .param("patientId", String.valueOf(patientId))
                 .param("talonId", String.valueOf(talonId))
                 .header("Authorization", ACCESS_TOKEN)
@@ -138,5 +138,14 @@ class SignUpForTalonRespIT extends ContextIT {
         performRequest(101, 10001)
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Пациент и доктор не могут быть одним лицом"));
+    }
+
+    @Test
+    @DisplayName("Пациент уже имеет активный талон")
+    void patientAlreadyHasTalon() throws Exception {
+        mockAuth(UUID.fromString("aaaaaaaa-0000-4000-bbbb-123456789abc"));
+        performRequest(107, 10008)
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("У вас уже есть активная запись в этом отделении"));
     }
 }

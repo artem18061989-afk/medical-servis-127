@@ -11,7 +11,9 @@ import org.springframework.context.annotation.Import;
 @EnableFeignClients
 @EnableDiscoveryClient
 @SpringBootApplication
-@Import({KafkaAuditAutoConfiguration.class, KafkaEmailMessageAutoConfig.class})
+@Import({KafkaAuditAutoConfiguration.class,
+        KafkaEmailMessageAutoConfig.class,
+        KafkaEmailMessageAutoConfig.class})
 public class MedicalServiceApplication {
 
     public static void main(String[] args) {

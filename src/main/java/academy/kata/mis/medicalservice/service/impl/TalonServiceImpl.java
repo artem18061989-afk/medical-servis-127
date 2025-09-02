@@ -6,8 +6,10 @@ import academy.kata.mis.medicalservice.service.TalonService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -25,4 +27,25 @@ public class TalonServiceImpl implements TalonService {
     public Set<Talon> findFreeTalonsByDoctorIdAndDateRange(Long doctorId, LocalDateTime dateStart, LocalDateTime dateEnd) {
         return talonRepository.findFreeTalonsByDoctorIdAndDateRange(doctorId, dateStart, dateEnd);
     }
+
+    @Override
+    public Optional<Talon> findTalonById(Long id) {
+        return talonRepository.findById(id);
+    }
+
+    @Override
+    public boolean existsActiveTalonInDepartment(Long patientId, Long departmentId) {
+        return talonRepository.existsActiveTalonInDepartment(patientId, departmentId);
+    }
+
+    @Override
+    public void saveTalon(Talon talon) {
+        talonRepository.save(talon);
+    }
+
+    @Override
+    public Optional<Talon> findTalonWithDoctorAndDepartmentById(Long id) {
+        return talonRepository.findTalonWithDoctorAndDepartmentById(id);
+    }
+
 }

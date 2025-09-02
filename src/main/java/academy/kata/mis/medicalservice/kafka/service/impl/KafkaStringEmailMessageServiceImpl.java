@@ -36,7 +36,7 @@ public class KafkaStringEmailMessageServiceImpl implements KafkaStringEmailMessa
         }
         TypedKafkaMessage<T> kafkaMessage = new TypedKafkaMessage<>(type, personID, response);
         try {
-            kafkaEmailMessageClient.sendEmailNotification(kafkaMessage, messageType);
+            kafkaEmailMessageClient.sendEmailNotification(String.valueOf(kafkaMessage), messageType);
             log.debug("[Kafka] Message has been sent to kafka topic: {}. Message: {}", topic, kafkaMessage);
         } catch (Exception e) {
             log.error("[Kafka] Failed to send message to Kafka topic: {}. Error: {}", topic, e.getMessage(), e);

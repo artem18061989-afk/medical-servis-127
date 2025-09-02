@@ -1,15 +1,22 @@
 package academy.kata.mis.medicalservice.controller.outer.doctor.doctorTalon_controller;
 
+import academy.kata.mis.emailmessageclient.service.KafkaEmailMessageClient;
 import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
-import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorCurrentDayTalonsResp;
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
+import academy.kata.mis.medicalservice.dto.entity.day.DayWithDoctorsDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithTalonsShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
-import academy.kata.mis.medicalservice.dto.entity.talon.TalonWithPatientDto;
-import academy.kata.mis.medicalservice.feign.PersonFeignClient;
-import academy.kata.mis.medicalservice.model.entity.Patient;
-import academy.kata.mis.medicalservice.model.entity.Talon;
-import academy.kata.mis.medicalservice.model.enums.Gender;
+import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
+import academy.kata.mis.medicalservice.dto.entity.talon.TalonShortDto;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.repository.DoctorRepository;
+import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import org.hamcrest.core.Is;
 import org.junit.jupiter.api.Test;
@@ -18,21 +25,21 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import static org.hibernate.validator.internal.util.Contracts.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS, value = "/scripts/controller/outer/doctor/doctorTalon_controller/GetTalonFullInfo.sql")
 @Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS, value = "/scripts/clear.sql")
@@ -44,108 +51,215 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class GetTalonFullInfoIT extends ContextIT {
 
     @MockBean
-    private JwtProvider mockJwtProvider;
-
-    @MockBean
-    private PersonFeignClient mockPersonFeignClient;
+    private KafkaEmailMessageClient kafkaEmailMessageClient;
 
     @Autowired
     private MockMvc mockMvc;
 
+    @MockBean
+    private JwtProvider jwtProvider;
+
+    @MockBean
+    private StructureFeignClient structureFeignClient;
+
+    @MockBean
+    private DoctorBusinessService doctorBusinessService;
+
+    @Autowired
+    private DoctorRepository doctorRepository;
+
     private final String accessToken = "Bearer token";
 
     @Test
-    void getTalonFullInfo_success() throws Exception {
-        long talonId = 55L;
-        UUID doctorUserId = UUID.fromString("5708767e-f51f-4dac-a4c9-828446473aa4");
+    void getDoctorCurrentDayTalons_success() throws Exception {
+        Doctor doctor = doctorRepository.findAll().stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No doctors in DB"));
 
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(doctorUserId);
-        jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
-        jwtInfoToken.setAuthenticated(true);
-
-        when(mockJwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(mockJwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(mockJwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
-
-        PersonShortDto person = PersonShortDto.builder()
-                .personId(101L)
-                .firstName("Alice")
-                .lastName("Smith")
-                .patronymic(null)
-                .gender(Gender.FEMALE)
-                .birthday(LocalDate.parse("1990-01-01"))
-                .build();
-
-        when(mockPersonFeignClient.getPersonShortDto(101L)).thenReturn(person);
-
-        mockMvc.perform(
-                        get("/api/medical/doctor/talon/full-info")
-                                .param("talonId", String.valueOf(talonId))
-                                .principal(jwtInfoToken)
-                                .header("Authorization", accessToken)
-                                .contentType(MediaType.APPLICATION_JSON)
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.talon.id", Is.is((int) talonId)))
-                .andExpect(jsonPath("$.talon.patient.person.firstName", Is.is("Alice")));
-
-        verify(mockJwtProvider, times(1)).getAuthentication("token");
-        verify(mockPersonFeignClient, times(1)).getPersonShortDto(101L);
-    }
-
-    @Test
-    void getTalonFullInfo_talon_not_exist() throws Exception {
-
-        Long talonId = 1L;
-        UUID userId = UUID.fromString("4b32f6f2-add4-4700-b193-6d502105677b");
+        Long doctorId = doctor.getEmployeeId();
+        UUID userId = doctor.getUserId();
 
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
         jwtInfoToken.setUserId(userId);
         jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
         jwtInfoToken.setAuthenticated(true);
 
-        when(mockJwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
-        when(mockJwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(mockJwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
-        mockMvc.perform(get("/api/medical/doctor/talon/full-info")
-                        .param("talonId", talonId.toString())
-                        .header("Authorization", accessToken))
-                        .andExpect(status().isNotFound())
-                        .andExpect(content().string("Talon with id: " + talonId + " does not exist"));
+        PersonShortDto person = PersonShortDto.builder()
+                .personId(2002L)
+                .firstName("John")
+                .lastName("Doe")
+                .build();
+
+        PositionShortDto position = PositionShortDto.builder()
+                .id(1L)
+                .name("Doctor")
+                .build();
+
+        DoctorShortDto doctorShort = DoctorShortDto.builder()
+                .doctorId(doctorId)
+                .person(person)
+                .position(position)
+                .build();
+
+        TalonShortDto talon = TalonShortDto.builder()
+                .id(51L)
+                .time(LocalTime.of(10, 0))
+                .isAssigned(false)
+                .build();
+
+        DoctorWithTalonsShortDto doctorWithTalons = DoctorWithTalonsShortDto.builder()
+                .doctor(doctorShort)
+                .talons(List.of(talon))
+                .build();
+
+        DayWithDoctorsDto day = DayWithDoctorsDto.builder()
+                .date(LocalDate.now())
+                .doctors(List.of(doctorWithTalons))
+                .build();
+
+        GetDoctorCurrentDayTalonsResp mockResponse = GetDoctorCurrentDayTalonsResp.builder()
+                .day(day)
+                .build();
+
+        when(doctorBusinessService.getDoctorCurrentDayTalonsResp(any(), any(), any()))
+                .thenReturn(mockResponse);
+
+        GetEmployeeStatusAndPositionShortDtoResp statusAndPosition =
+                GetEmployeeStatusAndPositionShortDtoResp.builder()
+                        .status(EmployeeStatus.WORK)
+                        .positionShortDto(position)
+                        .build();
+
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId))
+                .thenReturn(statusAndPosition);
+
+        mockMvc.perform(
+                        get("/api/medical/doctor/talon/current-day")
+                                .param("doctorId", doctorId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.day.date", Is.is(LocalDate.now().toString())))
+                .andExpect(jsonPath("$.day.doctors.length()", Is.is(1)))
+                .andExpect(jsonPath("$.day.doctors[0].doctor.doctorId", Is.is(doctorId.intValue())))
+                .andExpect(jsonPath("$.day.doctors[0].talons.length()", Is.is(1)))
+                .andExpect(jsonPath("$.day.doctors[0].talons[0].id", Is.is(51)));
+
+        verify(jwtProvider, times(1)).getAuthentication("token");
     }
 
     @Test
-    void testTalonWithPatientDtoMapping() {
+    void getDoctorCurrentDayTalons_doctorNotFound() throws Exception {
+        Long fakeDoctorId = 9999L;
 
-        Long talonId = 55L;
-        LocalDateTime testDateTime = LocalDateTime.of(2025, 6, 22, 16, 0);
-        Long patientPersonId = 101L;
+        // эмулируем авторизацию
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(UUID.randomUUID()); // фиктивный userId
+        jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
+        jwtInfoToken.setAuthenticated(true);
 
-        Talon mockTalon = new Talon();
-        mockTalon.setId(talonId);
-        mockTalon.setDatetime(testDateTime);
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
-        Patient mockPatient = new Patient();
-        mockPatient.setPersonId(patientPersonId);
-        mockTalon.setPatient(mockPatient);
+        // эмулируем ошибку из structureFeignClient
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(fakeDoctorId))
+                .thenThrow(new IllegalArgumentException("Doctor not found"));
 
-        PersonShortDto personDto = new PersonShortDto(
-                patientPersonId, "Иван", "Иванов", "Иванович", Gender.MALE, LocalDate.of(1980, 5, 15)
-        );
+        mockMvc.perform(
+                        get("/api/medical/doctor/talon/current-day")
+                                .param("doctorId", fakeDoctorId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andExpect(status().isNotFound());
+    }
 
-        TalonWithPatientDto dto = new TalonWithPatientDto(
-                mockTalon.getId(),
-                mockTalon.getDatetime(),
-                new PatientShortDto(mockPatient.getPersonId(), personDto)
-        );
+    @Test
+    void getDoctorCurrentDayTalons_noTalons() throws Exception {
+        Doctor doctor = doctorRepository.findAll().stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No doctors in DB"));
 
-        assertEquals(talonId, dto.id());
-        assertEquals(testDateTime, dto.dateTime());
-        assertNotNull(dto.patient());
-        assertEquals(patientPersonId, dto.patient().patientId());
-        assertEquals("Иван", dto.patient().person().firstName());
-        assertEquals("Иванов", dto.patient().person().lastName());
+        Long doctorId = doctor.getEmployeeId();
+        UUID userId = doctor.getUserId();
+
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userId);
+        jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
+        jwtInfoToken.setAuthenticated(true);
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+        PositionShortDto position = PositionShortDto.builder()
+                .id(1L)
+                .name("Doctor")
+                .build();
+
+        GetDoctorCurrentDayTalonsResp mockResponse = GetDoctorCurrentDayTalonsResp.builder()
+                .day(DayWithDoctorsDto.builder()
+                        .date(LocalDate.now())
+                        .doctors(List.of())
+                        .build())
+                .build();
+
+        when(doctorBusinessService.getDoctorCurrentDayTalonsResp(any(), any(), any()))
+                .thenReturn(mockResponse);
+
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId))
+                .thenReturn(GetEmployeeStatusAndPositionShortDtoResp.builder()
+                        .status(EmployeeStatus.WORK)
+                        .positionShortDto(position)
+                        .build());
+
+        mockMvc.perform(
+                        get("/api/medical/doctor/talon/current-day")
+                                .param("doctorId", doctorId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.day.doctors.length()", Is.is(0)));
+    }
+
+    @Test
+    void getDoctorCurrentDayTalons_unauthorized() throws Exception {
+        mockMvc.perform(
+                        get("/api/medical/doctor/talon/current-day")
+                                .param("doctorId", "1")
+                                .contentType(MediaType.APPLICATION_JSON)
+                )
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "test-user", roles = {"DOCTOR"})
+    void getDoctorCurrentDayTalons_doctorFired() throws Exception {
+
+        Doctor doctor = doctorRepository.findAll().stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No doctors in DB"));
+
+        Long doctorId = doctor.getEmployeeId();
+
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId))
+                .thenReturn(GetEmployeeStatusAndPositionShortDtoResp.builder()
+                        .status(EmployeeStatus.FIRED)
+                        .positionShortDto(PositionShortDto.builder().id(1L).name("Doctor").build())
+                        .build());
+
+        mockMvc.perform(
+                        get("/api/medical/doctor/talon/current-day")
+                                .param("doctorId", doctorId.toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                )
+                .andExpect(status().isForbidden());
     }
 }

@@ -92,3 +92,4 @@ doctor:
   talon:
     visibility:
       days: ${DOCTOR_VISIBILITY_DAYS:14}
+      minutes-before-appoinment: ${MINUTES_BEFORE_APPOINMENT:30}

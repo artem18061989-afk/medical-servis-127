@@ -73,4 +73,14 @@ patient:
   talon:
     visibility:
       days: 14
+      minutes-before-appointment: 30
+
+email-message-client:
+  enable-email-message-client: true
+  host: 127.0.0.1:9092
+  send-email-message-topic: send-email-message-topic
+
+
+
+
 

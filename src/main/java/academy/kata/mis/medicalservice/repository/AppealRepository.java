@@ -25,7 +25,6 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
 
     Page<Appeal> findByPatientPersonIdAndStatus(Long patientId, AppealStatus status, Pageable pageable);
 
-
     @Query("SELECT DISTINCT v.visitTime FROM Visit v WHERE v.appeal.id = :appealId")
     Set<LocalDateTime> findVisitTimesByAppealId(@Param("appealId") Long appealId);
 

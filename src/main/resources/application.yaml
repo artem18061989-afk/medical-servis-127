@@ -59,6 +59,7 @@ kafka:
   consumer:
     topic:
       replica-topic: ${KAFKA_REPLICA_TOPIC}
+      order-events: order-events-topic
     group-id: ${KAFKA_GROUP}
 
 eureka:

@@ -123,7 +123,7 @@ public class DoctorController {
         if (emailFlag) {
             long personId = response.person().personId();
             kafkaStringEmailMessageService.sendMessageToEmail(response, GET_CURRENT_DOCTOR_INFO_RESP,
-                                                                            personId, REPORT_NOTIFICATION);
+                    personId, REPORT_NOTIFICATION);
         } else {
             log.debug("[GetCurrentDoctorInfo] Message wasn't sent to Kafka. [emailFlag] is 'false'");
         }

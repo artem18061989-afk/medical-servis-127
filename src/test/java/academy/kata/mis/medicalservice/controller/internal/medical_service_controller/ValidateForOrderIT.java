@@ -38,7 +38,6 @@ class ValidateForOrderIT extends ContextIT {
         Map<Long, Map<LocalDateTime, List<Long>>> mockAppeal_visitTimeToMedicalServiseMap = new HashMap<>();
         mockAppeal_visitTimeToMedicalServiseMap.put(52L, appeal52Map);
 
-
         mockMvc.perform(post("/internal/medical/appeals/validate-for-order")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -56,7 +55,6 @@ class ValidateForOrderIT extends ContextIT {
                         """, false));
     }
 
-
     @Test
     void validateForOrder_shouldFailWhenAppealNotFound() throws Exception {
         AppealValidationRequest request = new AppealValidationRequest(
@@ -64,7 +62,6 @@ class ValidateForOrderIT extends ContextIT {
                 AppealStatus.CLOSED,
                 1L
         );
-
         mockMvc.perform(post("/internal/medical/appeals/validate-for-order")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -86,7 +83,6 @@ class ValidateForOrderIT extends ContextIT {
                 .andExpect(jsonPath("$.isValid").value(false))
                 .andExpect(jsonPath("$.notFoundIds").isEmpty())
                 .andExpect(jsonPath("$.invalidStatusIds").isNotEmpty());
-
     }
 
     @Test
@@ -104,6 +100,4 @@ class ValidateForOrderIT extends ContextIT {
                 .andExpect(jsonPath("$.invalidStatusIds").isEmpty())
                 .andExpect(jsonPath("$.nonMatchingOrganization").isNotEmpty());
     }
-
-
 }

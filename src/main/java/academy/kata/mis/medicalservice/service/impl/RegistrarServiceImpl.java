@@ -13,7 +13,6 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class RegistrarServiceImpl implements RegistrarService {
-
     private final RegistrarRepository registrarRepository;
 
     @Override

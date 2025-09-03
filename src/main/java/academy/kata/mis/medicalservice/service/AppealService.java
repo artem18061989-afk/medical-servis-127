@@ -15,6 +15,7 @@ import java.util.Set;
 
 public interface AppealService {
     Appeal getAppealById(Long appeal_id);
+
     Page<Appeal> findByPatientPersonIdAndStatus(Long patientId, AppealStatus status, Pageable pageable);
 
     Set<Appeal> getAllAppealsByIds(Set<Long> appealIDs);
@@ -22,5 +23,4 @@ public interface AppealService {
     Set<LocalDateTime> findVisitTimesByAppealId(Long appealId);
 
     List<Long> findAppealIdsNotBelongingToOrganization(Set<Long> appealIds, Long organizationId);
-
 }

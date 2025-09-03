@@ -21,7 +21,6 @@ import java.util.UUID;
 @Slf4j
 @RequiredArgsConstructor
 public class DoctorServiceImpl implements DoctorService {
-
     private final DoctorRepository doctorRepository;
     private final StructureFeignClient structureFeignClient;
 

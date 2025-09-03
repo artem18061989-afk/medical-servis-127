@@ -1,6 +1,7 @@
 package academy.kata.mis.medicalservice.service.impl;
 
 import academy.kata.mis.medicalservice.dto.feign.GetVisitTomorrowInfoDto;
+import academy.kata.mis.medicalservice.repository.AppealRepository;
 import academy.kata.mis.medicalservice.service.AppealService;
 import academy.kata.mis.medicalservice.service.MedicalServiceBusinessService;
 import academy.kata.mis.medicalservice.service.MedicalServiceService;
@@ -21,6 +22,7 @@ import java.util.List;
 public class MedicalServiceBusinessServiceImpl implements MedicalServiceBusinessService {
     private final MedicalServiceService medicalServiceService;
     private final AppealService appealService;
+    private final AppealRepository appealRepository;
 
     @Override
     public List<GetVisitTomorrowInfoDto> getTomorrowVisits() {
@@ -40,6 +42,7 @@ public class MedicalServiceBusinessServiceImpl implements MedicalServiceBusiness
             }
             appeal.setOrderId(orderId);
             appeal.setStatus(status);
+            appealRepository.save(appeal);
 
         }
     }

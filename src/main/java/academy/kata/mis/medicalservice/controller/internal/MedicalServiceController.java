@@ -42,31 +42,18 @@ public class MedicalServiceController {
         AppealStatus requiredStatus = request.requiredStatus();
         Long organizationId = request.organizationId();
 
-        if (appealIds == null || appealIds.isEmpty()) {
-            throw new IllegalArgumentException("Appeal IDs cannot be null or empty");
-        }
-        if (requiredStatus == null) {
-            throw new IllegalArgumentException("Required status cannot be null");
-        }
-        if (organizationId == null || organizationId <= 0) {
-            throw new IllegalArgumentException("Organization ID cannot be null or less zero");
-        }
-
         Set<Appeal> appeals = appealService.getAllAppealsByIds(appealIds);
         Set<Long> notFoundIds = new HashSet<>(appealIds);
         Set<Long> invalidStatusIds = new HashSet<>();
         Set<Long> nonMatchingOrganization = new HashSet<>();
         Map<Long, Map<LocalDateTime, List<Long>>> appeal_visitTimeToMedicalServiseMap = new HashMap<>();
 
-
         notFoundIds.removeAll(appeals.stream().map(Appeal::getId).collect(Collectors.toSet()));
 
         for (Appeal appeal : appeals) {
             if (!requiredStatus.equals(appeal.getStatus())) {
                 invalidStatusIds.add(appeal.getId());
-
             }
-
         }
         nonMatchingOrganization.addAll(
                 appealService.findAppealIdsNotBelongingToOrganization(appealIds,
@@ -75,7 +62,6 @@ public class MedicalServiceController {
         boolean isValid = notFoundIds.isEmpty()
                           && invalidStatusIds.isEmpty()
                           && nonMatchingOrganization.isEmpty();
-
 
         for (Appeal appeal : appeals) {
             Map<LocalDateTime, List<Long>> visitToServices = new HashMap<>();
@@ -86,8 +72,6 @@ public class MedicalServiceController {
             }
             appeal_visitTimeToMedicalServiseMap.put(appeal.getId(), visitToServices);
         }
-
-
         return new AppealValidationResult(
                 isValid,
                 notFoundIds,
@@ -95,19 +79,6 @@ public class MedicalServiceController {
                 nonMatchingOrganization,
                 appeal_visitTimeToMedicalServiseMap
         );
-    }
-
-
-    @PutMapping("/appeals/update-status")
-    void updateAppealsStatusAndOrderIds(
-            @RequestBody Set<Long> validAppealIds,
-            @RequestParam AppealStatus status,
-            @RequestParam Long orderId
-    ) {
-        medicalServiceBusinessService.updateAppealsStatusAndOrderIds(
-                validAppealIds,
-                status,
-                orderId);
     }
 }
 

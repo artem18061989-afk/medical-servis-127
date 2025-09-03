@@ -17,7 +17,6 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class AppealServiceImpl implements AppealService {
-
     private final AppealRepository appealRepository;
 
     @Override

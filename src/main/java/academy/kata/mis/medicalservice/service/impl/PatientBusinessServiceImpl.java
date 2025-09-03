@@ -1,13 +1,19 @@
 package academy.kata.mis.medicalservice.service.impl;
 
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationDto;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorsTalonsResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentPatientInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetCurrentUserPatientsResp;
+import academy.kata.mis.medicalservice.dto.contract.patient.SignUpForTalonResp;
+import academy.kata.mis.medicalservice.dto.entity.department.DepartmentDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorDto;
+import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithPatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.talon.DailyFreeTalonsDto;
+import academy.kata.mis.medicalservice.dto.entity.talon.TalonFullDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.PatientMapper;
@@ -18,6 +24,7 @@ import academy.kata.mis.medicalservice.model.enums.ordering.DateOrder;
 import academy.kata.mis.medicalservice.service.PatientBusinessService;
 import academy.kata.mis.medicalservice.service.PatientService;
 import academy.kata.mis.medicalservice.service.TalonService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -97,7 +104,7 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
                 doctorId, dateStart, dateEnd);
 
         if (doctorTalons.isEmpty()) {
-            log.info("У доктора {} нет свободных талонов в диапазоне {} — {}",
+            log.debug("У доктора {} нет свободных талонов в диапазоне {} — {}",
                     doctorId, dateStart, dateEnd);
             return emptyAnswerForDoctorsTalonsResp();
         }
@@ -119,6 +126,38 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
         return new GetDoctorsTalonsResp(dailyTalons.size(), pagedTalons);
     }
 
+    @Override
+    public SignUpForTalonResp getSignUpForTalon(Talon talon, Patient patient, Long patientId) {
+        talon.setPatient(patient);
+        log.debug("Сохраняем талон с ID: {}", talon.getId());
+        talonService.saveTalon(talon);
+
+        GetDoctorInformationDto doctorInfo = structureFeignClient.getDoctorInfo(talon.getDoctor().getEmployeeId());
+
+        PatientShortDto patientShortDto = new PatientShortDto(
+                patientId,
+                personFeignClient.getPersonShortDto(patientId)
+        );
+
+        OrganizationDto organizationDto = structureFeignClient.getOrganizationById(
+                talon.getDoctor().getDepartment().getMedicalOrganization().getMedicalOrganizationId()
+        );
+
+        DoctorDto doctorDto = new DoctorDto(
+                talon.getDoctor().getEmployeeId(),
+                personFeignClient.getPersonShortDto(talon.getDoctor().getPersonId()),
+                doctorInfo.positionShortDto(),
+                doctorInfo.cabinetShortDto()
+        );
+
+        DepartmentDto departmentDto = structureFeignClient.getDepartmentDtoById(
+                talon.getDoctor().getDepartment().getDepartmentId()
+        );
+
+        TalonFullDto talonDto = talonMapper.toFullDto(talon, departmentDto, organizationDto, doctorDto, patientShortDto);
+        return new SignUpForTalonResp(talonDto);
+    }
+
     private List<DailyFreeTalonsDto> paginate(List<DailyFreeTalonsDto> list, int page, int count) {
         int fromIndex = Math.max((page - 1) * count, 0);
         if (fromIndex >= list.size()) return List.of();
@@ -134,6 +173,4 @@ public class PatientBusinessServiceImpl implements PatientBusinessService {
     private GetCurrentUserPatientsResp emptyAnswer() {
         return new GetCurrentUserPatientsResp(Collections.emptyList());
     }
-
-
 }

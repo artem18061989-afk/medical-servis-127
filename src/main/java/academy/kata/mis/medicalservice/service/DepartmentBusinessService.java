@@ -14,6 +14,4 @@ public interface DepartmentBusinessService {
     List<DepartmentShortDto> getDepartmentsWithFreeTalonsByPatientIdAndDatetimeBetween(Long patientId,
                                                                                        LocalDateTime from,
                                                                                        LocalDateTime to);
-
-
 }

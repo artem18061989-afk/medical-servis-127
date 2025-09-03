@@ -18,6 +18,7 @@ import java.util.Set;
 @Table(name = "medical_organizations")
 public class MedicalOrganization {
 
+
     /**
      * replica from mis_structure_service
      */

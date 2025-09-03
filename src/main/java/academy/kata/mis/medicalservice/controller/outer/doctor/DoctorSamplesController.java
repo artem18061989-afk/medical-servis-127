@@ -44,6 +44,7 @@ public class DoctorSamplesController {
     private final SampleService sampleService;
     private final StructureFeignClient structureFeignClient;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
+
     @Value("${spring.application.name}")
     private String appName;
 
@@ -64,7 +65,6 @@ public class DoctorSamplesController {
         return null;
     }
 
-    // todo Алексашкин
     /*
      доктор получает конкретный шаблон для заболевания
 

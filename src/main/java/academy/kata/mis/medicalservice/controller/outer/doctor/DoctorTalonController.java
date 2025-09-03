@@ -78,7 +78,7 @@ public class DoctorTalonController {
         return !doctor.getUserId().equals(uuid);
     }
 
-    /*
+    /* todo Алла Ищенко
     доктор получает свои талоны по параметрам
 
     необходимо проверить:

@@ -1,19 +1,25 @@
 package academy.kata.mis.medicalservice.controller.internal;
 
+import academy.kata.mis.medicalservice.dto.contract.appeal.AppealValidationRequest;
+import academy.kata.mis.medicalservice.dto.entity.appeal.AppealValidationResult;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithVisitsFullInfo;
 import academy.kata.mis.medicalservice.dto.feign.GetVisitTomorrowInfoDto;
+import academy.kata.mis.medicalservice.model.entity.Appeal;
+import academy.kata.mis.medicalservice.model.entity.Visit;
+import academy.kata.mis.medicalservice.model.enums.AppealStatus;
+import academy.kata.mis.medicalservice.service.AppealService;
 import academy.kata.mis.medicalservice.service.DoctorService;
 import academy.kata.mis.medicalservice.service.MedicalServiceBusinessService;
+import academy.kata.mis.medicalservice.service.VisitService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.time.LocalDateTime;
+import java.util.*;
 import java.time.LocalDate;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
@@ -29,7 +35,6 @@ public class MedicalServiceController {
     public List<GetVisitTomorrowInfoDto> getTomorrowVisits() {
         return medicalServiceBusinessService.getTomorrowVisits();
     }
-
 
     @GetMapping("doctors/with/services/for/period")
     public List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startTime, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endTime) {

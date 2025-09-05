@@ -22,7 +22,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class DepartmentBusinessServiceImpl implements DepartmentBusinessService {
-
     private final DepartmentRepository departmentRepository;
     private final DepartmentMapper departmentMapper;
     private final StructureFeignClient structureFeignClient;

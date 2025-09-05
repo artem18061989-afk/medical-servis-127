@@ -26,7 +26,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 public class DoctorServiceImpl implements DoctorService {
-
     private final DoctorRepository doctorRepository;
     private final StructureFeignClient structureFeignClient;
 

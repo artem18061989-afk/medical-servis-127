@@ -26,6 +26,4 @@ public class DiseaseDepServiceImpl implements DiseaseDepService {
         return diseaseDepRepository.findByFilters(departmentId, diseaseName,
                 identifier, usableStatus, pageable);
     }
-
-
 }

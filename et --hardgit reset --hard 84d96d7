@@ -1,0 +1,123 @@
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{0}: reset: moving to origin/feature/mis-91
+[33m4e37c71[m HEAD@{1}: checkout: moving from feature/mis-91 to feature/mis-91
+[33m4e37c71[m HEAD@{2}: commit (merge): Merge remote-tracking branch 'origin/dev' into feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{3}: rebase (abort): returning to refs/heads/feature/mis-91
+[33ma685d15[m[33m ([m[1;31morigin/dev[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mdev[m[33m)[m HEAD@{4}: rebase (start): checkout origin/dev
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{5}: reset: moving to origin/feature/mis-91
+[33md12c563[m HEAD@{6}: checkout: moving from feature/mis-91 to feature/mis-91
+[33md12c563[m HEAD@{7}: rebase (finish): returning to refs/heads/feature/mis-91
+[33md12c563[m HEAD@{8}: rebase (continue): ашÐfirst commit
+[33md0953f9[m HEAD@{9}: rebase (continue): mis-91
+[33ma685d15[m[33m ([m[1;31morigin/dev[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mdev[m[33m)[m HEAD@{10}: rebase (start): checkout refs/remotes/origin/dev
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{11}: reset: moving to origin/feature/mis-91
+[33m4095001[m HEAD@{12}: commit (merge): Merge remote-tracking branch 'origin/dev' into feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{13}: reset: moving to origin/feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{14}: checkout: moving from feature/mis-91 to feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{15}: reset: moving to HEAD~
+[33mb97e1f8[m HEAD@{16}: checkout: moving from feature/mis-91 to feature/mis-91
+[33mb97e1f8[m HEAD@{17}: reset: moving to origin/feature/mis-91
+[33mb97e1f8[m HEAD@{18}: checkout: moving from feature/mis-91 to feature/mis-91
+[33mb97e1f8[m HEAD@{19}: commit (merge): Merge remote-tracking branch 'origin/dev' into feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{20}: reset: moving to HEAD
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{21}: reset: moving to origin/feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{22}: checkout: moving from feature/mis-91 to feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{23}: checkout: moving from feature/mis-91 to feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{24}: branch: Reset to origin/feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{25}: checkout: moving from feature/mis-91 to feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{26}: branch: Reset to origin/feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{27}: checkout: moving from feature/mis-91 to feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{28}: branch: Reset to origin/feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{29}: reset: moving to HEAD~1
+[33m012c068[m HEAD@{30}: checkout: moving from feature/mis-91 to feature/mis-91
+[33m012c068[m HEAD@{31}: checkout: moving from feature/mis-91 to feature/mis-91
+[33m012c068[m HEAD@{32}: branch: Reset to origin/feature/mis-91
+[33m012c068[m HEAD@{33}: merge origin/feature/mis-91: Merge made by the 'ort' strategy.
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{34}: rebase (abort): returning to refs/heads/feature/mis-91
+[33ma685d15[m[33m ([m[1;31morigin/dev[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mdev[m[33m)[m HEAD@{35}: rebase (start): checkout origin/dev
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{36}: rebase (finish): returning to refs/heads/feature/mis-91
+[33m84d96d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/mis-91[m[33m, [m[1;31morigin/feature/mis-91[m[33m)[m HEAD@{37}: rebase (pick): ашÐfirst commit
+[33mf767760[m HEAD@{38}: rebase (pick): mis-91
+[33m766826c[m HEAD@{39}: rebase (start): checkout refs/heads/dev
+[33m8dac06a[m HEAD@{40}: commit: ашÐfirst commit
+[33mccb2896[m HEAD@{41}: commit: mis-91
+[33m5e4999c[m HEAD@{42}: checkout: moving from feature/mis-89 to feature/mis-91
+[33m32a6c2e[m[33m ([m[1;32mfeature/mis-89[m[33m)[m HEAD@{43}: checkout: moving from dev to feature/mis-89
+[33m766826c[m HEAD@{44}: merge origin/dev: Fast-forward
+[33m5e4999c[m HEAD@{45}: checkout: moving from feature/mis-91 to dev
+[33m5e4999c[m HEAD@{46}: checkout: moving from dev to feature/mis-91
+[33m5e4999c[m HEAD@{47}: reset: moving to HEAD
+[33m5e4999c[m HEAD@{48}: checkout: moving from feature/mis-64 to dev
+[33mc3d87fa[m[33m ([m[1;32mfeature/mis-64[m[33m)[m HEAD@{49}: checkout: moving from feature/mis-58 to feature/mis-64
+[33md651a05[m[33m ([m[1;32mfeature/mis-58[m[33m)[m HEAD@{50}: checkout: moving from feature/mis-58 to feature/mis-58
+[33md651a05[m[33m ([m[1;32mfeature/mis-58[m[33m)[m HEAD@{51}: branch: Reset to origin/feature/mis-58
+[33md651a05[m[33m ([m[1;32mfeature/mis-58[m[33m)[m HEAD@{52}: commit: устранил все замечания от 24.07.2025
+[33m78776cb[m HEAD@{53}: checkout: moving from dev to feature/mis-58
+[33m8b243b3[m HEAD@{54}: checkout: moving from feature/mis-58 to dev
+[33m78776cb[m HEAD@{55}: checkout: moving from dev to feature/mis-58
+[33m8b243b3[m HEAD@{56}: checkout: moving from feature/mis-58 to dev
+[33m78776cb[m HEAD@{57}: checkout: moving from dev to feature/mis-58
+[33m8b243b3[m HEAD@{58}: checkout: moving from feature/mis-58 to dev
+[33m78776cb[m HEAD@{59}: commit: 1 убрал замечания в контроллере (перенес проверку в эндпоинт, добавил логирование ответа).
+[33m59e4955[m HEAD@{60}: checkout: moving from feature/mis-64 to feature/mis-58
+[33mc3d87fa[m[33m ([m[1;32mfeature/mis-64[m[33m)[m HEAD@{61}: checkout: moving from feature/mis-58 to feature/mis-64
+[33m59e4955[m HEAD@{62}: checkout: moving from feature/mis-64 to feature/mis-58
+[33mc3d87fa[m[33m ([m[1;32mfeature/mis-64[m[33m)[m HEAD@{63}: checkout: moving from feature/mis-58 to feature/mis-64
+[33m59e4955[m HEAD@{64}: merge dev: Merge made by the 'ort' strategy.
+[33m023ce40[m HEAD@{65}: commit: перенёс тест GetCurrentRegistrarInfoIT в общую папку убрав дублирование
+[33mcead1b8[m HEAD@{66}: checkout: moving from dev to feature/mis-58
+[33m8b243b3[m HEAD@{67}: commit: перенёс тест GetCurrentRegistrarInfoIT в общую папку убрав дублирование
+[33mcead1b8[m HEAD@{68}: merge feature/mis-58: Fast-forward
+[33m59fae89[m[33m ([m[1;31morigin/mis-58[m[33m)[m HEAD@{69}: checkout: moving from feature/mis-58 to dev
+[33mcead1b8[m HEAD@{70}: commit: внёс правки
+[33mf23bc52[m HEAD@{71}: commit (merge): Merge branch 'dev' into feature/mis-58
+[33mda50c69[m HEAD@{72}: checkout: moving from dev to feature/mis-58
+[33m59fae89[m[33m ([m[1;31morigin/mis-58[m[33m)[m HEAD@{73}: checkout: moving from feature/mis-58 to dev
+[33mda50c69[m HEAD@{74}: checkout: moving from dev to feature/mis-58
+[33m59fae89[m[33m ([m[1;31morigin/mis-58[m[33m)[m HEAD@{75}: checkout: moving from dev to dev
+[33m59fae89[m[33m ([m[1;31morigin/mis-58[m[33m)[m HEAD@{76}: branch: Reset to origin/dev
+[33m59fae89[m[33m ([m[1;31morigin/mis-58[m[33m)[m HEAD@{77}: checkout: moving from feature/mis-58 to dev
+[33mda50c69[m HEAD@{78}: checkout: moving from dev to feature/mis-58
+[33mecd7b15[m HEAD@{79}: checkout: moving from feature/mis-58 to dev
+[33mda50c69[m HEAD@{80}: reset: moving to HEAD
+[33mda50c69[m HEAD@{81}: commit: то что надо.
+[33mc6b3227[m HEAD@{82}: commit: то что надо
+[33mf707479[m HEAD@{83}: commit: first commit
+[33m71b76ab[m HEAD@{84}: commit: my_version_22.07.2025
+[33m3b04120[m HEAD@{85}: commit: my_version_22.07.2025
+[33mc13e383[m HEAD@{86}: checkout: moving from dev to feature/mis-58
+[33mecd7b15[m HEAD@{87}: commit (merge): Merge remote-tracking branch 'origin/dev' into dev
+[33m201232f[m HEAD@{88}: commit: my_version_22.07.2025
+[33m811673d[m HEAD@{89}: checkout: moving from feature/mis-58 to dev
+[33mc13e383[m HEAD@{90}: commit: my_version_22.07.2025
+[33m2db5685[m HEAD@{91}: checkout: moving from dev to feature/mis-58
+[33m811673d[m HEAD@{92}: checkout: moving from feature/mis-58 to dev
+[33m2db5685[m HEAD@{93}: checkout: moving from dev to feature/mis-58
+[33m811673d[m HEAD@{94}: checkout: moving from feature/mis-58 to dev
+[33m2db5685[m HEAD@{95}: checkout: moving from dev to feature/mis-58
+[33m811673d[m HEAD@{96}: checkout: moving from feature/mis-58 to dev
+[33m2db5685[m HEAD@{97}: checkout: moving from dev to feature/mis-58
+[33m811673d[m HEAD@{98}: checkout: moving from feature/mis-58 to dev
+[33m2db5685[m HEAD@{99}: checkout: moving from feature/MIS-51 to feature/mis-58
+[33me5c6f54[m[33m ([m[1;32mfeature/MIS-51[m[33m)[m HEAD@{100}: checkout: moving from feature/mis-58 to feature/MIS-51
+[33m2db5685[m HEAD@{101}: merge dev: Fast-forward
+[33m7171a41[m HEAD@{102}: checkout: moving from dev to feature/mis-58
+[33m2db5685[m HEAD@{103}: checkout: moving from feature/mis-58 to dev
+[33m7171a41[m HEAD@{104}: checkout: moving from dev to feature/mis-58
+[33md1bbc64[m HEAD@{105}: checkout: moving from feature/mis-58 to dev
+[33m7171a41[m HEAD@{106}: checkout: moving from dev to feature/mis-58
+[33m7171a41[m HEAD@{107}: checkout: moving from feature/MIS-51 to dev
+[33me5c6f54[m[33m ([m[1;32mfeature/MIS-51[m[33m)[m HEAD@{108}: checkout: moving from feature/mis-58 to feature/MIS-51
+[33m7171a41[m HEAD@{109}: checkout: moving from feature/MIS-51 to feature/mis-58
+[33me5c6f54[m[33m ([m[1;32mfeature/MIS-51[m[33m)[m HEAD@{110}: checkout: moving from feature/mis-58 to feature/MIS-51
+[33m7171a41[m HEAD@{111}: checkout: moving from feature/MIS-51 to feature/mis-58
+[33me5c6f54[m[33m ([m[1;32mfeature/MIS-51[m[33m)[m HEAD@{112}: checkout: moving from feature/mis-58 to feature/MIS-51
+[33m7171a41[m HEAD@{113}: checkout: moving from feature/MIS-51 to feature/mis-58
+[33me5c6f54[m[33m ([m[1;32mfeature/MIS-51[m[33m)[m HEAD@{114}: checkout: moving from dev to feature/MIS-51
+[33m7171a41[m HEAD@{115}: checkout: moving from feature/mis-58 to dev
+[33m7171a41[m HEAD@{116}: checkout: moving from dev to feature/mis-58
+[33m7171a41[m HEAD@{117}: checkout: moving from feature/mis-58 to dev
+[33m7171a41[m HEAD@{118}: merge dev: Fast-forward
+[33m9e20055[m HEAD@{119}: checkout: moving from dev to feature/mis-58
+[33m7171a41[m HEAD@{120}: checkout: moving from feature/mis-58 to dev
+[33m9e20055[m HEAD@{121}: checkout: moving from dev to feature/mis-58
+[33m9e20055[m HEAD@{122}: clone: from https://git.kata.academy/mis/v5/medical-service.git

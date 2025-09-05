@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class DiseaseDepBusinessServiceImpl implements DiseaseDepBusinessService {
-
     private final DiseaseDepService diseaseDepService;
     private final DoctorService doctorService;
 
@@ -36,5 +35,4 @@ public class DiseaseDepBusinessServiceImpl implements DiseaseDepBusinessService 
                 .getDiseaseByDep(departmentId, diseaseName, identifier, usableStatus, pageable);
         return new GetDiseaseDepByParamResp(diseasePage.getTotalElements(), diseasePage.getContent());
     }
-
 }

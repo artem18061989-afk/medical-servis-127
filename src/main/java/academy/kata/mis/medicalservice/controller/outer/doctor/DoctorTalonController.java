@@ -11,10 +11,13 @@ import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
+import academy.kata.mis.medicalservice.model.exception.TalonOwnershipException;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
 import academy.kata.mis.medicalservice.service.TalonBusinessService;
 import academy.kata.mis.medicalservice.service.TalonService;
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -117,15 +120,16 @@ public class DoctorTalonController {
      */
     @GetMapping("/full-info")
     public GetTalonInfoResp getTalonFullInfo(@RequestParam Long talonId, Principal principal) {
-        Talon talon = talonService.findById(talonId);
+        log.debug("[getTalonInfoResp request] talonId={}", talonId);
+        log.debug("[getTalonInfoResp request] principal={}", principal);
+        Talon talon = talonService.findTalonById(talonId)
+                .orElseThrow(() -> new EntityNotFoundException("Talon with id " + talonId + " not found"));
         UUID doctorUserId = UUID.fromString(principal.getName());
-
         if (!doctorUserId.equals(talon.getDoctor().getUserId())) {
-            log.debug("doctor with id {} have wrong authentification", doctorUserId);
-            throw new AuthException("doctor with id " + doctorUserId + " have wrong authentification");
+            log.debug("doctor with id {} tried to access talon {}", doctorUserId, talonId);
+            throw new TalonOwnershipException("Doctor is not the owner of the talon: " + talonId);
         }
-
-        GetTalonInfoResp resp = talonBusinessService.getTalonFullInfo(talonId, doctorUserId);
+        GetTalonInfoResp resp = talonBusinessService.getTalonFullInfo(talon);
         log.debug("getTalonFullInfo result: {}", resp);
         return resp;
     }

@@ -1,6 +1,7 @@
 package academy.kata.mis.medicalservice.controller;
 
 import academy.kata.mis.medicalservice.model.exception.*;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -75,4 +76,10 @@ public class ExceptionHandlerAdvice {
     public ResponseEntity<String> handleRegistrarStatusException(RegistrarStatusException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
 }

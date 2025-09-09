@@ -1,8 +1,8 @@
 package academy.kata.mis.medicalservice.service;
 
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetTalonInfoResp;
-import java.util.UUID;
+import academy.kata.mis.medicalservice.model.entity.Talon;
 
 public interface TalonBusinessService {
-    GetTalonInfoResp getTalonFullInfo(Long talonId, UUID doctorUserId);
+    GetTalonInfoResp getTalonFullInfo(Talon talon);
 }

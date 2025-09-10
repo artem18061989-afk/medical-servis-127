@@ -1,7 +1,6 @@
 package academy.kata.mis.medicalservice.service;
 
 import academy.kata.mis.medicalservice.model.entity.Talon;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;

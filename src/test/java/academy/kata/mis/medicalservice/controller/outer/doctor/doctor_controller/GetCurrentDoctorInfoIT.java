@@ -149,6 +149,8 @@ class GetCurrentDoctorInfoIT extends ContextIT {
 
     }
 
+
+
     @ParameterizedTest
     @ValueSource(longs = {1001L, 1002L})
     void doctor_notAuthorized(long employeeId) throws Exception {

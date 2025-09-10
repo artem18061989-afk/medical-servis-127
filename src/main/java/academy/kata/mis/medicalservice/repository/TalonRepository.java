@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.repository;
 
 import academy.kata.mis.medicalservice.model.entity.Talon;
 import feign.Param;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -46,19 +47,21 @@ public interface TalonRepository extends JpaRepository<Talon, Long> {
             "WHERE t.id = :id")
     Optional<Talon> findTalonWithDoctorAndDepartmentById(@Param("id") Long id);
 
-    @Query("SELECT t " +
+    @Query(" SELECT t " +
             "FROM Talon t " +
-            "where t.doctor.employeeId = :doctorId " +
-            "AND t.datetime BETWEEN  :star AND :dateEnd "+
-            "ORDER BY t.datetime ASC"
-    )
-    List<Talon> findTalonsByDoctorWithDateAndSortAsc(@Param("doctorId") Long doctorId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+            "WHERE t.doctor.employeeId = :doctorId " +
+            "AND t.datetime BETWEEN :start and :end "+
+            "ORDER BY t.datetime ASC")
+    List<Talon> findTalonsByDoctorWithDateAndSort(@Param("doctorId") long doctorId,
+                                                  @Param("start") LocalDateTime start,
+                                                  @Param("end") LocalDateTime end, Sort sort);
 
-    @Query("SELECT t " +
+    @Query(" SELECT t " +
             "FROM Talon t " +
-            "where t.doctor.employeeId = :doctorId " +
-            "AND t.datetime BETWEEN  :star AND :dateEnd "+
-            "ORDER BY t.datetime DESC"
-    )
-    List<Talon> findTalonsByDoctorWithDateAndSortDesc(@Param("doctorId") Long doctorId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+            "WHERE t.doctor.employeeId = :doctorId " +
+            "AND t.datetime BETWEEN :start and :end "+
+            "ORDER BY t.datetime DESC")
+    List<Talon> findTalonsByDoctorWithDateAndSortDESC(@Param("doctorId") long doctorId,
+                                                  @Param("start") LocalDateTime start,
+                                                  @Param("end") LocalDateTime end, Sort sort);
 }

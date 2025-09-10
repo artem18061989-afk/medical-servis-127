@@ -4,7 +4,6 @@ import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorCurrentDayTa
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorTalonsByParamResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetTalonInfoResp;
-import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
@@ -17,10 +16,7 @@ import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
-
 import lombok.extern.slf4j.Slf4j;
-import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -101,7 +97,7 @@ public class DoctorTalonController {
      - вернуть все дни доктора с талонами в которых есть хотя бы один талон с пагинацией дней в переданном диапазоне дней
      - вернуть общее количество элементов для текущих параметров
      */
-
+    @GetMapping("/doctal")
     public GetDoctorTalonsByParamResp getDoctorTalonsByParam(@RequestParam Long doctorId,
                                                              @RequestParam(defaultValue = "3") @Min(3L) int size,
                                                              @RequestParam(defaultValue = "1") @Min(1L) int page,
@@ -109,16 +105,12 @@ public class DoctorTalonController {
                                                              @RequestParam(required = false) LocalDateTime dateEnd,
                                                              @RequestParam(defaultValue = "DATETIME_ASC") TalonOrder daysOrder,
                                                              @RequestParam(defaultValue = "DATETIME_ASC") TalonOrder talonsOrder,
-                                                             Principal principal)  {
+                                                             Principal principal) {
         Doctor doctor = this.validateDoctor(doctorId);
         UUID uuid = UUID.fromString(principal.getName());
         if (!uuid.equals(doctor.getUserId())) {
             log.error("doctor with id {} is not a valid UUID", doctorId);
             throw new AuthException("врач не является действительным UUID");
-        }
-        if (dateStart.isAfter(dateEnd)) {
-            log.error("dateStart is before dateEnd");
-            throw new BadParamException("dateStart находится перед dateEnd");
         }
         if (dateEnd == null) {
             dateEnd = dateStart.plusDays(doctorsTalonVisibilityDays);
@@ -137,7 +129,6 @@ public class DoctorTalonController {
         log.debug("GetDoctorTalonsByParamResp: {}", doctorTalonsByParamResp);
         return doctorTalonsByParamResp;
     }
-
 
     private Doctor validateDoctor(Long doctorId) {
         Doctor doctor = this.doctorService.findDoctorById(doctorId);

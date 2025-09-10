@@ -12,6 +12,7 @@ import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShort
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithDoctorsShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
+import academy.kata.mis.medicalservice.dto.entity.talon.TalonShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.dto.feign.GetOrganizationNamesWithIds;
@@ -181,39 +182,65 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                                                                  LocalDateTime dateEnd,
                                                                  TalonOrder daysOrder,
                                                                  TalonOrder talonsOrder) {
-        Long doctorId = doctor.getEmployeeId();
-        LocalDateTime startingDataOnPage = dateStart.plusDays(size * (page - 1) - 1);
+        long doctorId = doctor.getEmployeeId();
+        LocalDateTime startingDataOnPage = dateStart.plusDays((long) size * (page - 1) - 1);
         LocalDateTime endingDataOnPage = dateEnd.plusDays(size + 1);
-        if (endingDataOnPage.isAfter(startingDataOnPage.plusDays(doctorTalonVisibilityDays))) {
-            throw new BadParamException("Видимость страницы в пределах 14 дней" );
-        }
-        List <Talon> talons = talonService.findTalonsByDoctorWithDateAndSort(doctorId,startingDataOnPage,endingDataOnPage,talonsOrder);
-
-        Comparator <LocalDate> comporator = switch (daysOrder) {
+//        if (endingDataOnPage.isAfter(startingDataOnPage.plusDays(doctorTalonVisibilityDays))) {
+//            throw new BadParamException("Видимость страницы в пределах 14 дней");
+//        }
+        List<Talon> talons = talonService.findTalonsByDoctorWithDateAndSort(doctorId, startingDataOnPage, endingDataOnPage, talonsOrder);
+        List<DayWithDoctorsDto> dayWithDoctorsDtos = new ArrayList<>();
+        Comparator<LocalDate> comparator = switch (daysOrder) {
             case DATETIME_ASC -> Comparator.naturalOrder();
             case DATETIME_DESC -> Comparator.reverseOrder();
         };
         Map<LocalDate, List<Talon>> daysTalonsMap = talons.stream().collect(
-               Collectors.groupingBy(talon -> talon.getDatetime().toLocalDate(),
-                       ()-> new TreeMap<>(comporator),
-                               Collectors.toList())
+                Collectors.groupingBy(talon -> talon.getDatetime().toLocalDate(),
+                        () -> new TreeMap<>(comparator),
+                        Collectors.toList())
 
         );
         if (daysTalonsMap.isEmpty()) {
             throw new TalonNotFoundException("На странице нет талонов");
 
         }
-        List<DayWithDoctorsDto> dayWithDoctorsDtos = new ArrayList<>();
+
         for (Map.Entry<LocalDate, List<Talon>> entry : daysTalonsMap.entrySet()) {
             LocalDate localDate = entry.getKey();
             List<Talon> talonList = entry.getValue();
             DoctorShortDto doctorShortDto = DoctorShortDto.builder()
                     .doctorId(doctorId)
-                    .person(personFeignClient.getPersonShortDto(doctorId))
-                    .position(structureFeignClient.
+                    .person(personFeignClient.getPersonShortDto(doctor.getPersonId()))
+                    .position(structureFeignClient.findPositionShortDtoByEmployeeId(doctorId))
                     .build();
+            List<TalonShortDto> talonShortDtos = new ArrayList<>();
+            for (Talon talon : talonList) {
+
+                boolean assigned = talon.getPatient() != null && talon.getDoctor() != null;
+                TalonShortDto talonShortDto = TalonShortDto.builder()
+                        .id(talon.getId())
+                        .time(talon.getDatetime().toLocalTime())
+                        .isAssigned(assigned)
+                        .build();
+                talonShortDtos.add(talonShortDto);
+
+            }
+            List<DoctorWithTalonsShortDto> doctorWithTalonsShortDtos = new ArrayList<>();
+            DoctorWithTalonsShortDto doctorWithTalonsShortDto = DoctorWithTalonsShortDto.builder()
+                    .doctor(doctorShortDto)
+                    .talons(talonShortDtos)
+                    .build();
+            doctorWithTalonsShortDtos.add(doctorWithTalonsShortDto);
+
+
+            DayWithDoctorsDto dayWithDoctorsDto = DayWithDoctorsDto.builder()
+                    .date(localDate)
+                    .doctors(doctorWithTalonsShortDtos)
+                    .build();
+            dayWithDoctorsDtos.add(dayWithDoctorsDto);
+
 
         }
-        return null;
+        return new GetDoctorTalonsByParamResp(daysTalonsMap.size(), dayWithDoctorsDtos);
     }
 }

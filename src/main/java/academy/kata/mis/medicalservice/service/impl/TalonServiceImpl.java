@@ -53,9 +53,9 @@ public class TalonServiceImpl implements TalonService {
     @Override
     public List<Talon> findTalonsByDoctorWithDateAndSort(Long doctorId, LocalDateTime start, LocalDateTime end, TalonOrder talonOrder) {
         if (talonOrder == TalonOrder.DATETIME_ASC) {
-            return talonRepository.findTalonsByDoctorWithDateAndSortAsc(doctorId, start, end);
+            return talonRepository.findTalonsByDoctorWithDateAndSort(doctorId, start, end,talonOrder.toSort());
         }
-        return talonRepository.findTalonsByDoctorWithDateAndSortDesc(doctorId, start, end);
+        return talonRepository.findTalonsByDoctorWithDateAndSortDESC(doctorId, start, end, talonOrder.toSort());
     }
 
 }

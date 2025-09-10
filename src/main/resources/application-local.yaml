@@ -80,6 +80,10 @@ email-message-client:
   host: 127.0.0.1:9092
   send-email-message-topic: send-email-message-topic
 
+doctor:
+  talon:
+    visibility:
+      days: 14
 
 
 

@@ -1,12 +1,13 @@
 package academy.kata.mis.medicalservice.repository;
 
 import academy.kata.mis.medicalservice.model.entity.Talon;
-import academy.kata.mis.medicalservice.service.TalonService;
 import feign.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -45,5 +46,19 @@ public interface TalonRepository extends JpaRepository<Talon, Long> {
             "WHERE t.id = :id")
     Optional<Talon> findTalonWithDoctorAndDepartmentById(@Param("id") Long id);
 
-}
+    @Query("SELECT t " +
+            "FROM Talon t " +
+            "where t.doctor.employeeId = :doctorId " +
+            "AND t.datetime BETWEEN  :star AND :dateEnd "+
+            "ORDER BY t.datetime ASC"
+    )
+    List<Talon> findTalonsByDoctorWithDateAndSortAsc(@Param("doctorId") Long doctorId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
+    @Query("SELECT t " +
+            "FROM Talon t " +
+            "where t.doctor.employeeId = :doctorId " +
+            "AND t.datetime BETWEEN  :star AND :dateEnd "+
+            "ORDER BY t.datetime DESC"
+    )
+    List<Talon> findTalonsByDoctorWithDateAndSortDesc(@Param("doctorId") Long doctorId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+}

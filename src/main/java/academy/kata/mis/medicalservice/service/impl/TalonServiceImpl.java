@@ -1,6 +1,7 @@
 package academy.kata.mis.medicalservice.service.impl;
 
 import academy.kata.mis.medicalservice.model.entity.Talon;
+import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
 import academy.kata.mis.medicalservice.repository.TalonRepository;
 import academy.kata.mis.medicalservice.service.TalonService;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -46,6 +48,14 @@ public class TalonServiceImpl implements TalonService {
     @Override
     public Optional<Talon> findTalonWithDoctorAndDepartmentById(Long id) {
         return talonRepository.findTalonWithDoctorAndDepartmentById(id);
+    }
+
+    @Override
+    public List<Talon> findTalonsByDoctorWithDateAndSort(Long doctorId, LocalDateTime start, LocalDateTime end, TalonOrder talonOrder) {
+        if (talonOrder == TalonOrder.DATETIME_ASC) {
+            return talonRepository.findTalonsByDoctorWithDateAndSortAsc(doctorId, start, end);
+        }
+        return talonRepository.findTalonsByDoctorWithDateAndSortDesc(doctorId, start, end);
     }
 
 }

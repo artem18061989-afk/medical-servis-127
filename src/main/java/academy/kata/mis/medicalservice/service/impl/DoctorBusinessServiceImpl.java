@@ -5,7 +5,7 @@ import academy.kata.mis.medicalservice.dto.entity.appeal.AppealShortDto;
 import academy.kata.mis.medicalservice.dto.entity.building.BuildingShortDto;
 import academy.kata.mis.medicalservice.dto.entity.cabinet.CabinetShortDto;
 import academy.kata.mis.medicalservice.dto.entity.day.DayWithDoctorsDto;
-import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithTalonsShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
@@ -22,19 +22,26 @@ import academy.kata.mis.medicalservice.mapper.DoctorAppealMapper;
 import academy.kata.mis.medicalservice.mapper.DoctorMapper;
 import academy.kata.mis.medicalservice.mapper.TalonMapper;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
-import academy.kata.mis.medicalservice.model.entity.DiseaseDep;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
-import academy.kata.mis.medicalservice.service.*;
+import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
+import academy.kata.mis.medicalservice.model.exception.BadParamException;
+import academy.kata.mis.medicalservice.model.exception.TalonNotFoundException;
+import academy.kata.mis.medicalservice.service.AppealService;
+import academy.kata.mis.medicalservice.service.DoctorBusinessService;
+import academy.kata.mis.medicalservice.service.DoctorService;
+import academy.kata.mis.medicalservice.service.TalonService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -50,6 +57,9 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
     private final TalonService talonService;
     private final TalonMapper talonMapper;
     private final DoctorAppealMapper doctorAppealMapper;
+
+    @Value("${doctor.talon.visibility.days}")
+    private  int doctorTalonVisibilityDays;
 
     @Override
     public GetCurrentUserDoctorsResp getCurrentUserDoctors(UUID userId) {
@@ -160,5 +170,50 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                 .collect(Collectors.toList());
 
         return new GetAppealsByPatientResp(appealsPage.getTotalElements(), appealDtos);
+    }
+
+
+    @Override
+    public GetDoctorTalonsByParamResp getDoctorTalonsByParamResp(Doctor doctor,
+                                                                 int size,
+                                                                 int page,
+                                                                 LocalDateTime dateStart,
+                                                                 LocalDateTime dateEnd,
+                                                                 TalonOrder daysOrder,
+                                                                 TalonOrder talonsOrder) {
+        Long doctorId = doctor.getEmployeeId();
+        LocalDateTime startingDataOnPage = dateStart.plusDays(size * (page - 1) - 1);
+        LocalDateTime endingDataOnPage = dateEnd.plusDays(size + 1);
+        if (endingDataOnPage.isAfter(startingDataOnPage.plusDays(doctorTalonVisibilityDays))) {
+            throw new BadParamException("Видимость страницы в пределах 14 дней" );
+        }
+        List <Talon> talons = talonService.findTalonsByDoctorWithDateAndSort(doctorId,startingDataOnPage,endingDataOnPage,talonsOrder);
+
+        Comparator <LocalDate> comporator = switch (daysOrder) {
+            case DATETIME_ASC -> Comparator.naturalOrder();
+            case DATETIME_DESC -> Comparator.reverseOrder();
+        };
+        Map<LocalDate, List<Talon>> daysTalonsMap = talons.stream().collect(
+               Collectors.groupingBy(talon -> talon.getDatetime().toLocalDate(),
+                       ()-> new TreeMap<>(comporator),
+                               Collectors.toList())
+
+        );
+        if (daysTalonsMap.isEmpty()) {
+            throw new TalonNotFoundException("На странице нет талонов");
+
+        }
+        List<DayWithDoctorsDto> dayWithDoctorsDtos = new ArrayList<>();
+        for (Map.Entry<LocalDate, List<Talon>> entry : daysTalonsMap.entrySet()) {
+            LocalDate localDate = entry.getKey();
+            List<Talon> talonList = entry.getValue();
+            DoctorShortDto doctorShortDto = DoctorShortDto.builder()
+                    .doctorId(doctorId)
+                    .person(personFeignClient.getPersonShortDto(doctorId))
+                    .position(structureFeignClient.
+                    .build();
+
+        }
+        return null;
     }
 }

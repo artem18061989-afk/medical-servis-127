@@ -28,7 +28,7 @@ import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
-import academy.kata.mis.medicalservice.model.exception.BadParamException;
+import academy.kata.mis.medicalservice.model.exception.ParamException;
 import academy.kata.mis.medicalservice.model.exception.TalonNotFoundException;
 import academy.kata.mis.medicalservice.service.AppealService;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
@@ -181,13 +181,14 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                                                                  LocalDateTime dateStart,
                                                                  LocalDateTime dateEnd,
                                                                  TalonOrder daysOrder,
-                                                                 TalonOrder talonsOrder) {
+                                                                 TalonOrder talonsOrder)  {
         long doctorId = doctor.getEmployeeId();
         LocalDateTime startingDataOnPage = dateStart.plusDays((long) size * (page - 1) - 1);
         LocalDateTime endingDataOnPage = dateEnd.plusDays(size + 1);
-//        if (endingDataOnPage.isAfter(startingDataOnPage.plusDays(doctorTalonVisibilityDays))) {
-//            throw new BadParamException("Видимость страницы в пределах 14 дней");
-//        }
+        if (endingDataOnPage.isAfter(dateEnd.plusDays(doctorTalonVisibilityDays))) {
+                log.debug("Видимость страницы в пределах 14 дней");
+            throw new TalonNotFoundException("На странице нет талонов");
+        }
         List<Talon> talons = talonService.findTalonsByDoctorWithDateAndSort(doctorId, startingDataOnPage, endingDataOnPage, talonsOrder);
         List<DayWithDoctorsDto> dayWithDoctorsDtos = new ArrayList<>();
         Comparator<LocalDate> comparator = switch (daysOrder) {
@@ -201,8 +202,8 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
 
         );
         if (daysTalonsMap.isEmpty()) {
-            throw new TalonNotFoundException("На странице нет талонов");
-
+            log.error("На странице нет талонов");
+            throw new ParamException("На странице нет талонов");
         }
 
         for (Map.Entry<LocalDate, List<Talon>> entry : daysTalonsMap.entrySet()) {

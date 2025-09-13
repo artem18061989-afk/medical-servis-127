@@ -28,5 +28,5 @@ public interface DoctorBusinessService {
                                                           LocalDateTime dateStart,
                                                           LocalDateTime dateEnd,
                                                           TalonOrder daysOrder,
-                                                          TalonOrder talonsOrder);
+                                                          TalonOrder talonsOrder) throws Exception;
 }

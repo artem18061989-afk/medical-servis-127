@@ -6,6 +6,7 @@ import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndP
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetTalonInfoResp;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
 import academy.kata.mis.medicalservice.model.exception.*;
@@ -36,11 +37,16 @@ public class DoctorTalonController {
     private final DoctorService doctorService;
     private final DoctorBusinessService doctorBusinessService;
     private final StructureFeignClient structureFeignClient;
+    private final TalonBusinessService talonBusinessService;
+    private final TalonService talonService;
 
     @Value("${doctor.talon.visibility.days}")
     private int doctorsTalonVisibilityDays;
 
     /* todo Евгений Куракин
+
+
+    /*
      доктор получает свои талоны на сегодня
 
      необходимо проверить:
@@ -145,8 +151,20 @@ public class DoctorTalonController {
       - талон существует
       - авторизованный пользователь является доктором-владельцем талона
      */
-    public GetTalonInfoResp getTalonFullInfo(Long talonId) {
-        return null;
+    @GetMapping("/full-info")
+    public GetTalonInfoResp getTalonFullInfo(@RequestParam Long talonId, Principal principal) {
+        log.debug("[getTalonInfoResp request] talonId={}", talonId);
+        log.debug("[getTalonInfoResp request] principal={}", principal);
+        Talon talon = talonService.findTalonById(talonId)
+                .orElseThrow(() -> new EntityNotFoundException("Talon with id " + talonId + " not found"));
+        UUID doctorUserId = UUID.fromString(principal.getName());
+        if (!doctorUserId.equals(talon.getDoctor().getUserId())) {
+            log.debug("doctor with id {} tried to access talon {}", doctorUserId, talonId);
+            throw new TalonOwnershipException("Doctor is not the owner of the talon: " + talonId);
+        }
+        GetTalonInfoResp resp = talonBusinessService.getTalonFullInfo(talon);
+        log.debug("getTalonFullInfo result: {}", resp);
+        return resp;
     }
 
 }

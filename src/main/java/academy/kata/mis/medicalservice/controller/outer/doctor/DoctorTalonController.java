@@ -4,6 +4,7 @@ import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorCurrentDayTa
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorTalonsByParamResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetTalonInfoResp;
+import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
@@ -11,7 +12,9 @@ import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
 import academy.kata.mis.medicalservice.model.exception.*;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -97,11 +100,13 @@ public class DoctorTalonController {
      */
 
     @GetMapping("/getDoctorTalonsByParam")
+    @Operation(summary = " Доктор получает свои талоны по параметрам",
+            description = " Доктор получает свои талоны по параметрам, в которых есть хотя бы один талон с пагинацией дней в переданном диапазоне дней")
     public GetDoctorTalonsByParamResp getDoctorTalonsByParam(@RequestParam Long doctorId,
-                                                             @RequestParam(defaultValue = "3") @Min(3L) int size,
-                                                             @RequestParam(defaultValue = "1") @Min(1L) int page,
+                                                             @RequestParam(defaultValue = "3") @Min(3L)  int size,
+                                                             @RequestParam(defaultValue = "1") @Min(1L)  int page,
                                                              @RequestParam(defaultValue = "#{T(java.time.LocalDateTime).now()}") LocalDateTime dateStart,
-                                                             @RequestParam(required = false) LocalDateTime dateEnd,
+                                                             @RequestParam(required = false)  LocalDateTime dateEnd,
                                                              @RequestParam(defaultValue = "DATETIME_ASC") TalonOrder daysOrder,
                                                              @RequestParam(defaultValue = "DATETIME_ASC") TalonOrder talonsOrder,
                                                              Principal principal) throws Exception {
@@ -111,18 +116,27 @@ public class DoctorTalonController {
             log.error("doctor with id {} is not a valid UUID", doctorId);
             throw new AuthException("врач не является действительным UUID");
         }
+
+        if (size < 3) {
+            throw new ParamException("Размер должен быть >= 3");
+        }
+
+        if (page < 1) {
+            throw new ParamException("Номер страницы должен быть >= 1");
+
+        }
         if (dateEnd == null) {
             dateEnd = dateStart.plusDays(doctorsTalonVisibilityDays);
         }
         if (dateEnd.isAfter(dateStart.plusDays(doctorsTalonVisibilityDays))) {
-            log.error("dateEnd is more visible than acceptable");
-            throw new ParamException("Врач запрашивает талоны на срок до 14 дней включительно");
+            log.error("The end date = {} is longer doctorsTalonVisibilityDays = {]" + dateEnd, doctorsTalonVisibilityDays);
+            throw new ParamException("Врач запрашивает талоны на срок до {} дней включительно" + doctorsTalonVisibilityDays);
         }
         GetEmployeeStatusAndPositionShortDtoResp statusAndPosition =
                 structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctorId);
         if (statusAndPosition.status().equals(EmployeeStatus.FIRED)) {
-            log.error("doctor with id: {} is fired", doctorId);
-            throw new EmployeeStatusException("врач уволен");
+            log.debug("doctor with id: {} is fired", doctorId);
+            throw new BusinessValidationException("doctor with id: " + doctorId + " is fired");
         }
         GetDoctorTalonsByParamResp doctorTalonsByParamResp = this.doctorBusinessService.getDoctorTalonsByParamResp(doctor, size, page, dateStart, dateEnd, daysOrder, talonsOrder);
         log.debug("GetDoctorTalonsByParamResp: {}", doctorTalonsByParamResp);

@@ -184,10 +184,12 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                                                                  TalonOrder talonsOrder)  {
         long doctorId = doctor.getEmployeeId();
         LocalDateTime startingDataOnPage = dateStart.plusDays((long) size * (page - 1) - 1);
+       // dateEnd = LocalDateTime.now();
         LocalDateTime endingDataOnPage = dateEnd.plusDays(size + 1);
-        if (endingDataOnPage.isAfter(dateEnd.plusDays(doctorTalonVisibilityDays))) {
-                log.debug("Видимость страницы в пределах 14 дней");
-            throw new TalonNotFoundException("На странице нет талонов");
+        if (!endingDataOnPage.isAfter(dateEnd.plusDays(doctorTalonVisibilityDays)))
+            log.debug("Видимость страницы в пределах + doctorTalonVisibilityDays + дней" );
+        else {
+            throw new TalonNotFoundException(String.format("Видимость страницы в пределах {} дней"+ doctorTalonVisibilityDays));
         }
         List<Talon> talons = talonService.findTalonsByDoctorWithDateAndSort(doctorId, startingDataOnPage, endingDataOnPage, talonsOrder);
         List<DayWithDoctorsDto> dayWithDoctorsDtos = new ArrayList<>();
@@ -199,7 +201,6 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                 Collectors.groupingBy(talon -> talon.getDatetime().toLocalDate(),
                         () -> new TreeMap<>(comparator),
                         Collectors.toList())
-
         );
         if (daysTalonsMap.isEmpty()) {
             log.error("На странице нет талонов");
@@ -216,7 +217,6 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                     .build();
             List<TalonShortDto> talonShortDtos = new ArrayList<>();
             for (Talon talon : talonList) {
-
                 boolean assigned = talon.getPatient() != null && talon.getDoctor() != null;
                 TalonShortDto talonShortDto = TalonShortDto.builder()
                         .id(talon.getId())
@@ -224,7 +224,6 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                         .isAssigned(assigned)
                         .build();
                 talonShortDtos.add(talonShortDto);
-
             }
             List<DoctorWithTalonsShortDto> doctorWithTalonsShortDtos = new ArrayList<>();
             DoctorWithTalonsShortDto doctorWithTalonsShortDto = DoctorWithTalonsShortDto.builder()
@@ -232,15 +231,11 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                     .talons(talonShortDtos)
                     .build();
             doctorWithTalonsShortDtos.add(doctorWithTalonsShortDto);
-
-
             DayWithDoctorsDto dayWithDoctorsDto = DayWithDoctorsDto.builder()
                     .date(localDate)
                     .doctors(doctorWithTalonsShortDtos)
                     .build();
             dayWithDoctorsDtos.add(dayWithDoctorsDto);
-
-
         }
         return new GetDoctorTalonsByParamResp(daysTalonsMap.size(), dayWithDoctorsDtos);
     }

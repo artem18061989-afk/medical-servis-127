@@ -6,6 +6,7 @@ import academy.kata.mis.medicalservice.dto.auth.Role;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
+import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
@@ -21,6 +22,7 @@ import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 
+import static academy.kata.mis.medicalservice.model.enums.EmployeeStatus.WORK;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -161,7 +163,7 @@ public class GetDoctorTalonsByParamIT extends ContextIT {
                 .name("position junior_medical_staff name1")
                 .build();
         GetEmployeeStatusAndPositionShortDtoResp statusAndPosition = GetEmployeeStatusAndPositionShortDtoResp.builder()
-                .status(EmployeeStatus.WORK)
+                .status(WORK)
                 .positionShortDto(positionShortDto).build();
 
         when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(101)).thenReturn(statusAndPosition);
@@ -244,7 +246,7 @@ public class GetDoctorTalonsByParamIT extends ContextIT {
                 .name("position junior_medical_staff name1")
                 .build();
         GetEmployeeStatusAndPositionShortDtoResp statusAndPosition = GetEmployeeStatusAndPositionShortDtoResp.builder()
-                .status(EmployeeStatus.WORK)
+                .status(WORK)
                 .positionShortDto(positionShortDto).build();
 
         when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(101)).thenReturn(statusAndPosition);
@@ -360,7 +362,7 @@ public class GetDoctorTalonsByParamIT extends ContextIT {
                 .name("position junior_medical_staff name1")
                 .build();
         GetEmployeeStatusAndPositionShortDtoResp statusAndPosition = GetEmployeeStatusAndPositionShortDtoResp.builder()
-                .status(EmployeeStatus.WORK)
+                .status(WORK)
                 .positionShortDto(positionShortDto).build();
 
         when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(101)).thenReturn(statusAndPosition);
@@ -428,7 +430,7 @@ public class GetDoctorTalonsByParamIT extends ContextIT {
                 .name("position junior_medical_staff name1")
                 .build();
         GetEmployeeStatusAndPositionShortDtoResp statusAndPosition = GetEmployeeStatusAndPositionShortDtoResp.builder()
-                .status(EmployeeStatus.WORK)
+                .status(WORK)
                 .positionShortDto(positionShortDto).build();
 
         when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(101)).thenReturn(statusAndPosition);
@@ -465,7 +467,7 @@ public class GetDoctorTalonsByParamIT extends ContextIT {
                 .name("position junior_medical_staff name1")
                 .build();
         GetEmployeeStatusAndPositionShortDtoResp statusAndPosition = GetEmployeeStatusAndPositionShortDtoResp.builder()
-                .status(EmployeeStatus.WORK)
+                .status(WORK)
                 .positionShortDto(positionShortDto).build();
 
         when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(101)).thenReturn(statusAndPosition);
@@ -512,7 +514,7 @@ public class GetDoctorTalonsByParamIT extends ContextIT {
                                 .header("Authorization", accessToken)
                                 .contentType(MediaType.APPLICATION_JSON))
 
-                .andExpect(status().isForbidden());
+                .andExpect(status().is(400));
     }
 
 }

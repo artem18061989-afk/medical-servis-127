@@ -7,6 +7,7 @@ import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,5 +33,9 @@ public class PatientMapper {
                     return new OrganizationWithPatientShortDto(organizationShortDto, patientDto);
                 })
                 .collect(Collectors.toList());
+    }
+
+    public PatientShortDto toPatientShortDto(Patient patient, PersonShortDto person) {
+        return new PatientShortDto(patient.getPersonId(), person);
     }
 }

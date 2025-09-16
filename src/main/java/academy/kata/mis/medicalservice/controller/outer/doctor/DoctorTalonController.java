@@ -3,16 +3,22 @@ package academy.kata.mis.medicalservice.controller.outer.doctor;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorCurrentDayTalonsResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorTalonsByParamResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetTalonInfoResp;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.entity.Talon;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
 import academy.kata.mis.medicalservice.model.exception.ParamException;
+import academy.kata.mis.medicalservice.model.exception.TalonOwnershipException;
 import academy.kata.mis.medicalservice.service.DoctorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
+import academy.kata.mis.medicalservice.service.TalonBusinessService;
+import academy.kata.mis.medicalservice.service.TalonService;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +43,8 @@ public class DoctorTalonController {
     private final DoctorService doctorService;
     private final DoctorBusinessService doctorBusinessService;
     private final StructureFeignClient structureFeignClient;
-
+    private final TalonBusinessService talonBusinessService;
+    private final TalonService talonService;
 
     @Value("${doctor.talon.visibility.days}")
     private int doctorsTalonVisibilityDays;
@@ -161,6 +168,20 @@ public class DoctorTalonController {
       - талон существует
       - авторизованный пользователь является доктором-владельцем талона
      */
-
+    @GetMapping("/full-info")
+    public GetTalonInfoResp getTalonFullInfo(@RequestParam Long talonId, Principal principal) {
+        log.debug("[getTalonInfoResp request] talonId={}", talonId);
+        log.debug("[getTalonInfoResp request] principal={}", principal);
+        Talon talon = talonService.findTalonById(talonId)
+                .orElseThrow(() -> new EntityNotFoundException("Talon with id " + talonId + " not found"));
+        UUID doctorUserId = UUID.fromString(principal.getName());
+        if (!doctorUserId.equals(talon.getDoctor().getUserId())) {
+            log.debug("doctor with id {} tried to access talon {}", doctorUserId, talonId);
+            throw new TalonOwnershipException("Doctor is not the owner of the talon: " + talonId);
+        }
+        GetTalonInfoResp resp = talonBusinessService.getTalonFullInfo(talon);
+        log.debug("getTalonFullInfo result: {}", resp);
+        return resp;
+    }
 
 }

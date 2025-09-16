@@ -119,20 +119,19 @@ public class DoctorTalonController {
                                                              @RequestParam(defaultValue = "DATETIME_ASC") TalonOrder daysOrder,
                                                              @RequestParam(defaultValue = "DATETIME_ASC") TalonOrder talonsOrder,
                                                              Principal principal) throws Exception {
+        log.debug("getDoctorTalonsByParam " +
+                "(size = {} " +
+                "page = {} " +
+                "dataStart = {} " +
+                "dataEnd = {} " +
+                "daysOrder = {} " +
+                "talonsOrder = {})", size, page, dateStart, dateEnd, daysOrder, talonsOrder);
+
         Doctor doctor = this.validateDoctor(doctorId);
         UUID uuid = UUID.fromString(principal.getName());
         if (!uuid.equals(doctor.getUserId())) {
             log.error("doctor with id {} is not a valid UUID", doctorId);
             throw new AuthException("врач не является действительным UUID");
-        }
-
-        if (size < 3) {
-            throw new ParamException("Размер должен быть >= 3");
-        }
-
-        if (page < 1) {
-            throw new ParamException("Номер страницы должен быть >= 1");
-
         }
         if (dateEnd == null) {
             dateEnd = dateStart.plusDays(doctorsTalonVisibilityDays);

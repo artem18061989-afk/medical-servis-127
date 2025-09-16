@@ -516,6 +516,78 @@ public class GetDoctorTalonsByParamIT extends ContextIT {
 
                 .andExpect(status().is(400));
     }
+    @Test
+    void getDoctorTalonsByParam_MinSizeExceptionDoctor() throws Exception {
+
+        UUID doctorUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
+        JwtAuthentication jwtInfoToken = setupJwtAuthentication(doctorUuid, Set.of(new Role("DOCTOR")));
+        setupJwtMocks(jwtInfoToken);
+
+        PersonShortDto personShortDto = PersonShortDto.builder()
+                .personId(2001)
+                .firstName("Семен")
+                .lastName("Соколов")
+                .patronymic("Петрович")
+                .gender(Gender.MALE)
+                .birthday(LocalDate.of(1995, 2, 26))
+                .build();
+        PositionShortDto positionShortDto = PositionShortDto.builder()
+                .id(101)
+                .name("position junior_medical_staff name1")
+                .build();
+        GetEmployeeStatusAndPositionShortDtoResp statusAndPosition = GetEmployeeStatusAndPositionShortDtoResp.builder()
+                .status(EmployeeStatus.FIRED)
+                .positionShortDto(positionShortDto).build();
+
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(101)).thenReturn(statusAndPosition);
+        when(structureFeignClient.findPositionShortDtoByEmployeeId(101)).thenReturn(positionShortDto);
+        when(personFeignClient.getPersonShortDto(2001L)).thenReturn(personShortDto);
+
+        mockMvc.perform(
+                        get("http://localhost:8766/api/medical/doctor/talon/getDoctorTalonsByParam")
+                                .param("doctorId", "101")
+                                .param("size", "2")
+                                .header("Authorization", accessToken)
+                                .contentType(MediaType.APPLICATION_JSON))
+
+                .andExpect(status().is(400));
+    }
+    @Test
+    void getDoctorTalonsByParam_MinPagExceptionDoctor() throws Exception {
+
+        UUID doctorUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
+        JwtAuthentication jwtInfoToken = setupJwtAuthentication(doctorUuid, Set.of(new Role("DOCTOR")));
+        setupJwtMocks(jwtInfoToken);
+
+        PersonShortDto personShortDto = PersonShortDto.builder()
+                .personId(2001)
+                .firstName("Семен")
+                .lastName("Соколов")
+                .patronymic("Петрович")
+                .gender(Gender.MALE)
+                .birthday(LocalDate.of(1995, 2, 26))
+                .build();
+        PositionShortDto positionShortDto = PositionShortDto.builder()
+                .id(101)
+                .name("position junior_medical_staff name1")
+                .build();
+        GetEmployeeStatusAndPositionShortDtoResp statusAndPosition = GetEmployeeStatusAndPositionShortDtoResp.builder()
+                .status(EmployeeStatus.FIRED)
+                .positionShortDto(positionShortDto).build();
+
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(101)).thenReturn(statusAndPosition);
+        when(structureFeignClient.findPositionShortDtoByEmployeeId(101)).thenReturn(positionShortDto);
+        when(personFeignClient.getPersonShortDto(2001L)).thenReturn(personShortDto);
+
+        mockMvc.perform(
+                        get("http://localhost:8766/api/medical/doctor/talon/getDoctorTalonsByParam")
+                                .param("doctorId", "101")
+                                .param("page", "0")
+                                .header("Authorization", accessToken)
+                                .contentType(MediaType.APPLICATION_JSON))
+
+                .andExpect(status().is(400));
+    }
 
 }
 

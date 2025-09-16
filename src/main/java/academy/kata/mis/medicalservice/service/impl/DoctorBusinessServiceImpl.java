@@ -184,7 +184,6 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                                                                  TalonOrder talonsOrder) {
         long doctorId = doctor.getEmployeeId();
         LocalDateTime startingDataOnPage = dateStart.plusDays((long) size * (page - 1) - 1);
-        dateEnd = LocalDateTime.now();
         LocalDateTime endingDataOnPage = dateEnd.plusDays(size + 1);
         if (!endingDataOnPage.isAfter(dateEnd.plusDays(doctorTalonVisibilityDays)))
             log.debug("Видимость страницы в пределах {}  дней", doctorTalonVisibilityDays);

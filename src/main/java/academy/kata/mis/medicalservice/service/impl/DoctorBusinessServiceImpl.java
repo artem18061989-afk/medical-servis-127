@@ -60,7 +60,7 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
     private final DoctorAppealMapper doctorAppealMapper;
 
     @Value("${doctor.talon.visibility.days}")
-    private  int doctorTalonVisibilityDays;
+    private int doctorTalonVisibilityDays;
 
     @Override
     public GetCurrentUserDoctorsResp getCurrentUserDoctors(UUID userId) {
@@ -181,15 +181,15 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                                                                  LocalDateTime dateStart,
                                                                  LocalDateTime dateEnd,
                                                                  TalonOrder daysOrder,
-                                                                 TalonOrder talonsOrder)  {
+                                                                 TalonOrder talonsOrder) {
         long doctorId = doctor.getEmployeeId();
         LocalDateTime startingDataOnPage = dateStart.plusDays((long) size * (page - 1) - 1);
-       // dateEnd = LocalDateTime.now();
+        dateEnd = LocalDateTime.now();
         LocalDateTime endingDataOnPage = dateEnd.plusDays(size + 1);
         if (!endingDataOnPage.isAfter(dateEnd.plusDays(doctorTalonVisibilityDays)))
-            log.debug("Видимость страницы в пределах + doctorTalonVisibilityDays + дней" );
+            log.debug("Видимость страницы в пределах {}  дней", doctorTalonVisibilityDays);
         else {
-            throw new TalonNotFoundException(String.format("Видимость страницы в пределах {} дней"+ doctorTalonVisibilityDays));
+            throw new TalonNotFoundException(String.format("Видимость страницы в пределах {} дней" + doctorTalonVisibilityDays));
         }
         List<Talon> talons = talonService.findTalonsByDoctorWithDateAndSort(doctorId, startingDataOnPage, endingDataOnPage, talonsOrder);
         List<DayWithDoctorsDto> dayWithDoctorsDtos = new ArrayList<>();
@@ -203,10 +203,8 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                         Collectors.toList())
         );
         if (daysTalonsMap.isEmpty()) {
-            log.error("На странице нет талонов");
-            throw new ParamException("На странице нет талонов");
+            log.debug("На странице нет талонов");
         }
-
         for (Map.Entry<LocalDate, List<Talon>> entry : daysTalonsMap.entrySet()) {
             LocalDate localDate = entry.getKey();
             List<Talon> talonList = entry.getValue();
@@ -217,6 +215,10 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                     .build();
             List<TalonShortDto> talonShortDtos = new ArrayList<>();
             for (Talon talon : talonList) {
+                if (talon == null) {
+                    log.error("Талонов нет");
+                    throw new ParamException("Талонов нет");
+                }
                 boolean assigned = talon.getPatient() != null && talon.getDoctor() != null;
                 TalonShortDto talonShortDto = TalonShortDto.builder()
                         .id(talon.getId())

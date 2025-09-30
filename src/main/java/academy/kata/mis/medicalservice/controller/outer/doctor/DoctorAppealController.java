@@ -217,17 +217,14 @@ public class DoctorAppealController {
 
      необходимо проверить:
       - доктор существует
-      - пациент существует
       - обращение существует
       - авторизованный пользователь является переданным доктором
-      - доктор и пациент из одной организации
-      - обращение принадлежит пациенту
+      - доктор и пациент из обращения из одной организации
       - необходимо вернуть полную информацию об обращении пациента
       - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
      */
     public GetAppealFullInfoResp getAppealFullInfo(Long appealId,
-                                                   Long doctorId,
-                                                   Long patientId) {
+                                                   Long doctorId) {
         return null;
     }
 

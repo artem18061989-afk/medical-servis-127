@@ -49,9 +49,6 @@ public class DoctorTalonController {
     @Value("${doctor.talon.visibility.days}")
     private int doctorsTalonVisibilityDays;
 
-    /* todo Евгений Куракин
-
-
     /*
      доктор получает свои талоны на сегодня
 

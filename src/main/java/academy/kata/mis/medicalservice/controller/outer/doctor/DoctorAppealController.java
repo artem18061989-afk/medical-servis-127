@@ -5,10 +5,17 @@ import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
+import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
+import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceDepFullDto;
+import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.mapper.DiseaseDepMapper;
+import academy.kata.mis.medicalservice.mapper.PatientMapper;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
@@ -47,6 +54,8 @@ public class DoctorAppealController {
     private final AppealBusinessService appealBusinessService;
     private final DoctorBusinessService doctorBusinessService;
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
+    private final PatientMapper patientMapper;
+    private final DiseaseDepMapper diseaseDepMapper;
 
     @Value("${spring.application.name}")
     private String appName;
@@ -223,9 +232,58 @@ public class DoctorAppealController {
       - необходимо вернуть полную информацию об обращении пациента
       - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
      */
-    public GetAppealFullInfoResp getAppealFullInfo(Long appealId,
-                                                   Long doctorId) {
-        return null;
+    @GetMapping("/full-info")
+    public GetAppealFullInfoResp getAppealFullInfo(@RequestParam Long appealId,
+                                                   @RequestParam Long doctorId,
+                                                   Principal principal) {
+        Appeal appeal = appealService.getAppealById(appealId);
+        if (appeal == null) {
+            throw new AppealNotFoundException("Appeal not found");
+        }
+        Doctor doctor = doctorService.findDoctorById(doctorId);
+        if (doctor == null) {
+            throw new DoctorNotFoundException("Doctor not found");
+        }
+        if (checkDoctorMisMatch(doctor, principal)) {
+            throw new EmployeeStatusException("Doctor has been mismatched");
+        }
+        Patient patient = appeal.getPatient();
+        if (checkPatientMisMatch(patient, doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId())) {
+            throw new EmployeeStatusException("Patient is not affiliated with the doctor's medical organization");
+        }
+
+        PatientShortDto patientShortDto = patientMapper.toPatientShortDto(patient, null);
+        DiseaseDepShortDto diseaseDepShortDto = diseaseDepMapper.getDiseaseDepShortDto(appeal.getDiseaseDep());
+        DoctorShortDto doctorShort = DoctorShortDto
+                .builder()
+                .doctorId(doctorId)
+                .person(null)
+                .position(null)
+                .build();
+
+        List<VisitFullDto> visitDtos = appeal.getVisits().stream()
+                .map(visit -> {
+                    List<MedicalServiceDepFullDto> serviceDtos = visit.getMedicalServicesDep().stream()
+                            .map(service -> new MedicalServiceDepFullDto(
+                                    service.getId(),
+                                    service.getMedicalService().getMedicalServiceId(),
+                                    service.getMedicalService().getName(),
+                                    service.getMedicalService().getIdentifier(),
+                                    null,
+                                    service.getUsableStatus()
+                            ))
+                            .toList();
+
+                    return new VisitFullDto(
+                            visit.getId(),
+                            visit.getVisitTime(),
+                            doctorShort,
+                            serviceDtos
+                    );
+                })
+                .toList();
+
+        return new GetAppealFullInfoResp(appealId, appeal.getStatus(), patientShortDto, diseaseDepShortDto, visitDtos);
     }
 
     /*

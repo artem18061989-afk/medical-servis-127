@@ -9,12 +9,13 @@ import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
-import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceDepFullDto;
+import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.DiseaseDepMapper;
+import academy.kata.mis.medicalservice.mapper.DoctorMapper;
 import academy.kata.mis.medicalservice.mapper.PatientMapper;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
@@ -56,6 +57,8 @@ public class DoctorAppealController {
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
     private final PatientMapper patientMapper;
     private final DiseaseDepMapper diseaseDepMapper;
+    private final VisitBusinessService visitBusinessService;
+    private final DoctorMapper doctorMapper;
 
     @Value("${spring.application.name}")
     private String appName;
@@ -236,54 +239,36 @@ public class DoctorAppealController {
     public GetAppealFullInfoResp getAppealFullInfo(@RequestParam Long appealId,
                                                    @RequestParam Long doctorId,
                                                    Principal principal) {
+        log.debug("[getAppealFullInfo] Request params: appealId={}, doctorId={}, principalName={}",
+                appealId, doctorId, principal.getName());
         Appeal appeal = appealService.getAppealById(appealId);
         if (appeal == null) {
+            log.debug("Apperal with id {} not found", doctorId);
             throw new AppealNotFoundException("Appeal not found");
         }
         Doctor doctor = doctorService.findDoctorById(doctorId);
         if (doctor == null) {
+            log.debug("Doctor with id {} not found", doctorId);
             throw new DoctorNotFoundException("Doctor not found");
         }
         if (checkDoctorMisMatch(doctor, principal)) {
-            throw new EmployeeStatusException("Doctor has been mismatched");
+            log.debug("doctor with id: {} has been mismatched", doctorId);
+            throw new DoctorMismatchException("Doctor has been mismatched");
         }
         Patient patient = appeal.getPatient();
         if (checkPatientMisMatch(patient, doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId())) {
-            throw new EmployeeStatusException("Patient is not affiliated with the doctor's medical organization");
+            log.debug("doctor with id {} and a patient with id {} from mismatch organizations", doctorId, patient.getPersonId());
+            throw new OrganizationMismatchException("Patient is not affiliated with the doctor's medical organization");
         }
-
-        PatientShortDto patientShortDto = patientMapper.toPatientShortDto(patient, null);
+        PersonShortDto personShortDto = null;
+        PositionShortDto positionShortDto = null;
+        PatientShortDto patientShortDto = patientMapper.toPatientShortDto(patient, personShortDto);
         DiseaseDepShortDto diseaseDepShortDto = diseaseDepMapper.getDiseaseDepShortDto(appeal.getDiseaseDep());
-        DoctorShortDto doctorShort = DoctorShortDto
-                .builder()
-                .doctorId(doctorId)
-                .person(null)
-                .position(null)
-                .build();
-
-        List<VisitFullDto> visitDtos = appeal.getVisits().stream()
-                .map(visit -> {
-                    List<MedicalServiceDepFullDto> serviceDtos = visit.getMedicalServicesDep().stream()
-                            .map(service -> new MedicalServiceDepFullDto(
-                                    service.getId(),
-                                    service.getMedicalService().getMedicalServiceId(),
-                                    service.getMedicalService().getName(),
-                                    service.getMedicalService().getIdentifier(),
-                                    null,
-                                    service.getUsableStatus()
-                            ))
-                            .toList();
-
-                    return new VisitFullDto(
-                            visit.getId(),
-                            visit.getVisitTime(),
-                            doctorShort,
-                            serviceDtos
-                    );
-                })
-                .toList();
-
-        return new GetAppealFullInfoResp(appealId, appeal.getStatus(), patientShortDto, diseaseDepShortDto, visitDtos);
+        DoctorShortDto doctorShortDto = doctorMapper.toDoctorShortDto(doctorId, personShortDto, positionShortDto);
+        List<VisitFullDto> visitFullDto = visitBusinessService.getVisitsFullDto(appeal.getVisits(), doctorShortDto);
+        GetAppealFullInfoResp response = new GetAppealFullInfoResp(appealId, appeal.getStatus(), patientShortDto, diseaseDepShortDto, visitFullDto);
+        log.debug("[getAppealFullInfo] Response: {}", response);
+        return response;
     }
 
     /*

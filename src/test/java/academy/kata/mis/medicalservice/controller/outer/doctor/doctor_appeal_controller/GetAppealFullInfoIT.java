@@ -123,7 +123,7 @@ public class GetAppealFullInfoIT extends ContextIT {
                 .andExpect(jsonPath("$.visits[0].medicalServicesDep").isArray())
                 .andExpect(jsonPath("$.visits[0].medicalServicesDep.length()", Is.is(1)))
                 .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].serviceDepId", Is.is(200)))
-                .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].serviceId", Is.is(500))) // ← исправлено!
+                .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].serviceId", Is.is(500)))
                 .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].name", Is.is("Приём")))
                 .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].identifier", Is.is("CONS-001")))
                 .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].money").value(nullValue())) // ← null
@@ -136,6 +136,7 @@ public class GetAppealFullInfoIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
     }
 
+    // обращение не существует
     @Test
     void getAppealFullInfo_appealNotFound() throws Exception {
         setupValidJwt();
@@ -169,6 +170,7 @@ public class GetAppealFullInfoIT extends ContextIT {
 
     }
 
+    // доктор не существует
     @Test
     void getAppealFullInfo_doctorNotFound() throws Exception {
         setupValidJwt();
@@ -185,6 +187,7 @@ public class GetAppealFullInfoIT extends ContextIT {
 
     }
 
+    // авторизованный пользователь не является переданным доктором
     @Test
     void getAppealFullInfo_doctorMismatch() throws Exception {
 
@@ -225,6 +228,7 @@ public class GetAppealFullInfoIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
     }
 
+    // доктор и пациент из обращения не из одной организации
     @Test
     void getAppealFullInfo_differentMedicalOrganizations() throws Exception {
         setupValidJwt();

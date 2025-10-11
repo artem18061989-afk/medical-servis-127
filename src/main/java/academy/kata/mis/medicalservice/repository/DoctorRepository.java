@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface DoctorRepository extends JpaRepository<Doctor, Long> {
@@ -64,4 +65,10 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     List<Doctor> getActiveDoctorsForPeriod(
             @Param("startTime") LocalDateTime startTime,
             @Param("endTime") LocalDateTime endTime);
+
+    @Query("SELECT d FROM Doctor d " +
+            "LEFT JOIN FETCH d.department dep " +
+            "LEFT JOIN FETCH dep.medicalOrganization " +
+            "WHERE d.employeeId = :doctorId")
+    Optional<Doctor> findWithDepartmentAndMedicalOrganization(@Param("doctorId") Long doctorId);
 }

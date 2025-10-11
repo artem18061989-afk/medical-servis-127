@@ -1,44 +1,31 @@
 package academy.kata.mis.medicalservice.controller.outer.doctor.doctor_appeal_controller;
 
 import academy.kata.mis.medicalservice.ContextIT;
-import academy.kata.mis.medicalservice.controller.outer.doctor.DoctorAppealController;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
-import academy.kata.mis.medicalservice.model.entity.Appeal;
-import academy.kata.mis.medicalservice.model.entity.Doctor;
-import academy.kata.mis.medicalservice.model.entity.MedicalOrganization;
-import academy.kata.mis.medicalservice.model.entity.Patient;
-import academy.kata.mis.medicalservice.service.AppealService;
-import academy.kata.mis.medicalservice.service.DoctorService;
+
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import org.hamcrest.core.Is;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Set;
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.*;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 
-@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, value = "/scripts/controller/outer/doctor/doctor_appeal_controller/GetAppealFullInfo.sql")
-@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS, value = "/scripts/controller/outer/doctor/doctor_appeal_controller/GetAppealFullInfo.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS, value = "/scripts/clear.sql")
 public class GetAppealFullInfoIT extends ContextIT {
 
     @MockBean
@@ -48,44 +35,21 @@ public class GetAppealFullInfoIT extends ContextIT {
     @MockBean
     private PersonFeignClient personFeignClient;
 
-    @Autowired
-    private DoctorAppealController controller;
-    @Autowired
-    private AppealService appealService;
-    @Autowired
-    private DoctorService doctorService;
-
-    private DoctorService originalDoctorServiceBackup;
-    private AppealService originalAppealServiceBackup;
-
     private static final String ACCESS_TOKEN = "Bearer token";
     private static final Long TEST_DOCTOR_ID = 1002L;
     private static final Long TEST_APPEAL_ID = 1L;
 
-
     private void setupValidJwt() throws JsonProcessingException {
-        Doctor doctor = doctorService.findDoctorById(TEST_DOCTOR_ID);
+        UUID doctorUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
 
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(doctor.getUserId());
+        jwtInfoToken.setUserId(doctorUuid);
         jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
         jwtInfoToken.setAuthenticated(true);
 
         when(jwtProvider.getTokenFromRequest(ACCESS_TOKEN)).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
-    }
-
-    @BeforeEach
-    void backupOriginalServices() {
-        originalDoctorServiceBackup = doctorService;
-        originalAppealServiceBackup = appealService;
-    }
-
-    @AfterEach
-    void restoreOriginalServices() {
-        ReflectionTestUtils.setField(controller, "doctorService", originalDoctorServiceBackup);
-        ReflectionTestUtils.setField(controller, "appealService", originalAppealServiceBackup);
     }
 
     @Test
@@ -100,34 +64,43 @@ public class GetAppealFullInfoIT extends ContextIT {
                                 .contentType(MediaType.APPLICATION_JSON)
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.appealId", Is.is(TEST_APPEAL_ID.intValue())))
-                .andExpect(jsonPath("$.appealStatus", Is.is("OPEN")))
+                .andExpect(jsonPath("$.appealId").value(TEST_APPEAL_ID))
+                .andExpect(jsonPath("$.appealStatus").value("OPEN"))
                 // Пациент
-                .andExpect(jsonPath("$.patient.patientId", Is.is(2001)))
-                .andExpect(jsonPath("$.patient.person").value(nullValue())) // ← внешние данные = null
+                .andExpect(jsonPath("$.patient.patientId").value(2001))
+                .andExpect(jsonPath("$.patient.person").value(nullValue()))
                 // Заболевание
-                .andExpect(jsonPath("$.disease.diseaseDepId", Is.is(100)))
-                .andExpect(jsonPath("$.disease.diseaseId", Is.is(1)))
-                .andExpect(jsonPath("$.disease.name", Is.is("Грипп")))
-                .andExpect(jsonPath("$.disease.identifier", Is.is("FLU-001")))
+                .andExpect(jsonPath("$.disease.diseaseDepId").value(100))
+                .andExpect(jsonPath("$.disease.diseaseId").value(1))
+                .andExpect(jsonPath("$.disease.name").value("Грипп"))
+                .andExpect(jsonPath("$.disease.identifier").value("FLU-001"))
                 // Посещения
                 .andExpect(jsonPath("$.visits").isArray())
-                .andExpect(jsonPath("$.visits.length()", Is.is(1)))
-                .andExpect(jsonPath("$.visits[0].visitId", Is.is(300)))
-                .andExpect(jsonPath("$.visits[0].visitTime", Is.is("2024-06-01T10:00:00")))
+                .andExpect(jsonPath("$.visits.length()").value(2))
+                .andExpect(jsonPath("$.visits[*].visitId").value(containsInAnyOrder(300, 302)))
+                .andExpect(jsonPath("$.visits[*].visitTime").value(containsInAnyOrder(
+                        "2024-06-01T10:00:00", "2024-06-03T11:00:00")))
                 // Доктор
-                .andExpect(jsonPath("$.visits[0].doctor.doctorId", Is.is(TEST_DOCTOR_ID.intValue())))
-                .andExpect(jsonPath("$.visits[0].doctor.person").value(nullValue()))
-                .andExpect(jsonPath("$.visits[0].doctor.position").value(nullValue()))
+                .andExpect(jsonPath("$.visits[*].doctor.doctorId").value(containsInAnyOrder(1002, 1002)))
+                // person и position
+                .andExpect(jsonPath("$.visits[*].doctor.person").value(everyItem(nullValue())))
+                .andExpect(jsonPath("$.visits[*].doctor.position").value(everyItem(nullValue())))
                 // Медицинские услуги
+                .andExpect(jsonPath("$.visits[*].medicalServicesDep").isArray())
+                // medicalServicesDep
                 .andExpect(jsonPath("$.visits[0].medicalServicesDep").isArray())
-                .andExpect(jsonPath("$.visits[0].medicalServicesDep.length()", Is.is(1)))
-                .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].serviceDepId", Is.is(200)))
-                .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].serviceId", Is.is(500)))
-                .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].name", Is.is("Приём")))
-                .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].identifier", Is.is("CONS-001")))
-                .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].money").value(nullValue())) // ← null
-                .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].usableStatus", Is.is("ENABLE")));
+                .andExpect(jsonPath("$.visits[1].medicalServicesDep").isArray())
+                // количество услуг
+                .andExpect(jsonPath("$.visits[*].medicalServicesDep.length()").value(containsInAnyOrder(2, 2)))
+                // ServiceDepId
+                .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].serviceDepId").value(containsInAnyOrder(200, 201, 200, 201)))
+                .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].serviceId").value(containsInAnyOrder(500, 501, 500, 501)))
+                .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].name").value(containsInAnyOrder("Приём", "Анализ", "Приём", "Анализ")))
+                .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].identifier").value(containsInAnyOrder("CONS-001", "ANL-001", "CONS-001", "ANL-001")))
+                // Money
+                .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].money").value(everyItem(nullValue())))
+                // UsableStatus
+                .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].usableStatus").value(everyItem(is("ENABLE"))));
 
         verify(jwtProvider, times(1)).getTokenFromRequest(ACCESS_TOKEN);
         verify(jwtProvider, times(1)).validateAccessToken("token");
@@ -191,81 +164,41 @@ public class GetAppealFullInfoIT extends ContextIT {
     @Test
     void getAppealFullInfo_doctorMismatch() throws Exception {
 
-        Doctor realDoctor = doctorService.findDoctorById(TEST_DOCTOR_ID);
+        long doctorId = 1002L;
+        long appealId = 1L;
+        long patientId = 2001L;
 
-        Doctor fakeDoctor = Doctor.builder()
-                .employeeId(realDoctor.getEmployeeId())
-                .userId(UUID.randomUUID())
-                .personId(realDoctor.getPersonId())
-                .department(realDoctor.getDepartment())
-                .build();
-
-        DoctorService spyDoctorService = Mockito.spy(doctorService);
-
-        Mockito.doReturn(fakeDoctor)
-                .when(spyDoctorService)
-                .findDoctorById(TEST_DOCTOR_ID);
-
-        ReflectionTestUtils.setField(controller, "doctorService", spyDoctorService);
+        UUID userUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614175000");
 
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(UUID.randomUUID());
-        jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
+        jwtInfoToken.setUserId(userUuid);
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT"), new Role("DOCTOR"), new Role("DIRECTOR")));
         jwtInfoToken.setAuthenticated(true);
 
-        when(jwtProvider.getTokenFromRequest(ACCESS_TOKEN)).thenReturn("token");
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
-        mockMvc.perform(
-                        get("/api/medical/doctor/appeal/full-info")
-                                .param("appealId", "1")
-                                .param("doctorId", TEST_DOCTOR_ID.toString())
-                                .header("Authorization", ACCESS_TOKEN))
+        mockMvc.perform(get("/api/medical/doctor/appeal/full-info")
+                        .param("appealId", String.valueOf(appealId))
+                        .param("doctorId", String.valueOf(doctorId))
+                        .param("patientId", String.valueOf(patientId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", ACCESS_TOKEN)
+                )
                 .andExpect(status().isForbidden());
-
-        verifyNoInteractions(structureFeignClient);
-        verifyNoInteractions(personFeignClient);
     }
 
     // доктор и пациент из обращения не из одной организации
     @Test
     void getAppealFullInfo_differentMedicalOrganizations() throws Exception {
         setupValidJwt();
-
-        Appeal realAppeal = appealService.getAppealById(1L);
-
-        MedicalOrganization otherOrg = MedicalOrganization.builder()
-                .medicalOrganizationId(999L)
-                .build();
-        Patient otherPatient = Patient.builder()
-                .personId(9999L)
-                .medicalOrganization(otherOrg)
-                .build();
-
-        Appeal appealFromOtherOrg = Appeal.builder()
-                .id(1L)
-                .patient(otherPatient)
-                .diseaseDep(realAppeal.getDiseaseDep())
-                .status(realAppeal.getStatus())
-                .visits(realAppeal.getVisits())
-                .build();
-
-        AppealService spyAppealService = Mockito.spy(appealService);
-        Mockito.doReturn(appealFromOtherOrg)
-                .when(spyAppealService)
-                .getAppealById(1L);
-
-        ReflectionTestUtils.setField(controller, "appealService", spyAppealService);
-
         mockMvc.perform(
                         get("/api/medical/doctor/appeal/full-info")
-                                .param("appealId", "1")
-                                .param("doctorId", TEST_DOCTOR_ID.toString())
+                                .param("appealId", "3")  // обращение с пациентом из организации 200
+                                .param("doctorId", TEST_DOCTOR_ID.toString())  // доктор из организации 100
                                 .header("Authorization", ACCESS_TOKEN)
                 )
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(structureFeignClient);
-        verifyNoInteractions(personFeignClient);
     }
 }

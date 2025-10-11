@@ -23,4 +23,6 @@ public interface AppealService {
     Set<LocalDateTime> findVisitTimesByAppealId(Long appealId);
 
     List<Long> findAppealIdsNotBelongingToOrganization(Set<Long> appealIds, Long organizationId);
+
+    Appeal getAppealByIdWithFullVisitDetails(Long appealId);
 }

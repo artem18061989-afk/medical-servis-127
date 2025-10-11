@@ -10,7 +10,9 @@ import java.util.UUID;
 
 public interface DoctorService {
     List<Doctor> findAllByUserIdWithDepAndMed(UUID userId);
+
     Optional<Doctor> findDoctorByEmployeeId(Long employeeId);
+
     Doctor findDoctorById(long doctorId);
 
     List<Long> getDoctorsIdsByUserId(UUID userId);
@@ -22,4 +24,6 @@ public interface DoctorService {
     Doctor getDoctorByEmployeeIdWithMedOrg(Long doctorId);
 
     List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(LocalDateTime startInc, LocalDateTime endInc);
+
+    Doctor getDoctorWithDepartmentAndMedicalOrganization(Long doctorId);
 }

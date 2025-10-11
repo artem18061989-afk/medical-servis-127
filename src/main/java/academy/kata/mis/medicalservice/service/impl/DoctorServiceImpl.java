@@ -7,6 +7,7 @@ import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.model.exception.DoctorNotFoundException;
 import academy.kata.mis.medicalservice.model.exception.EmployeeStatusException;
 import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.repository.DoctorRepository;
@@ -110,5 +111,11 @@ public class DoctorServiceImpl implements DoctorService {
                     .visits(visitDtos)
                     .build();
         }).toList();
+    }
+
+    @Override
+    public Doctor getDoctorWithDepartmentAndMedicalOrganization(Long doctorId) {
+        return doctorRepository.findWithDepartmentAndMedicalOrganization(doctorId)
+                .orElseThrow(() -> new DoctorNotFoundException("Doctor not found with id: " + doctorId));
     }
 }

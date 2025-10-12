@@ -7,6 +7,7 @@ import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
 import academy.kata.mis.medicalservice.model.exception.EmployeeStatusException;
 import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.repository.DoctorRepository;

@@ -1,0 +1,11 @@
+package academy.kata.mis.medicalservice.service;
+
+import academy.kata.mis.medicalservice.dto.contract.chief.CreateDiseaseDepResp;
+import academy.kata.mis.medicalservice.dto.contract.chief.DeleteDiseaseDepResp;
+import academy.kata.mis.medicalservice.model.enums.UsableStatus;
+
+public interface ChiefDiseaseDepBusinessService {
+    CreateDiseaseDepResp createOrUpdateDiseaseDep(Long doctorId, Long diseaseId, UsableStatus usableStatus);
+
+    DeleteDiseaseDepResp deleteDiseaseDep(Long doctorId, Long departmentId, Long diseaseDepId);
+}

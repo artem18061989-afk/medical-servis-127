@@ -1,7 +1,11 @@
 package academy.kata.mis.medicalservice.service.impl;
 
 import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepDto;
+import academy.kata.mis.medicalservice.model.entity.Department;
+import academy.kata.mis.medicalservice.model.entity.DiseaseDep;
+import academy.kata.mis.medicalservice.model.entity.directory.Disease;
 import academy.kata.mis.medicalservice.model.enums.UsableStatus;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.repository.DiseaseDepRepository;
 import academy.kata.mis.medicalservice.service.DiseaseDepService;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -22,8 +28,51 @@ public class DiseaseDepServiceImpl implements DiseaseDepService {
                                                String identifier,
                                                UsableStatus usableStatus,
                                                Pageable pageable) {
-
         return diseaseDepRepository.findByFilters(departmentId, diseaseName,
                 identifier, usableStatus, pageable);
+    }
+
+    @Override
+    public boolean existsByDepartmentAndDisease(Long departmentId, Long diseaseId) {
+        return diseaseDepRepository.existsByDepartmentIdAndDiseaseId(departmentId, diseaseId);
+    }
+
+    @Override
+    public DiseaseDep createDiseaseDep(Department department, Disease disease, UsableStatus usableStatus) {
+        DiseaseDep diseaseDep = new DiseaseDep();
+        diseaseDep.setDepartment(department);
+        diseaseDep.setDisease(disease);
+        diseaseDep.setUsableStatus(usableStatus);
+        return diseaseDepRepository.save(diseaseDep);
+    }
+
+    @Override
+    public DiseaseDep findByIdAndDepartmentId(Long diseaseDepId, Long departmentId) {
+        return diseaseDepRepository.findByIdAndDepartmentId(diseaseDepId, departmentId)
+                .orElseThrow(() -> new NotFoundException(
+                        "DiseaseDep not found with id: " + diseaseDepId
+                                + " and departmentId: " + departmentId
+                ));
+    }
+
+    @Override
+    public void deleteDiseaseDep(DiseaseDep diseaseDep) {
+        diseaseDepRepository.delete(diseaseDep);
+    }
+
+    @Override
+    public boolean hasActiveAppeals(Long diseaseDepId) {
+        // Заглушка для 1 этапа
+        return false;
+    }
+
+    @Override
+    public Optional<DiseaseDep> findByDepartmentAndDisease(Long departmentId, Long diseaseId) {
+        return diseaseDepRepository.findByDepartmentIdAndDiseaseId(departmentId, diseaseId);
+    }
+
+    @Override
+    public DiseaseDep save(DiseaseDep diseaseDep) {
+        return diseaseDepRepository.save(diseaseDep);
     }
 }

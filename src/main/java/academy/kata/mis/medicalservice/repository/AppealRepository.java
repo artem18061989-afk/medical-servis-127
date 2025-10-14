@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public interface AppealRepository extends JpaRepository<Appeal, Long> {
@@ -29,11 +30,21 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
     Set<LocalDateTime> findVisitTimesByAppealId(@Param("appealId") Long appealId);
 
     @Query("SELECT a.id FROM Appeal a " +
-           "JOIN a.patient p " +
-           "WHERE a.id IN :appealIds " +
-           "AND p.medicalOrganization.medicalOrganizationId != :organizationId")
+            "JOIN a.patient p " +
+            "WHERE a.id IN :appealIds " +
+            "AND p.medicalOrganization.medicalOrganizationId != :organizationId")
     List<Long> findAppealIdsNotBelongingToOrganization(
             @Param("appealIds") Set<Long> appealIds,
             @Param("organizationId") Long organizationId);
+
+    @Query("SELECT DISTINCT a FROM Appeal a " +
+            "LEFT JOIN FETCH a.diseaseDep " +
+            "LEFT JOIN FETCH a.patient p " +
+            "LEFT JOIN FETCH p.medicalOrganization " +
+            "LEFT JOIN FETCH a.visits v " +
+            "LEFT JOIN FETCH v.medicalServicesDep msd " +
+            "LEFT JOIN FETCH msd.medicalService ms " +
+            "WHERE a.id = :id")
+    Optional<Appeal> findByIdWithFullVisitDetails(@Param("id") Long appealId);
 }
 

@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.service.impl;
 
 import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
+import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
 import academy.kata.mis.medicalservice.repository.AppealRepository;
 import academy.kata.mis.medicalservice.service.AppealService;
 import lombok.RequiredArgsConstructor;
@@ -42,5 +43,11 @@ public class AppealServiceImpl implements AppealService {
     @Override
     public List<Long> findAppealIdsNotBelongingToOrganization(Set<Long> appealIds, Long organizationId) {
         return appealRepository.findAppealIdsNotBelongingToOrganization(appealIds, organizationId);
+    }
+
+    @Override
+    public Appeal getAppealByIdWithFullVisitDetails(Long appealId) {
+        return appealRepository.findByIdWithFullVisitDetails(appealId)
+                .orElseThrow(() -> new AppealNotFoundException("Appeal not found with id: " + appealId));
     }
 }

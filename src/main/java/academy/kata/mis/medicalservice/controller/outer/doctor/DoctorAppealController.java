@@ -5,10 +5,18 @@ import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
+import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
+import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
+import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.mapper.DiseaseDepMapper;
+import academy.kata.mis.medicalservice.mapper.DoctorMapper;
+import academy.kata.mis.medicalservice.mapper.PatientMapper;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
@@ -223,9 +231,34 @@ public class DoctorAppealController {
       - необходимо вернуть полную информацию об обращении пациента
       - в mis_structure_service у Employee статус сотрудника EmployeeStatus.WORK
      */
-    public GetAppealFullInfoResp getAppealFullInfo(Long appealId,
-                                                   Long doctorId) {
-        return null;
+    @GetMapping("/full-info")
+    public GetAppealFullInfoResp getAppealFullInfo(@RequestParam Long appealId,
+                                                   @RequestParam Long doctorId,
+                                                   Principal principal) {
+        log.debug("[getAppealFullInfo] Request params: appealId={}, doctorId={}, principalName={}",
+                appealId, doctorId, principal.getName());
+        Appeal appeal = appealService.getAppealByIdWithFullVisitDetails(appealId);
+        if (appeal == null) {
+            log.debug("Apperal with id {} not found", doctorId);
+            throw new AppealNotFoundException("Appeal not found");
+        }
+        Doctor doctor = doctorService.getDoctorWithDepartmentAndMedicalOrganization(doctorId);
+        if (doctor == null) {
+            log.debug("Doctor with id {} not found", doctorId);
+            throw new DoctorNotFoundException("Doctor not found");
+        }
+        if (checkDoctorMisMatch(doctor, principal)) {
+            log.debug("doctor with id: {} has been mismatched", doctorId);
+            throw new DoctorMismatchException("Doctor has been mismatched");
+        }
+        Patient patient = appeal.getPatient();
+        if (checkPatientMisMatch(patient, doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId())) {
+            log.debug("doctor with id {} and a patient with id {} from mismatch organizations", doctorId, patient.getPersonId());
+            throw new OrganizationMismatchException("Patient is not affiliated with the doctor's medical organization");
+        }
+        GetAppealFullInfoResp response = appealBusinessService.getAppealFullInfo(doctorId, patient, appeal);
+        log.debug("[getAppealFullInfo] Response: {}", response);
+        return response;
     }
 
     /*

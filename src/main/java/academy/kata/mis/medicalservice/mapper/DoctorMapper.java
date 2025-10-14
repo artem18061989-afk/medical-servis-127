@@ -109,4 +109,8 @@ public class DoctorMapper {
                 .talons(talons)
                 .build();
     }
+
+    public DoctorShortDto toDoctorShortDto(long doctorId, PersonShortDto person, PositionShortDto position) {
+        return new DoctorShortDto(doctorId, person, position);
+    }
 }

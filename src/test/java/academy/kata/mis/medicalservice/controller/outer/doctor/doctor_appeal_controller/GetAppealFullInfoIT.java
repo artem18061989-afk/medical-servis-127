@@ -3,9 +3,16 @@ package academy.kata.mis.medicalservice.controller.outer.doctor.doctor_appeal_co
 import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
+import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
+import academy.kata.mis.medicalservice.dto.entity.price.PriceByServiceAndOrgShortDto;
+import academy.kata.mis.medicalservice.feign.EconomicFeignClient;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.model.enums.Gender;
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.junit.jupiter.api.Test;
@@ -13,6 +20,9 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -34,6 +44,9 @@ public class GetAppealFullInfoIT extends ContextIT {
     private StructureFeignClient structureFeignClient;
     @MockBean
     private PersonFeignClient personFeignClient;
+    @MockBean
+    private EconomicFeignClient economicFeignClient;
+
 
     private static final String ACCESS_TOKEN = "Bearer token";
     private static final Long TEST_DOCTOR_ID = 1002L;
@@ -56,6 +69,28 @@ public class GetAppealFullInfoIT extends ContextIT {
     void getAppealFullInfo_success() throws Exception {
         setupValidJwt();
 
+        GetEmployeeStatusAndPositionShortDtoResp statusDto =
+                new GetEmployeeStatusAndPositionShortDtoResp(EmployeeStatus.WORK,
+                        new PositionShortDto(1L, "Терапевт"));
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(TEST_DOCTOR_ID))
+                .thenReturn(statusDto);
+
+        PersonShortDto patientPersonDto = new PersonShortDto(2001L, "Анна", "Петрова",
+                "Сергеевна", Gender.FEMALE, LocalDate.of(1992, 7, 17));
+        PersonShortDto doctorPersonDto = new PersonShortDto(1002L, "Иван", "Иванов",
+                "Иванович", Gender.MALE, LocalDate.of(1990, 5, 15));
+        when(personFeignClient.getPersonShortDto(eq(1002L))).thenReturn(doctorPersonDto);
+        when(personFeignClient.getPersonShortDto(eq(2001L))).thenReturn(patientPersonDto);
+
+        List<PriceByServiceAndOrgShortDto> prices = List.of(
+                new PriceByServiceAndOrgShortDto(500L, new BigDecimal("1500.00"),
+                        LocalDate.of(2023,06,01),null),
+                new PriceByServiceAndOrgShortDto(501L, new BigDecimal("800.50"),
+                        LocalDate.of(2021,06,01),LocalDate.of(2025,06,01))
+        );
+        when(economicFeignClient.getPricesByServiceAndOrg(any()))
+                .thenReturn(prices);
+
         mockMvc.perform(
                         get("/api/medical/doctor/appeal/full-info")
                                 .param("appealId", TEST_APPEAL_ID.toString())
@@ -68,7 +103,9 @@ public class GetAppealFullInfoIT extends ContextIT {
                 .andExpect(jsonPath("$.appealStatus").value("OPEN"))
                 // Пациент
                 .andExpect(jsonPath("$.patient.patientId").value(2001))
-                .andExpect(jsonPath("$.patient.person").value(nullValue()))
+                .andExpect(jsonPath("$.patient.person.firstName").value("Анна"))
+                .andExpect(jsonPath("$.patient.person.lastName").value("Петрова"))
+                .andExpect(jsonPath("$.patient.person.patronymic").value("Сергеевна"))
                 // Заболевание
                 .andExpect(jsonPath("$.disease.diseaseDepId").value(100))
                 .andExpect(jsonPath("$.disease.diseaseId").value(1))
@@ -83,8 +120,10 @@ public class GetAppealFullInfoIT extends ContextIT {
                 // Доктор
                 .andExpect(jsonPath("$.visits[*].doctor.doctorId").value(containsInAnyOrder(1002, 1002)))
                 // person и position
-                .andExpect(jsonPath("$.visits[*].doctor.person").value(everyItem(nullValue())))
-                .andExpect(jsonPath("$.visits[*].doctor.position").value(everyItem(nullValue())))
+                .andExpect(jsonPath("$.visits[*].doctor.person.firstName").value(everyItem(is("Иван"))))
+                .andExpect(jsonPath("$.visits[*].doctor.person.lastName").value(everyItem(is("Иванов"))))
+                .andExpect(jsonPath("$.visits[*].doctor.person.patronymic").value(everyItem(is("Иванович"))))
+                .andExpect(jsonPath("$.visits[*].doctor.position.positionName").value(everyItem(is("Терапевт"))))
                 // Медицинские услуги
                 .andExpect(jsonPath("$.visits[*].medicalServicesDep").isArray())
                 // medicalServicesDep
@@ -98,15 +137,17 @@ public class GetAppealFullInfoIT extends ContextIT {
                 .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].name").value(containsInAnyOrder("Приём", "Анализ", "Приём", "Анализ")))
                 .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].identifier").value(containsInAnyOrder("CONS-001", "ANL-001", "CONS-001", "ANL-001")))
                 // Money
-                .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].money").value(everyItem(nullValue())))
+                .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].money").value(containsInAnyOrder(1500.00, 800.50, 1500.00, 800.50)))
                 // UsableStatus
                 .andExpect(jsonPath("$.visits[*].medicalServicesDep[*].usableStatus").value(everyItem(is("ENABLE"))));
 
         verify(jwtProvider, times(1)).getTokenFromRequest(ACCESS_TOKEN);
         verify(jwtProvider, times(1)).validateAccessToken("token");
         verify(jwtProvider, times(1)).getAuthentication("token");
-        verifyNoInteractions(structureFeignClient);
-        verifyNoInteractions(personFeignClient);
+        verify(structureFeignClient, times(1)).getEmployeeStatusAndPositionShortDtoByEmployeeId(TEST_DOCTOR_ID);
+        verify(personFeignClient, times(1)).getPersonShortDto(eq(1002L)); // доктор
+        verify(personFeignClient, times(1)).getPersonShortDto(eq(2001L)); // пациент
+        verify(economicFeignClient, times(1)).getPricesByServiceAndOrg(any());
     }
 
     // обращение не существует
@@ -123,6 +164,7 @@ public class GetAppealFullInfoIT extends ContextIT {
                 .andExpect(status().isNotFound());
         verifyNoInteractions(structureFeignClient);
         verifyNoInteractions(personFeignClient);
+        verifyNoInteractions(economicFeignClient);
     }
 
     @Test
@@ -157,6 +199,7 @@ public class GetAppealFullInfoIT extends ContextIT {
                 .andExpect(status().isNotFound());
         verifyNoInteractions(structureFeignClient);
         verifyNoInteractions(personFeignClient);
+        verifyNoInteractions(economicFeignClient);
 
     }
 
@@ -201,4 +244,30 @@ public class GetAppealFullInfoIT extends ContextIT {
                 )
                 .andExpect(status().isForbidden());
     }
+
+    // в mis_structure_service у Employee статус сотрудника EmployeeStatus.FIRED
+    @Test
+    void getAppealFullInfo_doctorNotWorkingStatus() throws Exception {
+        setupValidJwt();
+
+        GetEmployeeStatusAndPositionShortDtoResp testStatusDto =
+                new GetEmployeeStatusAndPositionShortDtoResp(
+                        EmployeeStatus.FIRED,
+                        null
+                );
+        when(structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(TEST_DOCTOR_ID))
+                .thenReturn(testStatusDto);
+
+        mockMvc.perform(
+                        get("/api/medical/doctor/appeal/full-info")
+                                .param("appealId", TEST_APPEAL_ID.toString())
+                                .param("doctorId", TEST_DOCTOR_ID.toString())
+                                .header("Authorization", ACCESS_TOKEN)
+                                .contentType(MediaType.APPLICATION_JSON)
+                )
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(personFeignClient);
+        verifyNoInteractions(economicFeignClient);
+    }
+
 }

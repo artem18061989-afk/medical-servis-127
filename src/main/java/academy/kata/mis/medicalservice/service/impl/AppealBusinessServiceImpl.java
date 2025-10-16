@@ -3,20 +3,28 @@ package academy.kata.mis.medicalservice.service.impl;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetAppealFullInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetAppealInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
+import academy.kata.mis.medicalservice.dto.contract.service.MedicalServiceOrgRequest;
 import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
+import academy.kata.mis.medicalservice.dto.entity.price.PriceByServiceAndOrgShortDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
+import academy.kata.mis.medicalservice.feign.EconomicFeignClient;
+import academy.kata.mis.medicalservice.feign.PersonFeignClient;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.mapper.*;
 import academy.kata.mis.medicalservice.model.entity.*;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
+import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
 import academy.kata.mis.medicalservice.service.AppealBusinessService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.time.LocalDate;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -27,6 +35,9 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     private final PatientMapper patientMapper;
     private final DoctorMapper doctorMapper;
     private final VisitMapper visitMapper;
+    private final EconomicFeignClient economicFeignClient;
+    private final StructureFeignClient structureFeignClient;
+    private final PersonFeignClient personFeignClient;
 
     @Override
     public GetAppealInfoResp getAppealInfo(Doctor doctor, Patient patient, Appeal appeal, List<PersonShortDto> personShorts, GetEmployeeStatusAndPositionShortDtoResp statusAndPosition) {
@@ -36,15 +47,71 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     }
 
     @Override
-    public GetAppealFullInfoResp getAppealFullInfo(Long doctorId, Patient patient, Appeal appeal) {
-        PersonShortDto personShortDto = null;
-        PositionShortDto positionShortDto = null;
+    public GetAppealFullInfoResp getAppealFullInfo(Doctor doctor, Patient patient, Appeal appeal) {
 
-        DoctorShortDto doctorShortDto = doctorMapper.toDoctorShortDto(doctorId, personShortDto, positionShortDto);
+        Long orgId = doctor.getDepartment()
+                .getMedicalOrganization().getMedicalOrganizationId();
+
+        GetEmployeeStatusAndPositionShortDtoResp employeeStatusAndPositionShortDto =
+                structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctor.getEmployeeId());
+        if (employeeStatusAndPositionShortDto.status().equals(EmployeeStatus.FIRED)) {
+            log.debug("[getAppealFullInfo]doctor with id {} is FIRED", doctor.getEmployeeId());
+            throw new BusinessValidationException("doctor with is FIRED");
+        }
+        PositionShortDto positionShortDto = employeeStatusAndPositionShortDto.positionShortDto();
+
+        PersonShortDto doctorPersonShortDto = personFeignClient.getPersonShortDto(doctor.getPersonId());
+        PersonShortDto patientPersonShortDto = personFeignClient.getPersonShortDto(patient.getPersonId());
+
+        List<PriceByServiceAndOrgShortDto> prices = economicFeignClient
+                .getPricesByServiceAndOrg(getRequests(appeal.getVisits(),
+                        orgId, appeal.getCreateDate(), appeal.getCloseDate()));
+
+        DoctorShortDto doctorShortDto = doctorMapper.toDoctorShortDto(doctor.getEmployeeId(), doctorPersonShortDto, positionShortDto);
         DiseaseDepShortDto diseaseDepShortDto = diseaseDepMapper.getDiseaseDepShortDto(appeal.getDiseaseDep());
-        PatientShortDto patientShortDto = patientMapper.toPatientShortDto(patient, personShortDto);
-        List<VisitFullDto> visits = visitMapper.getVisitsFullDto(appeal.getVisits(), doctorShortDto);
+        PatientShortDto patientShortDto = patientMapper.toPatientShortDto(patient, patientPersonShortDto);
 
-        return new GetAppealFullInfoResp(appeal.getId(), appeal.getStatus(), patientShortDto, diseaseDepShortDto, visits);
+        List<VisitFullDto> visits = visitMapper.getVisitsFullDto(appeal.getVisits(), doctorShortDto, prices, orgId);
+
+        GetAppealFullInfoResp response = new GetAppealFullInfoResp(appeal.getId(), appeal.getStatus(),
+                patientShortDto, diseaseDepShortDto, visits);
+        log.debug("[getAppealFullInfo] response: {}", response);
+        return response;
+    }
+
+    private MedicalServiceOrgRequest getRequests(Set<Visit> visits, Long orgId, LocalDate createDate, LocalDate closeDate) {
+        Set<Long> medicalServiceIds = new HashSet<>();
+        if (visits == null || visits.isEmpty()) {
+            log.debug("[getRequests] Visits must not be null or empty");
+            throw new BusinessValidationException("Visits must not be null or empty");
+        }
+        for (Visit visit : visits) {
+            if (visit == null) {
+                log.debug("[getRequests] Null visit found in visits set");
+                throw new BusinessValidationException("Visit must not be null");
+            }
+            List<MedicalServiceDep> deps = visit.getMedicalServicesDep();
+            if (deps == null) {
+                log.debug("[getRequests] Medical services list is null in visit (id={})", visit.getId());
+                throw new BusinessValidationException("Medical services in visit must not be null");
+            }
+            for (MedicalServiceDep dep : deps) {
+                if (dep == null) {
+                    log.debug("[getRequests] Null MedicalServiceDep found in visit (id={})", visit.getId());
+                    throw new BusinessValidationException("MedicalServiceDep must not be null");
+                }
+                Long serviceId = dep.getMedicalService().getMedicalServiceId();
+                medicalServiceIds.add(serviceId);
+            }
+        }
+
+        return MedicalServiceOrgRequest.builder()
+                .orgId(orgId)
+                .medicalServiceIds(medicalServiceIds)
+                .createAppeal(createDate)
+                .closeAppeal(closeDate != null
+                        ? closeDate
+                        : LocalDate.now())
+                .build();
     }
 }

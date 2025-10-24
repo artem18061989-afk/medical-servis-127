@@ -27,7 +27,7 @@ public class VisitMapper {
                 .map(visit -> createVisitFullDto(visit, doctorShortDto, prices, orgId))
                 .toList();
     }
-
+    //Создает VisitFullDto с полной информацией о визите
     private VisitFullDto createVisitFullDto(Visit visit, DoctorShortDto doctorShortDto,
                                             List<PriceByServiceAndOrgShortDto> prices,
                                             Long orgId) {
@@ -49,7 +49,7 @@ public class VisitMapper {
                 medicalServiceDtos
         );
     }
-
+    //Создает MedicalServiceDepFullDto с полной информацией об услуге отделения, включая актуальную цену
     private MedicalServiceDepFullDto createMedicalServiceDepFullDto(MedicalServiceDep serviceDep,
                                                                     List<PriceByServiceAndOrgShortDto> prices,
                                                                     Long orgId, LocalDate visitDate) {

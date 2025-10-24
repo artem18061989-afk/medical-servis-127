@@ -56,7 +56,7 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
                 structureFeignClient.getEmployeeStatusAndPositionShortDtoByEmployeeId(doctor.getEmployeeId());
         if (employeeStatusAndPositionShortDto.status().equals(EmployeeStatus.FIRED)) {
             log.debug("[getAppealFullInfo]doctor with id {} is FIRED", doctor.getEmployeeId());
-            throw new BusinessValidationException("doctor with is FIRED");
+            throw new BusinessValidationException("doctor is FIRED");
         }
         PositionShortDto positionShortDto = employeeStatusAndPositionShortDto.positionShortDto();
 

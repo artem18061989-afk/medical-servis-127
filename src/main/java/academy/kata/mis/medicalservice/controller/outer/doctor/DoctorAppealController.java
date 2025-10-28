@@ -5,18 +5,10 @@ import academy.kata.mis.auditclient.enums.EventType;
 import academy.kata.mis.auditclient.enums.Status;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.medicalservice.dto.contract.doctor.*;
-import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
-import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
-import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
-import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
-import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
-import academy.kata.mis.medicalservice.mapper.DiseaseDepMapper;
-import academy.kata.mis.medicalservice.mapper.DoctorMapper;
-import academy.kata.mis.medicalservice.mapper.PatientMapper;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
@@ -256,7 +248,7 @@ public class DoctorAppealController {
             log.debug("doctor with id {} and a patient with id {} from mismatch organizations", doctorId, patient.getPersonId());
             throw new OrganizationMismatchException("Patient is not affiliated with the doctor's medical organization");
         }
-        GetAppealFullInfoResp response = appealBusinessService.getAppealFullInfo(doctorId, patient, appeal);
+        GetAppealFullInfoResp response = appealBusinessService.getAppealFullInfo(doctor, patient, appeal);
         log.debug("[getAppealFullInfo] Response: {}", response);
         return response;
     }

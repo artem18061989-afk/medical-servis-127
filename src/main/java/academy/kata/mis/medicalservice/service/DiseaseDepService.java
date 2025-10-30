@@ -25,7 +25,7 @@ public interface DiseaseDepService {
 
     void deleteDiseaseDep(DiseaseDep diseaseDep);
 
-    boolean hasActiveAppeals(Long diseaseDepId); // заглушка для 1 этапа
+    boolean hasAnyAppeals(Long diseaseDepId);
 
     Optional<DiseaseDep> findByDepartmentAndDisease(Long departmentId, Long diseaseId);
 

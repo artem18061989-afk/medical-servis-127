@@ -6,6 +6,7 @@ import academy.kata.mis.medicalservice.model.entity.DiseaseDep;
 import academy.kata.mis.medicalservice.model.entity.directory.Disease;
 import academy.kata.mis.medicalservice.model.enums.UsableStatus;
 import academy.kata.mis.medicalservice.model.exception.NotFoundException;
+import academy.kata.mis.medicalservice.repository.AppealRepository;
 import academy.kata.mis.medicalservice.repository.DiseaseDepRepository;
 import academy.kata.mis.medicalservice.service.DiseaseDepService;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import java.util.Optional;
 @Slf4j
 public class DiseaseDepServiceImpl implements DiseaseDepService {
     private final DiseaseDepRepository diseaseDepRepository;
+    private final AppealRepository appealRepository;
 
     @Override
     public Page<DiseaseDepDto> getDiseaseByDep(long departmentId,
@@ -43,16 +45,26 @@ public class DiseaseDepServiceImpl implements DiseaseDepService {
         diseaseDep.setDepartment(department);
         diseaseDep.setDisease(disease);
         diseaseDep.setUsableStatus(usableStatus);
-        return diseaseDepRepository.save(diseaseDep);
+
+        DiseaseDep saved = diseaseDepRepository.save(diseaseDep);
+
+        log.debug("Создан DiseaseDep: id={}, departmentId={}, diseaseId={}, status={}",
+                saved.getId(),
+                department.getDepartmentId(),
+                disease.getDiseaseId(),
+                usableStatus);
+
+        return saved;
     }
 
     @Override
     public DiseaseDep findByIdAndDepartmentId(Long diseaseDepId, Long departmentId) {
         return diseaseDepRepository.findByIdAndDepartmentId(diseaseDepId, departmentId)
-                .orElseThrow(() -> new NotFoundException(
-                        "DiseaseDep not found with id: " + diseaseDepId
-                                + " and departmentId: " + departmentId
-                ));
+                .orElseThrow(() -> {
+                    log.error("DiseaseDep not found with id={} and departmentId={}", diseaseDepId, departmentId);
+                    return new NotFoundException("DiseaseDep not found with id: " + diseaseDepId
+                            + " and departmentId: " + departmentId);
+                });
     }
 
     @Override
@@ -61,9 +73,8 @@ public class DiseaseDepServiceImpl implements DiseaseDepService {
     }
 
     @Override
-    public boolean hasActiveAppeals(Long diseaseDepId) {
-        // Заглушка для 1 этапа
-        return false;
+    public boolean hasAnyAppeals(Long diseaseDepId) {
+        return appealRepository.existsAnyAppealsByDiseaseDepId(diseaseDepId);
     }
 
     @Override

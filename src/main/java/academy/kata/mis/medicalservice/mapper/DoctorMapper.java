@@ -1,5 +1,6 @@
 package academy.kata.mis.medicalservice.mapper;
 
+import academy.kata.mis.medicalservice.dto.contract.doctor.DoctorIdentityDto;
 import academy.kata.mis.medicalservice.dto.entity.department.DepartmentShortDto;
 import academy.kata.mis.medicalservice.dto.entity.department.DepartmentWithDoctorsDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
@@ -12,6 +13,7 @@ import academy.kata.mis.medicalservice.dto.entity.talon.TalonShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetOrganizationNamesWithIds;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -112,5 +114,17 @@ public class DoctorMapper {
 
     public DoctorShortDto toDoctorShortDto(long doctorId, PersonShortDto person, PositionShortDto position) {
         return new DoctorShortDto(doctorId, person, position);
+    }
+
+    public DoctorIdentityDto toDoctorIdentityDto(Doctor doctor,
+                                                 EmployeeStatus status,
+                                                 String positionName) {
+        return DoctorIdentityDto.builder()
+                .employeeId(doctor.getEmployeeId())
+                .userId(doctor.getUserId())
+                .status(status)
+                .positionName(positionName)
+                .departmentId(doctor.getDepartment().getDepartmentId())
+                .build();
     }
 }

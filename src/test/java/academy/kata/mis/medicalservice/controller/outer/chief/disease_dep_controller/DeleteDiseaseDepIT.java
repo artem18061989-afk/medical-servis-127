@@ -3,6 +3,7 @@ package academy.kata.mis.medicalservice.controller.outer.chief.disease_dep_contr
 import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
+import academy.kata.mis.medicalservice.dto.feign.DepartmentChiefAndIoChiefDTO;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
@@ -11,11 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 
-import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -38,55 +37,55 @@ class DeleteDiseaseDepIT extends ContextIT {
 
     private final String accessToken = "Bearer token";
 
-    private void mockStructure(long doctorId, EmployeeStatus status) {
+    private void mockStructure(long doctorId, EmployeeStatus status, long departmentId, boolean isChief) {
         GetEmployeeStatusDto dto = new GetEmployeeStatusDto(doctorId, status.name());
-        when(structureFeignClient.getEmployeeStatusByEmployeeIds(anySet()))
-                .thenReturn(Collections.singletonList(dto));
+        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
+                .thenReturn(dto);
+
+        if (isChief) {
+            when(structureFeignClient.getChiefs(departmentId))
+                    .thenReturn(new DepartmentChiefAndIoChiefDTO(departmentId, doctorId, null));
+        } else {
+            when(structureFeignClient.getChiefs(departmentId))
+                    .thenReturn(new DepartmentChiefAndIoChiefDTO(departmentId, 9999L, null));
+        }
+    }
+
+    private JwtAuthentication buildJwt(UUID userUuid) {
+        JwtAuthentication jwt = new JwtAuthentication();
+        jwt.setUserId(userUuid);
+        jwt.setRoles(Set.of(new Role("CHIEF_DOCTOR")));
+        jwt.setAuthenticated(true);
+        return jwt;
     }
 
     @Test
     void shouldDeleteDiseaseDepSuccessfully() throws Exception {
         UUID userUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
-        JwtAuthentication jwt = new JwtAuthentication();
-        jwt.setUserId(userUuid);
-        jwt.setRoles(Set.of(new Role("CHIEF_DOCTOR")));
-        jwt.setAuthenticated(true);
-
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwt);
+        when(jwtProvider.getAuthentication("token")).thenReturn(buildJwt(userUuid));
 
-        mockStructure(1L, EmployeeStatus.WORK);
+        mockStructure(1L, EmployeeStatus.WORK, 5L, true);
 
-        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete")
-                        .param("doctorId", "1")
-                        .param("departmentId", "5")
-                        .param("diseaseDepId", "200")
+        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete/{doctorId}/{diseaseDepId}", 1, 200)
                         .header("Authorization", accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.diseaseDep.diseaseDepId").value(200))
                 .andExpect(jsonPath("$.diseaseDep.diseaseId").value(100))
-                .andExpect(jsonPath("$.diseaseDep.usableStatus").value("ENABLE"));
+                .andExpect(jsonPath("$.diseaseDep.usableStatus").value("DISABLE"));
     }
 
     @Test
     void shouldFailWhenDoctorNotFound() throws Exception {
         UUID userUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
-        JwtAuthentication jwt = new JwtAuthentication();
-        jwt.setUserId(userUuid);
-        jwt.setRoles(Set.of(new Role("CHIEF_DOCTOR")));
-        jwt.setAuthenticated(true);
-
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwt);
+        when(jwtProvider.getAuthentication("token")).thenReturn(buildJwt(userUuid));
 
-        mockStructure(9999L, EmployeeStatus.WORK);
+        mockStructure(9999L, EmployeeStatus.WORK, 5L, true);
 
-        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete")
-                        .param("doctorId", "9999")
-                        .param("departmentId", "5")
-                        .param("diseaseDepId", "200")
+        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete/{doctorId}/{diseaseDepId}", 9999, 200)
                         .header("Authorization", accessToken))
                 .andExpect(status().isNotFound());
     }
@@ -94,44 +93,28 @@ class DeleteDiseaseDepIT extends ContextIT {
     @Test
     void shouldFailWhenDoctorStatusNotWork() throws Exception {
         UUID userUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
-        JwtAuthentication jwt = new JwtAuthentication();
-        jwt.setUserId(userUuid);
-        jwt.setRoles(Set.of(new Role("CHIEF_DOCTOR")));
-        jwt.setAuthenticated(true);
-
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwt);
+        when(jwtProvider.getAuthentication("token")).thenReturn(buildJwt(userUuid));
 
-        mockStructure(1L, EmployeeStatus.FIRED);
+        mockStructure(1L, EmployeeStatus.FIRED, 5L, true);
 
-        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete")
-                        .param("doctorId", "1")
-                        .param("departmentId", "5")
-                        .param("diseaseDepId", "200")
+        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete/{doctorId}/{diseaseDepId}", 1, 200)
                         .header("Authorization", accessToken))
-                .andExpect(status().isForbidden())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Invalid employee status")));
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Сотрудник не является действующим")));
     }
 
     @Test
     void shouldFailWhenDoctorIdNotMatchPrincipal() throws Exception {
         UUID anotherUserUuid = UUID.fromString("11111111-1111-1111-1111-111111111111");
-        JwtAuthentication jwt = new JwtAuthentication();
-        jwt.setUserId(anotherUserUuid);
-        jwt.setRoles(Set.of(new Role("CHIEF_DOCTOR")));
-        jwt.setAuthenticated(true);
-
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwt);
+        when(jwtProvider.getAuthentication("token")).thenReturn(buildJwt(anotherUserUuid));
 
-        mockStructure(1L, EmployeeStatus.WORK);
+        mockStructure(1L, EmployeeStatus.WORK, 5L, true);
 
-        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete")
-                        .param("doctorId", "1")
-                        .param("departmentId", "5")
-                        .param("diseaseDepId", "200")
+        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete/{doctorId}/{diseaseDepId}", 1, 200)
                         .header("Authorization", accessToken))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Доктор не совпадает")));
@@ -140,45 +123,59 @@ class DeleteDiseaseDepIT extends ContextIT {
     @Test
     void shouldFailWhenDoctorIsNotChiefOfDepartment() throws Exception {
         UUID userUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
-        JwtAuthentication jwt = new JwtAuthentication();
-        jwt.setUserId(userUuid);
-        jwt.setRoles(Set.of(new Role("CHIEF_DOCTOR")));
-        jwt.setAuthenticated(true);
-
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwt);
+        when(jwtProvider.getAuthentication("token")).thenReturn(buildJwt(userUuid));
 
-        mockStructure(1L, EmployeeStatus.WORK);
+        mockStructure(1L, EmployeeStatus.WORK, 5L, false);
 
-        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete")
-                        .param("doctorId", "1")
-                        .param("departmentId", "999")
-                        .param("diseaseDepId", "200")
+        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete/{doctorId}/{diseaseDepId}", 1, 200)
                         .header("Authorization", accessToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("не является заведующим")));
     }
 
     @Test
-    void shouldFailWhenDiseaseDepNotFoundInDepartment() throws Exception {
+    void shouldFailWhenDiseaseDepNotFound() throws Exception {
         UUID userUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
-        JwtAuthentication jwt = new JwtAuthentication();
-        jwt.setUserId(userUuid);
-        jwt.setRoles(Set.of(new Role("CHIEF_DOCTOR")));
-        jwt.setAuthenticated(true);
-
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwt);
+        when(jwtProvider.getAuthentication("token")).thenReturn(buildJwt(userUuid));
 
-        mockStructure(1L, EmployeeStatus.WORK);
+        mockStructure(1L, EmployeeStatus.WORK, 5L, true);
 
-        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete")
-                        .param("doctorId", "1")
-                        .param("departmentId", "5")
-                        .param("diseaseDepId", "9999") // нет такой записи
+        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete/{doctorId}/{diseaseDepId}", 1, 9999)
                         .header("Authorization", accessToken))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldFailWhenDiseaseDepAlreadyDisabled() throws Exception {
+        UUID userUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
+        when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(buildJwt(userUuid));
+
+        mockStructure(1L, EmployeeStatus.WORK, 5L, true);
+
+        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete/{doctorId}/{diseaseDepId}", 1, 202)
+                        .header("Authorization", accessToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("уже отключено")));
+    }
+
+    @Test
+    void shouldFailWhenDiseaseHasAnyAppeals() throws Exception {
+        UUID userUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
+        when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(buildJwt(userUuid));
+
+        mockStructure(1L, EmployeeStatus.WORK, 5L, true);
+
+        mockMvc.perform(delete("/api/medical/chief/disease/dep/delete/{doctorId}/{diseaseDepId}", 1, 201)
+                        .header("Authorization", accessToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("есть обращения")));
     }
 }

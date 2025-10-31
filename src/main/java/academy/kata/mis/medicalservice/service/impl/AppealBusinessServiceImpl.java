@@ -4,6 +4,7 @@ import academy.kata.mis.medicalservice.dto.contract.doctor.GetAppealFullInfoResp
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetAppealInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
 import academy.kata.mis.medicalservice.dto.contract.service.MedicalServiceOrgRequest;
+import academy.kata.mis.medicalservice.dto.entity.appeal.AppealFullInfoDto;
 import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
@@ -11,14 +12,18 @@ import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.entity.price.PriceByServiceAndOrgShortDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
+import academy.kata.mis.medicalservice.dto.kafka.GenerateDocument;
 import academy.kata.mis.medicalservice.feign.EconomicFeignClient;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
+import academy.kata.mis.medicalservice.kafka.service.impl.GenerateDocumentProduserImp;
 import academy.kata.mis.medicalservice.mapper.*;
 import academy.kata.mis.medicalservice.model.entity.*;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
 import academy.kata.mis.medicalservice.service.AppealBusinessService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,6 +43,8 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     private final EconomicFeignClient economicFeignClient;
     private final StructureFeignClient structureFeignClient;
     private final PersonFeignClient personFeignClient;
+    private final ObjectMapper objectMapper;
+    private final GenerateDocumentProduserImp generateDocumentProduser;
 
     @Override
     public GetAppealInfoResp getAppealInfo(Doctor doctor, Patient patient, Appeal appeal, List<PersonShortDto> personShorts, GetEmployeeStatusAndPositionShortDtoResp statusAndPosition) {
@@ -47,7 +54,7 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     }
 
     @Override
-    public GetAppealFullInfoResp getAppealFullInfo(Doctor doctor, Patient patient, Appeal appeal) {
+    public GetAppealFullInfoResp getAppealFullInfo(Doctor doctor, Patient patient, Appeal appeal, boolean generatePdf) {
 
         Long orgId = doctor.getDepartment()
                 .getMedicalOrganization().getMedicalOrganizationId();
@@ -75,6 +82,12 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
 
         GetAppealFullInfoResp response = new GetAppealFullInfoResp(appeal.getId(), appeal.getStatus(),
                 patientShortDto, diseaseDepShortDto, visits);
+        if (generatePdf) {
+            GenerateDocument generateDocument = getGenerateDocument(doctor.getUserId(),
+                    doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(), response);
+            generateDocumentProduser.sendDocument(generateDocument);
+        }
+
         log.debug("[getAppealFullInfo] response: {}", response);
         return response;
     }
@@ -112,6 +125,18 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
                 .closeAppeal(closeDate != null
                         ? closeDate
                         : LocalDate.now())
+                .build();
+    }
+
+    private GenerateDocument getGenerateDocument(UUID uuid, Long orgId, GetAppealFullInfoResp response) {
+
+        AppealFullInfoDto appealFullInfoDto = AppealFullInfoDto.from(response);
+        JsonNode payload = objectMapper.valueToTree(appealFullInfoDto);
+
+        return GenerateDocument.builder()
+                .ownerUserId(uuid)
+                .organizationId(orgId)
+                .payload(payload)
                 .build();
     }
 }

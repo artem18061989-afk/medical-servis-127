@@ -226,6 +226,7 @@ public class DoctorAppealController {
     @GetMapping("/full-info")
     public GetAppealFullInfoResp getAppealFullInfo(@RequestParam Long appealId,
                                                    @RequestParam Long doctorId,
+                                                   @RequestParam(defaultValue = "false") boolean generatePdf,
                                                    Principal principal) {
         log.debug("[getAppealFullInfo] Request params: appealId={}, doctorId={}, principalName={}",
                 appealId, doctorId, principal.getName());
@@ -248,7 +249,7 @@ public class DoctorAppealController {
             log.debug("doctor with id {} and a patient with id {} from mismatch organizations", doctorId, patient.getPersonId());
             throw new OrganizationMismatchException("Patient is not affiliated with the doctor's medical organization");
         }
-        GetAppealFullInfoResp response = appealBusinessService.getAppealFullInfo(doctor, patient, appeal);
+        GetAppealFullInfoResp response = appealBusinessService.getAppealFullInfo(doctor, patient, appeal,generatePdf);
         log.debug("[getAppealFullInfo] Response: {}", response);
         return response;
     }

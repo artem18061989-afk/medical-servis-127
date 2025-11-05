@@ -47,7 +47,10 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
             "WHERE a.id = :id")
     Optional<Appeal> findByIdWithFullVisitDetails(@Param("id") Long appealId);
 
-    @Query("SELECT COUNT(a) > 0 FROM Appeal a " +
-            "WHERE a.diseaseDep.id = :diseaseDepId")
+    @Query("""
+       SELECT COUNT(a) > 0
+       FROM Appeal a
+       WHERE a.diseaseDep.id = :diseaseDepId
+       """)
     boolean existsAnyAppealsByDiseaseDepId(@Param("diseaseDepId") Long diseaseDepId);
 }

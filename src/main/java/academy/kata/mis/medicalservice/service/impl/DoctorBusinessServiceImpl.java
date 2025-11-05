@@ -242,11 +242,11 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
     }
 
     @Override
+// Получить список обычных докторов по департаменту (без заведующих/директоров)
     public List<DoctorIdentityDto> getDoctorIdentitiesByDepartment(Long departmentId) {
         log.debug("[getDoctorIdentitiesByDepartment] deptId={}", departmentId);
 
-        List<Doctor> doctors = doctorService.findAllByDepartmentId(departmentId);
-        log.debug("Найдено {} докторов в департаменте {}", doctors.size(), departmentId);
+        List<Doctor> doctors = getDoctorsByDepartment(departmentId);
         if (doctors.isEmpty()) {
             return Collections.emptyList();
         }
@@ -256,27 +256,12 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
                 .collect(Collectors.toSet());
         log.debug("Собрано employeeIds: {}", employeeIds);
 
-        Map<Long, String> employeeStatuses = structureFeignClient.getEmployeeStatusByEmployeeIds(employeeIds).stream()
-                .collect(Collectors.toMap(GetEmployeeStatusDto::employeeId, GetEmployeeStatusDto::status));
-        log.debug("Подтянуты статусы: {}", employeeStatuses);
-
-        Map<Long, String> positions = structureFeignClient.getDoctorsPositionsByEmployeeId(employeeIds).stream()
-                .collect(Collectors.toMap(GetPositionByEmployeeIds::employeeId,
-                        p -> p.positionShortDto().name()));
-        log.debug("Подтянуты должности: {}", positions);
+        Map<Long, String> employeeStatuses = getEmployeeStatuses(employeeIds);
+        Map<Long, String> positions = getEmployeePositions(employeeIds);
 
         List<DoctorIdentityDto> result = doctors.stream()
                 .filter(doc -> EmployeeStatus.WORK.name().equals(employeeStatuses.get(doc.getEmployeeId())))
-                .filter(doc -> {
-                    String posName = positions.get(doc.getEmployeeId());
-                    if (posName == null) return false;
-                    String n = posName.toUpperCase(Locale.ROOT);
-                    boolean isDoctor = n.contains("DOCTOR") && !n.contains("CHIEF") && !n.contains("DIRECTOR");
-                    if (!isDoctor) {
-                        log.debug("Исключён employeeId={}, должность={}", doc.getEmployeeId(), posName);
-                    }
-                    return isDoctor;
-                })
+                .filter(doc -> isRegularDoctor(doc.getEmployeeId(), positions))
                 .map(doc -> doctorMapper.toDoctorIdentityDto(
                         doc,
                         EmployeeStatus.valueOf(employeeStatuses.get(doc.getEmployeeId())),
@@ -286,5 +271,42 @@ public class DoctorBusinessServiceImpl implements DoctorBusinessService {
 
         log.debug("Итого врачей (DOCTOR) для департамента {}: {}", departmentId, result.size());
         return result;
+    }
+
+    // Найти всех докторов по департаменту
+    private List<Doctor> getDoctorsByDepartment(Long departmentId) {
+        List<Doctor> doctors = doctorService.findAllByDepartmentId(departmentId);
+        log.debug("Найдено {} докторов в департаменте {}", doctors.size(), departmentId);
+        return doctors;
+    }
+
+    // Подтянуть статусы сотрудников по их ID
+    private Map<Long, String> getEmployeeStatuses(Set<Long> employeeIds) {
+        Map<Long, String> statuses = structureFeignClient.getEmployeeStatusByEmployeeIds(employeeIds).stream()
+                .collect(Collectors.toMap(GetEmployeeStatusDto::employeeId, GetEmployeeStatusDto::status));
+        log.debug("Подтянуты статусы: {}", statuses);
+        return statuses;
+    }
+
+    // Подтянуть должности сотрудников по их ID
+    private Map<Long, String> getEmployeePositions(Set<Long> employeeIds) {
+        Map<Long, String> positions = structureFeignClient.getDoctorsPositionsByEmployeeId(employeeIds).stream()
+                .collect(Collectors.toMap(GetPositionByEmployeeIds::employeeId,
+                        p -> p.positionShortDto().name()));
+        log.debug("Подтянуты должности: {}", positions);
+        return positions;
+    }
+
+    // Проверить, что сотрудник — обычный DOCTOR (не CHIEF, не DIRECTOR)
+    private boolean isRegularDoctor(Long employeeId, Map<Long, String> positions) {
+        String posName = positions.get(employeeId);
+        if (posName == null) return false;
+        String[] parts = posName.toUpperCase(Locale.ROOT).split("\\s+");
+        boolean isDoctor = Arrays.asList(parts).contains("DOCTOR");
+
+        if (!isDoctor) {
+            log.debug("Исключён employeeId={}, должность={}", employeeId, posName);
+        }
+        return isDoctor;
     }
 }

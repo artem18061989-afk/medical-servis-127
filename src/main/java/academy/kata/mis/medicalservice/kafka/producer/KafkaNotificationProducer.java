@@ -22,7 +22,7 @@ public class KafkaNotificationProducer {
     public void sendNotification(NotificationMessageDto dto) {
         try {
             String payload = objectMapper.writeValueAsString(dto);
-            log.info("Отправка уведомления в Kafka | topic={} | payload={}", notificationTopic, payload);
+            log.debug("Отправка уведомления в Kafka | topic={} | payload={}", notificationTopic, payload);
 
             kafkaTemplate.send(notificationTopic, payload)
                     .whenComplete((result, ex) -> {

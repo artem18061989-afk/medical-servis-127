@@ -6,7 +6,6 @@ import academy.kata.mis.medicalservice.dto.entity.department.DepartmentDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
 import academy.kata.mis.medicalservice.dto.entity.position.GetPositionOrganizationDepartmentShortsDtos;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
-import academy.kata.mis.medicalservice.dto.feign.DepartmentChiefAndIoChiefDTO;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
@@ -53,7 +52,7 @@ public interface StructureFeignClient {
     @GetMapping("/internal/structure/position/name")
     PositionShortDto findPositionShortDtoByEmployeeId(@RequestParam("employeeId") long employeeId);
 
-    @GetMapping("/internal/structure/department/chiefs")
-    DepartmentChiefAndIoChiefDTO getChiefs(@RequestParam("department_id") Long departmentId);
-
+    @GetMapping("/internal/structure/department/is-chief-or-io")
+    boolean isChiefOrIoChief(@RequestParam("employee_id") Long employeeId,
+                             @RequestParam("department_id") Long departmentId);
 }

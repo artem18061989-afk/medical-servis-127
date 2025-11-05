@@ -3,7 +3,6 @@ package academy.kata.mis.medicalservice.controller.outer.chief.disease_dep_contr
 import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
-import academy.kata.mis.medicalservice.dto.feign.DepartmentChiefAndIoChiefDTO;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
@@ -42,13 +41,7 @@ class DeleteDiseaseDepIT extends ContextIT {
         when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
                 .thenReturn(dto);
 
-        if (isChief) {
-            when(structureFeignClient.getChiefs(departmentId))
-                    .thenReturn(new DepartmentChiefAndIoChiefDTO(departmentId, doctorId, null));
-        } else {
-            when(structureFeignClient.getChiefs(departmentId))
-                    .thenReturn(new DepartmentChiefAndIoChiefDTO(departmentId, 9999L, null));
-        }
+        when(structureFeignClient.isChiefOrIoChief(doctorId, departmentId)).thenReturn(isChief);
     }
 
     private JwtAuthentication buildJwt(UUID userUuid) {

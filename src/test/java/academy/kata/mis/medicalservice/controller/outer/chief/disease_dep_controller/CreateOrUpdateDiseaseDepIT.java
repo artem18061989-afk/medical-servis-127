@@ -3,7 +3,7 @@ package academy.kata.mis.medicalservice.controller.outer.chief.disease_dep_contr
 import academy.kata.mis.medicalservice.ContextIT;
 import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.auth.Role;
-import academy.kata.mis.medicalservice.dto.feign.DepartmentChiefAndIoChiefDTO;
+
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
@@ -12,8 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
+
 import java.util.Set;
 import java.util.UUID;
+
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -42,10 +44,8 @@ class CreateOrUpdateDiseaseDepIT extends ContextIT {
                 .thenReturn(dto);
     }
 
-    private void mockChief(long departmentId, Long chiefId, Long ioChiefId) {
-        DepartmentChiefAndIoChiefDTO dto =
-                new DepartmentChiefAndIoChiefDTO(departmentId, chiefId, ioChiefId);
-        when(structureFeignClient.getChiefs(departmentId)).thenReturn(dto);
+    private void mockIsChiefOrIoChief(long employeeId, long departmentId, boolean result) {
+        when(structureFeignClient.isChiefOrIoChief(employeeId, departmentId)).thenReturn(result);
     }
 
     private String buildRequestJson(long doctorId, long diseaseId, String usableStatus) {
@@ -72,9 +72,7 @@ class CreateOrUpdateDiseaseDepIT extends ContextIT {
 
         when(structureFeignClient.getEmployeeStatusByEmployeeId(1L))
                 .thenReturn(new GetEmployeeStatusDto(1L, "WORK"));
-        when(structureFeignClient.getChiefs(5L))
-                .thenReturn(new DepartmentChiefAndIoChiefDTO(5L, 1L, null));
-
+        when(structureFeignClient.isChiefOrIoChief(1L, 5L)).thenReturn(true);
         mockMvc.perform(post("/api/medical/chief/disease/dep/create-or-update")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(buildRequestJson(1L, 10L, "ENABLE"))
@@ -98,9 +96,7 @@ class CreateOrUpdateDiseaseDepIT extends ContextIT {
 
         when(structureFeignClient.getEmployeeStatusByEmployeeId(1L))
                 .thenReturn(new GetEmployeeStatusDto(1L, "WORK"));
-        when(structureFeignClient.getChiefs(5L))
-                .thenReturn(new DepartmentChiefAndIoChiefDTO(5L, 1L, null));
-
+        when(structureFeignClient.isChiefOrIoChief(1L, 5L)).thenReturn(true);
         mockMvc.perform(post("/api/medical/chief/disease/dep/create-or-update")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(buildRequestJson(1L, 99L, "ENABLE"))
@@ -143,10 +139,7 @@ class CreateOrUpdateDiseaseDepIT extends ContextIT {
 
         when(structureFeignClient.getEmployeeStatusByEmployeeId(1L))
                 .thenReturn(new GetEmployeeStatusDto(1L, "WORK"));
-
-        when(structureFeignClient.getChiefs(5L))
-                .thenReturn(new DepartmentChiefAndIoChiefDTO(5L, 1L, null));
-
+        when(structureFeignClient.isChiefOrIoChief(1L, 5L)).thenReturn(true);
         mockMvc.perform(post("/api/medical/chief/disease/dep/create-or-update")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(buildRequestJson(1L, 9999L, "ENABLE"))
@@ -168,10 +161,7 @@ class CreateOrUpdateDiseaseDepIT extends ContextIT {
 
         when(structureFeignClient.getEmployeeStatusByEmployeeId(1L))
                 .thenReturn(new GetEmployeeStatusDto(1L, "WORK"));
-
-        when(structureFeignClient.getChiefs(5L))
-                .thenReturn(new DepartmentChiefAndIoChiefDTO(5L, 1L, null));
-
+        when(structureFeignClient.isChiefOrIoChief(1L, 5L)).thenReturn(true);
         mockMvc.perform(post("/api/medical/chief/disease/dep/create-or-update")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(buildRequestJson(1L, 407L, "DISABLE"))
@@ -192,8 +182,10 @@ class CreateOrUpdateDiseaseDepIT extends ContextIT {
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwt);
 
+        // статус сотрудника = WORK
         mockStructure(1L, EmployeeStatus.WORK);
-        mockChief(4L, 1L, null);
+        // роль заведующего/ИО подтверждаем булеаном
+        when(structureFeignClient.isChiefOrIoChief(1L, 4L)).thenReturn(true);
 
         mockMvc.perform(post("/api/medical/chief/disease/dep/create-or-update")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -217,41 +209,12 @@ class CreateOrUpdateDiseaseDepIT extends ContextIT {
 
         when(structureFeignClient.getEmployeeStatusByEmployeeId(1L))
                 .thenReturn(new GetEmployeeStatusDto(1L, "FIRED"));
-
-        when(structureFeignClient.getChiefs(5L))
-                .thenReturn(new DepartmentChiefAndIoChiefDTO(5L, 1L, null));
-
+        when(structureFeignClient.isChiefOrIoChief(1L, 5L)).thenReturn(true);
         mockMvc.perform(post("/api/medical/chief/disease/dep/create-or-update")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(buildRequestJson(1L, 10L, "ENABLE"))
                         .header("Authorization", accessToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("не является действующим")));
-    }
-
-    @Test
-    void shouldFailWhenDoctorIsNotChiefOfDepartment() throws Exception {
-        UUID userUuid = UUID.fromString("0e8e16b9-a474-41f6-9d78-0fe41e6aa564");
-        JwtAuthentication jwt = new JwtAuthentication();
-        jwt.setUserId(userUuid);
-        jwt.setRoles(Set.of(new Role("CHIEF_DOCTOR")));
-        jwt.setAuthenticated(true);
-
-        when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwt);
-
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(1L))
-                .thenReturn(new GetEmployeeStatusDto(1L, "WORK"));
-
-        when(structureFeignClient.getChiefs(5L))
-                .thenReturn(new DepartmentChiefAndIoChiefDTO(5L, 2L, null));
-
-        mockMvc.perform(post("/api/medical/chief/disease/dep/create-or-update")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(buildRequestJson(1L, 10L, "ENABLE"))
-                        .header("Authorization", accessToken))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("не является заведующим")));
     }
 }

@@ -250,7 +250,7 @@ public class DoctorAppealController {
             throw new OrganizationMismatchException("Patient is not affiliated with the doctor's medical organization");
         }
         GetAppealFullInfoResp response = appealBusinessService.getAppealFullInfo(doctor, patient, appeal,generatePdf);
-        log.debug("[getAppealFullInfo] Response: {}", response);
+        log.debug("Response: {}", response);
         return response;
     }
 

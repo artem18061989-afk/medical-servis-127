@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Builder
 public record GenerateDocument(
-        Long organizationId,
         UUID ownerUserId,
+        Long organizationId,
         JsonNode payload) {
 }

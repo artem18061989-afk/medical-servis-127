@@ -130,7 +130,14 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
 
     private GenerateDocument getGenerateDocument(UUID uuid, Long orgId, GetAppealFullInfoResp response) {
 
-        AppealFullInfoDto appealFullInfoDto = AppealFullInfoDto.from(response);
+        AppealFullInfoDto appealFullInfoDto = new AppealFullInfoDto(
+                response.appealId(),
+                response.appealStatus(),
+                response.patient(),
+                response.disease(),
+                response.visits()
+        );
+
         JsonNode payload = objectMapper.valueToTree(appealFullInfoDto);
 
         return GenerateDocument.builder()

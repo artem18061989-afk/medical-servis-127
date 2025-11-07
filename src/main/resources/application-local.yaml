@@ -37,6 +37,8 @@ kafka:
       send-email-message-topic: send-email-message-topic
       email-sender-dead-letter-topic: send-email-message-topic.dlt
       notification-topic: notification.save
+      report-generate-document: report.document-generation
+      report-generate-document-fail: report.document-generation.dlt
   consumer:
     bootstrap-servers: 127.0.0.1:9092
     key-deserializer: org.apache.kafka.common.serialization.StringDeserializer

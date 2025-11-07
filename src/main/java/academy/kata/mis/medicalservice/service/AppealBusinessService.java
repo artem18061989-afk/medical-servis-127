@@ -13,5 +13,5 @@ import java.util.List;
 public interface AppealBusinessService {
     GetAppealInfoResp getAppealInfo(Doctor doctor, Patient patient, Appeal appeal, List<PersonShortDto> personShorts, GetEmployeeStatusAndPositionShortDtoResp statusAndPosition);
 
-    GetAppealFullInfoResp getAppealFullInfo(Doctor doctor, Patient patient, Appeal appeal);
+    GetAppealFullInfoResp getAppealFullInfo(Doctor doctor, Patient patient, Appeal appeal,boolean generatePdf);
 }

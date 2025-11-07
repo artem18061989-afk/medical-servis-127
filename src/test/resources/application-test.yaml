@@ -36,6 +36,8 @@ kafka:
       audit-topic: audit.save-event-test
       send-email-message-topic: send-email-message-topic
       notification-topic: notification.save
+      report-generate-document: report.document-generation-test
+      report-generate-document-fail: report.document-generation-test.dlt
   consumer:
     bootstrap-servers: 127.0.0.1:9092
     key-deserializer: org.apache.kafka.common.serialization.StringDeserializer

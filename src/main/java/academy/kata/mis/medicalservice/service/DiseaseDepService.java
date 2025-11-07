@@ -30,4 +30,8 @@ public interface DiseaseDepService {
     Optional<DiseaseDep> findByDepartmentAndDisease(Long departmentId, Long diseaseId);
 
     DiseaseDep save(DiseaseDep diseaseDep);
+
+    Disease findDiseaseByIdOrThrow(Long diseaseId);
+
+    boolean isDiseaseEnabled(Long diseaseId);
 }

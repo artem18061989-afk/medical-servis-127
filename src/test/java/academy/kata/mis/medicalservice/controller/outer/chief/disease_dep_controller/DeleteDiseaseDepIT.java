@@ -65,8 +65,7 @@ class DeleteDiseaseDepIT extends ContextIT {
                         .header("Authorization", accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.diseaseDep.diseaseDepId").value(200))
-                .andExpect(jsonPath("$.diseaseDep.diseaseId").value(100))
-                .andExpect(jsonPath("$.diseaseDep.usableStatus").value("DISABLE"));
+                .andExpect(jsonPath("$.diseaseDep.diseaseId").value(100));
     }
 
     @Test

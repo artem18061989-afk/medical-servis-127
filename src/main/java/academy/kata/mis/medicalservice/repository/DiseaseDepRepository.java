@@ -35,7 +35,7 @@ public interface DiseaseDepRepository extends JpaRepository<DiseaseDep, Long> {
                                       Pageable pageable);
 
     @Query("""
-        SELECT CASE WHEN COUNT(dd) > 0 THEN true ELSE false END
+        SELECT CASE WHEN COUNT(dd.id) > 0 THEN true ELSE false END
         FROM DiseaseDep dd
         WHERE dd.department.departmentId = :departmentId
           AND dd.disease.diseaseId = :diseaseId

@@ -8,12 +8,14 @@ import academy.kata.mis.medicalservice.model.enums.UsableStatus;
 import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.repository.AppealRepository;
 import academy.kata.mis.medicalservice.repository.DiseaseDepRepository;
+import academy.kata.mis.medicalservice.repository.DiseaseRepository;
 import academy.kata.mis.medicalservice.service.DiseaseDepService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -23,6 +25,7 @@ import java.util.Optional;
 public class DiseaseDepServiceImpl implements DiseaseDepService {
     private final DiseaseDepRepository diseaseDepRepository;
     private final AppealRepository appealRepository;
+    private final DiseaseRepository diseaseRepository;
 
     @Override
     public Page<DiseaseDepDto> getDiseaseByDep(long departmentId,
@@ -68,9 +71,11 @@ public class DiseaseDepServiceImpl implements DiseaseDepService {
     }
 
     @Override
+    @Transactional
     public void deleteDiseaseDep(DiseaseDep diseaseDep) {
         diseaseDepRepository.delete(diseaseDep);
     }
+
 
     @Override
     public boolean hasAnyAppeals(Long diseaseDepId) {
@@ -83,7 +88,21 @@ public class DiseaseDepServiceImpl implements DiseaseDepService {
     }
 
     @Override
+    @Transactional
     public DiseaseDep save(DiseaseDep diseaseDep) {
         return diseaseDepRepository.save(diseaseDep);
+    }
+
+    @Override
+    public Disease findDiseaseByIdOrThrow(Long diseaseId) {
+        return diseaseRepository.findById(diseaseId)
+                .orElseThrow(() -> new NotFoundException("Заболевание не найдено"));
+    }
+
+    @Override
+    public boolean isDiseaseEnabled(Long diseaseId) {
+        Disease disease = findDiseaseByIdOrThrow(diseaseId);
+        return disease.getUsableStatus() == UsableStatus.ENABLE;
+
     }
 }

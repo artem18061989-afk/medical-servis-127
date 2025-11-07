@@ -7,9 +7,6 @@ import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.directory.Disease;
 import academy.kata.mis.medicalservice.model.entity.DiseaseDep;
 import academy.kata.mis.medicalservice.model.enums.UsableStatus;
-import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
-import academy.kata.mis.medicalservice.model.exception.NotFoundException;
-import academy.kata.mis.medicalservice.repository.DiseaseRepository;
 import academy.kata.mis.medicalservice.service.ChiefDiseaseDepBusinessService;
 import academy.kata.mis.medicalservice.service.DiseaseDepService;
 import lombok.RequiredArgsConstructor;
@@ -22,27 +19,13 @@ import org.springframework.stereotype.Service;
 public class ChiefDiseaseDepBusinessServiceImpl implements ChiefDiseaseDepBusinessService {
 
     private final DiseaseDepService diseaseDepService;
-    private final DiseaseRepository diseaseRepository;
 
     @Override
     public CreateDiseaseDepResp createOrUpdateDiseaseDep(Doctor doctor,
-                                                         Long diseaseId,
+                                                         Disease disease,
                                                          UsableStatus usableStatus) {
-        // 1. Проверка болезни
-        Disease disease = diseaseRepository.findById(diseaseId)
-                .orElseThrow(() -> {
-                    log.error("Заболевание с id={} не найдено", diseaseId);
-                    return new NotFoundException("Заболевание не найдено");
-                });
-
-        if (disease.getUsableStatus() != UsableStatus.ENABLE) {
-            log.error("Заболевание {} недоступно (статус={})", diseaseId, disease.getUsableStatus());
-            throw new BusinessValidationException("Заболевание недоступно (DISABLE)");
-        }
-
-        // 2. Проверка существующей записи
         CreateDiseaseDepResp response = diseaseDepService.findByDepartmentAndDisease(
-                doctor.getDepartment().getDepartmentId(), diseaseId
+                doctor.getDepartment().getDepartmentId(), disease.getDiseaseId()
         ).map(existing -> {
             existing.setUsableStatus(usableStatus);
             DiseaseDep updated = diseaseDepService.save(existing);
@@ -55,8 +38,7 @@ public class ChiefDiseaseDepBusinessServiceImpl implements ChiefDiseaseDepBusine
         });
 
         log.debug("Создано/обновлено заболевание для doctorId={}, diseaseId={}, status={}",
-                doctor.getEmployeeId(), diseaseId, usableStatus);
-        log.debug("Возвращаем респонс: {}", response);
+                doctor.getEmployeeId(), disease.getDiseaseId(), usableStatus);
 
         return response;
     }
@@ -65,29 +47,13 @@ public class ChiefDiseaseDepBusinessServiceImpl implements ChiefDiseaseDepBusine
     public DeleteDiseaseDepResp deleteDiseaseDep(Doctor doctor, Long diseaseDepId) {
         Long departmentId = doctor.getDepartment().getDepartmentId();
 
-        // 1. Поиск записи
         DiseaseDep diseaseDep = diseaseDepService.findByIdAndDepartmentId(diseaseDepId, departmentId);
 
-        // 2. Проверка, что уже не DISABLE
-        if (diseaseDep.getUsableStatus() == UsableStatus.DISABLE) {
-            log.error("Невозможно отключить заболевание {}: уже отключено", diseaseDepId);
-            throw new BusinessValidationException("Невозможно отключить заболевание: уже отключено");
-        }
-
-        // 3. Проверка обращений
-        if (diseaseDepService.hasAnyAppeals(diseaseDepId)) {
-            log.error("Невозможно отключить заболевание {}: есть обращения", diseaseDepId);
-            throw new BusinessValidationException("Невозможно отключить заболевание: есть обращения");
-        }
-
-        // 4. Мягкое удаление (смена статуса)
-        diseaseDep.setUsableStatus(UsableStatus.DISABLE);
-        diseaseDepService.save(diseaseDep);
+        diseaseDepService.deleteDiseaseDep(diseaseDep);
 
         DeleteDiseaseDepResp response = new DeleteDiseaseDepResp(toDto(diseaseDep));
 
-        log.debug("Отключено заболевание diseaseDepId={} в отделении {}", diseaseDepId, departmentId);
-        log.debug("Возвращаем респонс: {}", response);
+        log.debug("Удалено заболевание diseaseDepId={} из отделения {}", diseaseDepId, departmentId);
 
         return response;
     }
@@ -102,4 +68,3 @@ public class ChiefDiseaseDepBusinessServiceImpl implements ChiefDiseaseDepBusine
                 .build();
     }
 }
-

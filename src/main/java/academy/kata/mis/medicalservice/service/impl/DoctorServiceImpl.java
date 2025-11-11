@@ -118,4 +118,8 @@ public class DoctorServiceImpl implements DoctorService {
         return doctorRepository.findWithDepartmentAndMedicalOrganization(doctorId)
                 .orElseThrow(() -> new DoctorNotFoundException("Doctor not found with id: " + doctorId));
     }
+
+    public List<Doctor> findAllByDepartmentId(Long departmentId) {
+        return doctorRepository.findAllByDepartmentId(departmentId);
+    }
 }

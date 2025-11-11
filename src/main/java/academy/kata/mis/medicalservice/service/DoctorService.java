@@ -26,4 +26,6 @@ public interface DoctorService {
     List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(LocalDateTime startInc, LocalDateTime endInc);
 
     Doctor getDoctorWithDepartmentAndMedicalOrganization(Long doctorId);
+
+    List<Doctor> findAllByDepartmentId(Long departmentId);
 }

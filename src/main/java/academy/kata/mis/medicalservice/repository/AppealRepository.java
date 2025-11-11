@@ -46,5 +46,11 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
             "LEFT JOIN FETCH msd.medicalService ms " +
             "WHERE a.id = :id")
     Optional<Appeal> findByIdWithFullVisitDetails(@Param("id") Long appealId);
-}
 
+    @Query("""
+            SELECT COUNT(a.id) > 0
+            FROM Appeal a
+            WHERE a.diseaseDep.id = :diseaseDepId
+            """)
+    boolean existsAnyAppealsByDiseaseDepId(@Param("diseaseDepId") Long diseaseDepId);
+}

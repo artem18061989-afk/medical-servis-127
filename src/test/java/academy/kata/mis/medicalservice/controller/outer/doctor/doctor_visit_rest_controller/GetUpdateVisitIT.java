@@ -15,9 +15,9 @@ import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
-import academy.kata.mis.medicalservice.service.DoctorService;
 import java.util.Set;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
@@ -49,10 +49,9 @@ public class GetUpdateVisitIT extends ContextIT {
     @Test
     void updateVisit_success() throws Exception {
         Visit visit = visitService.findByVisitId(visitIdtest)
-                .orElseThrow(() -> new IllegalArgumentException("Visit not found"));
+                .orElseThrow();
 
         Doctor doctor = visit.getDoctor();
-        Hibernate.initialize(doctor.getDepartment());
         UUID doctorUserId = doctor.getUserId();
 
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
@@ -66,24 +65,25 @@ public class GetUpdateVisitIT extends ContextIT {
 
         mockMvc.perform(
                         put("/api/medical/doctor/visit/update")
-                                .param("visitId", visitIdtest.toString())
-                                .param("medicalServicesDepIds", "10")
-                                .param("isClosed", "true")
-                                .header("Authorization", accessToken))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                {
+                                    "visitId": %d,
+                                    "medicalServicesDepIds": [%d],
+                                    "isClosed": true
+                                }
+                                """.formatted(visitIdtest, 10))
+                                .header("Authorization", accessToken)
+                )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.visit.visitId").value(visitIdtest))
-                .andExpect(jsonPath("$.visit.medicalServices[0].serviceDepId").value(10));
+                .andExpect(jsonPath("$.visit.medicalServices[0].name").value("Приём"));
     }
 
     @Test
     void updateVisit_serviceNotBelongingToDoctor_shouldThrow() throws Exception {
-        Long foreignServiceId = 20L;
-
-        Visit visit = visitService.findByVisitId(visitIdtest)
-                .orElseThrow(() -> new IllegalArgumentException("Visit not found"));
-
+        Visit visit = visitService.findByVisitId(visitIdtest).orElseThrow();
         Doctor doctor = visit.getDoctor();
-        Hibernate.initialize(doctor.getDepartment());
         UUID doctorUserId = doctor.getUserId();
 
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
@@ -97,10 +97,16 @@ public class GetUpdateVisitIT extends ContextIT {
 
         mockMvc.perform(
                         put("/api/medical/doctor/visit/update")
-                                .param("visitId", visitIdtest.toString())
-                                .param("medicalServicesDepIds", "20")
-                                .param("isClosed", "true")
-                                .header("Authorization", accessToken))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                {
+                                    "visitId": %d,
+                                    "medicalServicesDepIds": [%d],
+                                    "isClosed": true
+                                }
+                                """.formatted(visitIdtest, 20))
+                                .header("Authorization", accessToken)
+                )
                 .andExpect(status().isBadRequest())
                 .andExpect(result -> assertTrue(result.getResolvedException() instanceof IllegalArgumentException))
                 .andExpect(result -> assertTrue(result.getResolvedException().getMessage()
@@ -109,8 +115,6 @@ public class GetUpdateVisitIT extends ContextIT {
 
     @Test
     void updateVisit_visitNotFound_shouldThrow() throws Exception {
-
-
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
         jwtInfoToken.setUserId(doctorIdtest);
         jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
@@ -122,10 +126,16 @@ public class GetUpdateVisitIT extends ContextIT {
 
         mockMvc.perform(
                         put("/api/medical/doctor/visit/update")
-                                .param("visitId", "9999")
-                                .param("medicalServicesDepIds", "10")
-                                .param("isClosed", "true")
-                                .header("Authorization", accessToken))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                {
+                                    "visitId": 9999,
+                                    "medicalServicesDepIds": [10],
+                                    "isClosed": true
+                                }
+                                """)
+                                .header("Authorization", accessToken)
+                )
                 .andExpect(status().isBadRequest())
                 .andExpect(result -> assertTrue(result.getResolvedException() instanceof IllegalArgumentException))
                 .andExpect(result -> assertEquals("Visit not found", result.getResolvedException().getMessage()));
@@ -133,7 +143,6 @@ public class GetUpdateVisitIT extends ContextIT {
 
     @Test
     void updateVisit_doctorNotFromVisit_shouldThrow() throws Exception {
-
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
         jwtInfoToken.setUserId(foreignUserId);
         jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
@@ -145,13 +154,19 @@ public class GetUpdateVisitIT extends ContextIT {
 
         mockMvc.perform(
                         put("/api/medical/doctor/visit/update")
-                                .param("visitId", visitIdtest.toString())
-                                .param("medicalServicesDepIds", "10")
-                                .param("isClosed", "true")
-                                .with(user(foreignUserId.toString()).roles("DOCTOR"))
-                                .header("Authorization", accessToken))
-                                .andExpect(status().isForbidden());
-                            }
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                {
+                                    "visitId": %d,
+                                    "medicalServicesDepIds": [10],
+                                    "isClosed": true
+                                }
+                                """.formatted(visitIdtest))
+                                .header("Authorization", accessToken)
+                )
+                .andExpect(status().isForbidden());
+    }
+
     @Test
     void updateVisit_appealBlocked_shouldThrow() throws Exception {
         JwtAuthentication jwtInfoToken = new JwtAuthentication();
@@ -165,19 +180,23 @@ public class GetUpdateVisitIT extends ContextIT {
 
         mockMvc.perform(
                         put("/api/medical/doctor/visit/update")
-                                .param("visitId", visitIdBlocked.toString())
-                                .param("medicalServicesDepIds", "10")
-                                .param("isClosed", "true")
-                                .header("Authorization", accessToken))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                {
+                                    "visitId": %d,
+                                    "medicalServicesDepIds": [10],
+                                    "isClosed": true
+                                }
+                                """.formatted(visitIdBlocked))
+                                .header("Authorization", accessToken)
+                )
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Обращение недоступно или заблокировано"));
-
     }
+
     @Test
     void updateVisit_serviceDisabled_shouldThrow() throws Exception {
-        Visit visit = visitService.findByVisitId(visitIdtest)
-                .orElseThrow(() -> new IllegalArgumentException("Visit not found"));
-
+        Visit visit = visitService.findByVisitId(visitIdtest).orElseThrow();
         Doctor doctor = visit.getDoctor();
         Hibernate.initialize(doctor.getDepartment());
         UUID doctorUserId = doctor.getUserId();
@@ -191,17 +210,22 @@ public class GetUpdateVisitIT extends ContextIT {
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
         when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
 
-        MedicalServiceDep service = medicalServiceDepRepository.findById(20L)
-                .orElseThrow();
+        MedicalServiceDep service = medicalServiceDepRepository.findById(20L).orElseThrow();
         service.setUsableStatus(UsableStatus.DISABLE);
         service.setDepartment(doctor.getDepartment());
 
         mockMvc.perform(
                         put("/api/medical/doctor/visit/update")
-                                .param("visitId", visitIdtest.toString())
-                                .param("medicalServicesDepIds", "30") // правильная услуга
-                                .param("isClosed", "true")
-                                .header("Authorization", accessToken))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                {
+                                    "visitId": %d,
+                                    "medicalServicesDepIds": [30],
+                                    "isClosed": true
+                                }
+                                """.formatted(visitIdtest))
+                                .header("Authorization", accessToken)
+                )
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Услуга 30 неактивна"));
     }

@@ -1,10 +1,6 @@
 package academy.kata.mis.medicalservice.service.impl;
 
-import academy.kata.mis.medicalservice.model.entity.Appeal;
-import academy.kata.mis.medicalservice.model.entity.MedicalServiceDep;
 import academy.kata.mis.medicalservice.model.entity.Visit;
-import academy.kata.mis.medicalservice.model.enums.AppealStatus;
-import academy.kata.mis.medicalservice.repository.MedicalServiceDepRepository;
 import academy.kata.mis.medicalservice.repository.VisitRepository;
 import academy.kata.mis.medicalservice.service.VisitService;
 import lombok.RequiredArgsConstructor;
@@ -23,12 +19,8 @@ public class VisitServiceImpl implements VisitService {
         return visitRepository.findMedicalServiceIdsByVisit(visitId);
     }
 
+    @Override
     public Optional<Visit> findByVisitId(Long visitId) {
         return visitRepository.findById(visitId);
-    }
-
-    @Override
-    public Visit saveVisit(Visit visit) {
-        return visitRepository.save(visit);
     }
 }

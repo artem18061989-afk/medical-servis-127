@@ -10,6 +10,9 @@ import academy.kata.mis.medicalservice.dto.contract.doctor.UpdateVisitResp;
 import academy.kata.mis.medicalservice.dto.entity.visit.UpdateVisitReq;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitDto;
 import academy.kata.mis.medicalservice.model.entity.*;
+import academy.kata.mis.medicalservice.model.enums.AppealStatus;
+import academy.kata.mis.medicalservice.model.enums.UsableStatus;
+import academy.kata.mis.medicalservice.service.MedicalServiceService;
 import academy.kata.mis.medicalservice.service.VisitBusinessService;
 import academy.kata.mis.medicalservice.service.VisitService;
 import lombok.RequiredArgsConstructor;
@@ -19,16 +22,20 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Slf4j
 @RestController
 @RequestMapping("/api/medical/doctor/visit")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
 public class DoctorVisitRestController {
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
     private final VisitService visitService;
     private final VisitBusinessService visitBusinessService;
+    private final MedicalServiceService medicalServiceService;
 
     @Value("${spring.application.name}")
     private String appName;
@@ -79,37 +86,59 @@ public class DoctorVisitRestController {
       - если isClosed == false, то обращению в котором находится посещение установить статус AppealStatus.OPEN
       - отправить событие в аудит
      */
-    @PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
     @PutMapping("/update")
     public UpdateVisitResp updateVisit(@RequestBody UpdateVisitReq request,
                                        Principal principal) {
-
         UUID currentUserId = UUID.fromString(principal.getName());
-        if (currentUserId == null) {
-            throw new AccessDeniedException("Пользователь не авторизован");
-        }
-        Visit visit = visitBusinessService.updateVisit(request, currentUserId);
 
-        VisitDto visitDto = visitBusinessService.toDto(visit);
+        //визит существует
+        Visit visit = visitService.findByVisitId(request.visitId())
+                .orElseThrow(() -> new IllegalArgumentException("Visit not found"));
+
+        //юзер доктор из визита
+            Doctor doctor = visit.getDoctor();
+        if (doctor == null || !doctor.getUserId().equals(currentUserId)) {
+            log.error("Пользователь {} не является доктором визита {}", currentUserId, request.visitId());
+            throw new AccessDeniedException("Пользователь не является доктором визита");
+        }
+
+        //обращение не заблокировано
+            Appeal appeal = visit.getAppeal();
+        if (appeal == null || appeal.getStatus() == AppealStatus.BLOCKED) {
+            log.error("Обращение заблокировано: appeal={}", appeal);
+            throw new IllegalStateException("Обращение заблокировано");
+        }
+
+        //услуги
+        List<MedicalServiceDep> services = visitService.findMedicalServiceDepsById(request.medicalServicesDepIds());
+        if (services.isEmpty()) {
+            throw new IllegalArgumentException("Услуги не найдены");
+        }
+        for (MedicalServiceDep s : services) {
+            if (!Objects.equals(s.getDepartment().getDepartmentId(), doctor.getDepartment().getDepartmentId())) {
+                throw new IllegalArgumentException("Услуга " + s.getId() + " не принадлежит отделению доктора");
+            }
+            if (s.getUsableStatus() != UsableStatus.ENABLE) {
+                throw new IllegalArgumentException("Услуга " + s.getId() + " неактивна");
+            }
+        }
+
+        VisitDto visitDto = visitBusinessService.updateVisit(visit, services, request.isClosed());
 
         Long orgId = visit.getDoctor().getDepartment().getMedicalOrganization().getMedicalOrganizationId();
-        try {
-            kafkaAuditMessageClient.sendMessage(
-                    kafkaAuditMessageClient.createAuditMessageDto(
-                            orgId,
-                            EventType.MANUAL,
-                            UUID.randomUUID().toString(),
-                            appName,
-                            "Доктор обновил посещение",
-                            "doctorId=" + currentUserId + ", visitId=" + visit.getId(),
-                            visitDto.toString(),
-                            Status.SUCCESS
-                    )
-            );
-        } catch (Exception e) {
-            log.error("[updateVisit] Ошибка при отправке в Kafka: {}", e.getMessage(), e);
 
-        }
+        kafkaAuditMessageClient.sendMessage(
+                kafkaAuditMessageClient.createAuditMessageDto(
+                        orgId,
+                        EventType.MANUAL,
+                        UUID.randomUUID().toString(),
+                        appName,
+                        "Доктор обновил посещение",
+                        String.format("doctorId=%s, visitId=%d", currentUserId, visit.getId()),
+                        visitDto.toString(),
+                        Status.SUCCESS
+                )
+        );
         return new UpdateVisitResp(visitDto);
     }
     /*

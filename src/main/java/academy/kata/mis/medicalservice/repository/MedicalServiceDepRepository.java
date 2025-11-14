@@ -7,8 +7,11 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 
 public interface MedicalServiceDepRepository extends JpaRepository<MedicalServiceDep, Long> {
-    @Query("SELECT msd FROM MedicalServiceDep msd " +
-            "JOIN FETCH msd.department " +
-            "WHERE msd.id IN :ids")
+    @Query("""
+       SELECT msd 
+       FROM MedicalServiceDep msd
+       JOIN FETCH msd.department
+       WHERE msd.id IN :ids
+       """)
     List<MedicalServiceDep> findAllByIdWithDepartment(@Param("ids") List<Long> ids);
 }

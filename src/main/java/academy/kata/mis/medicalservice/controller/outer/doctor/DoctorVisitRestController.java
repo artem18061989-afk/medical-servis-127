@@ -12,7 +12,6 @@ import academy.kata.mis.medicalservice.dto.entity.visit.VisitDto;
 import academy.kata.mis.medicalservice.model.entity.*;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import academy.kata.mis.medicalservice.model.enums.UsableStatus;
-import academy.kata.mis.medicalservice.service.MedicalServiceService;
 import academy.kata.mis.medicalservice.service.VisitBusinessService;
 import academy.kata.mis.medicalservice.service.VisitService;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +34,6 @@ public class DoctorVisitRestController {
     private final KafkaAuditMessageClient kafkaAuditMessageClient;
     private final VisitService visitService;
     private final VisitBusinessService visitBusinessService;
-    private final MedicalServiceService medicalServiceService;
 
     @Value("${spring.application.name}")
     private String appName;
@@ -112,19 +110,35 @@ public class DoctorVisitRestController {
         //услуги
         List<MedicalServiceDep> services = visitService.findMedicalServiceDepsById(request.medicalServicesDepIds());
         if (services.isEmpty()) {
+            log.error("Услуги не найдены. Запрошенные IDs: {}", request.medicalServicesDepIds());
             throw new IllegalArgumentException("Услуги не найдены");
         }
         for (MedicalServiceDep s : services) {
             if (!Objects.equals(s.getDepartment().getDepartmentId(), doctor.getDepartment().getDepartmentId())) {
+                log.error(
+                        "Услуга не принадлежит отделению доктора. " +
+                                "visitId={}, doctorUserId={}, doctorDepartmentId={}, serviceId={}, serviceDepartmentId={}",
+                        request.visitId(),
+                        currentUserId,
+                        doctor.getDepartment().getDepartmentId(),
+                        s.getId(),
+                        s.getDepartment().getDepartmentId()
+                );
                 throw new IllegalArgumentException("Услуга " + s.getId() + " не принадлежит отделению доктора");
             }
             if (s.getUsableStatus() != UsableStatus.ENABLE) {
+                log.error(
+                        "Услуга неактивна. visitId={}, doctorUserId={}, serviceId={}, serviceStatus={}",
+                        request.visitId(),
+                        currentUserId,
+                        s.getId(),
+                        s.getUsableStatus()
+                );
                 throw new IllegalArgumentException("Услуга " + s.getId() + " неактивна");
             }
         }
 
         VisitDto visitDto = visitBusinessService.updateVisit(visit, services, request.isClosed());
-
         Long orgId = visit.getDoctor().getDepartment().getMedicalOrganization().getMedicalOrganizationId();
 
         kafkaAuditMessageClient.sendMessage(
@@ -138,6 +152,12 @@ public class DoctorVisitRestController {
                         visitDto.toString(),
                         Status.SUCCESS
                 )
+        );
+        log.info(
+                "Ответ отправлен: UpdateVisitResp. visitId={}, doctorUserId={}, response={}",
+                visit.getId(),
+                currentUserId,
+                visitDto
         );
         return new UpdateVisitResp(visitDto);
     }

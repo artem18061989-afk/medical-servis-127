@@ -72,6 +72,9 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
             "WHERE d.employeeId = :doctorId")
     Optional<Doctor> findWithDepartmentAndMedicalOrganization(@Param("doctorId") Long doctorId);
 
+    boolean existsByEmployeeId(Long doctorId);
+
+
     @Query("""
        SELECT d
        FROM Doctor d

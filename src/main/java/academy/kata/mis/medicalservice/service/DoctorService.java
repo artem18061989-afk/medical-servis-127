@@ -28,4 +28,8 @@ public interface DoctorService {
     Doctor getDoctorWithDepartmentAndMedicalOrganization(Long doctorId);
 
     List<Doctor> findAllByDepartmentId(Long departmentId);
+
+    boolean existByDoctorId(Long doctorId);
+
+    void validateDoctorPositionIsDirectorOrIODirector(long doctorId);
 }

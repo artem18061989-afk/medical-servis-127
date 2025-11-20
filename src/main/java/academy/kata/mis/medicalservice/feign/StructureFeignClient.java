@@ -10,6 +10,7 @@ import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.data.repository.query.Param;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
@@ -55,4 +56,8 @@ public interface StructureFeignClient {
     @GetMapping("/internal/structure/department/is-chief-or-io")
     boolean isChiefOrIoChief(@RequestParam("employee_id") Long employeeId,
                              @RequestParam("department_id") Long departmentId);
+
+    @GetMapping("/internal/structure/position/is-director-or-chief")
+    boolean isDirectorOrIODirector(@RequestParam("doctorId") long doctorId);
+
 }

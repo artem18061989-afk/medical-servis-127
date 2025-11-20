@@ -3,6 +3,7 @@ package academy.kata.mis.medicalservice;
 import academy.kata.mis.auditclient.kafka.KafkaAuditMessageClient;
 import academy.kata.mis.emailmessageclient.config.EmailMessageClientProperties;
 import academy.kata.mis.emailmessageclient.service.KafkaEmailMessageClient;
+import academy.kata.mis.reportclient.kafka.KafkaGenericClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -34,5 +35,8 @@ public class ContextIT {
 
     @MockBean
     private KafkaEmailMessageClient kafkaEmailMessageClient;
+
+    @MockBean
+    protected KafkaGenericClient<Object> reportKafkaClient;
 
 }

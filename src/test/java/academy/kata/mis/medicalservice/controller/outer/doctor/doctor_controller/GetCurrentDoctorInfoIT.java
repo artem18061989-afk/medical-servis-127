@@ -49,9 +49,6 @@ class GetCurrentDoctorInfoIT extends ContextIT {
     @MockBean
     private PersonFeignClient personFeignClient;
 
-    @MockBean
-    private KafkaEmailMessageClient  kafkaEmailMessageClient;
-
     @Autowired
     private DoctorService  doctorService;
 

@@ -82,6 +82,18 @@ public class DoctorServiceImpl implements DoctorService {
     }
 
     @Override
+    public void validateDoctorPositionIsDirectorOrIODirector(long doctorId) {
+        boolean isDirectorOrIODirector = structureFeignClient.isDirectorOrIODirector(doctorId);
+
+        if (!isDirectorOrIODirector) {
+            log.error("Doctor with id {} is not a Director or IO Director", doctorId);
+            throw new EmployeeStatusException(
+                    "Invalid employee position. Doctor must be DIRECTOR or CHIEF_DOCTOR"
+            );
+        }
+    }
+
+    @Override
     public Doctor getDoctorByEmployeeIdWithMedOrg(Long doctorId) {
         return doctorRepository.getByEmployeeIdWithMedOrg(doctorId);
     }
@@ -117,5 +129,14 @@ public class DoctorServiceImpl implements DoctorService {
     public Doctor getDoctorWithDepartmentAndMedicalOrganization(Long doctorId) {
         return doctorRepository.findWithDepartmentAndMedicalOrganization(doctorId)
                 .orElseThrow(() -> new DoctorNotFoundException("Doctor not found with id: " + doctorId));
+    }
+
+    public List<Doctor> findAllByDepartmentId(Long departmentId) {
+        return doctorRepository.findAllByDepartmentId(departmentId);
+    }
+
+    @Override
+    public boolean existByDoctorId(Long doctorId) {
+        return doctorRepository.existsByEmployeeId(doctorId);
     }
 }

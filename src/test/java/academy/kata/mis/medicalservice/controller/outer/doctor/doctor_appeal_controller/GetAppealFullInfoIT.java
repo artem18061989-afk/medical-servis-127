@@ -209,7 +209,6 @@ public class GetAppealFullInfoIT extends ContextIT {
 
         long doctorId = 1002L;
         long appealId = 1L;
-        long patientId = 2001L;
 
         UUID userUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614175000");
 
@@ -225,7 +224,6 @@ public class GetAppealFullInfoIT extends ContextIT {
         mockMvc.perform(get("/api/medical/doctor/appeal/full-info")
                         .param("appealId", String.valueOf(appealId))
                         .param("doctorId", String.valueOf(doctorId))
-                        .param("patientId", String.valueOf(patientId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", ACCESS_TOKEN)
                 )
@@ -269,5 +267,4 @@ public class GetAppealFullInfoIT extends ContextIT {
         verifyNoInteractions(personFeignClient);
         verifyNoInteractions(economicFeignClient);
     }
-
 }

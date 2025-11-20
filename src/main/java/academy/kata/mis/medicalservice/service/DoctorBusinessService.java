@@ -8,6 +8,7 @@ import academy.kata.mis.medicalservice.model.enums.ordering.TalonOrder;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public interface DoctorBusinessService {
@@ -29,4 +30,6 @@ public interface DoctorBusinessService {
                                                           LocalDateTime dateEnd,
                                                           TalonOrder daysOrder,
                                                           TalonOrder talonsOrder) throws Exception;
+
+    List<DoctorIdentityDto> getDoctorIdentitiesByDepartment(Long departmentId);
 }

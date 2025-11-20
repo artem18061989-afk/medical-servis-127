@@ -53,4 +53,11 @@ public interface StructureFeignClient {
     @GetMapping("/internal/structure/position/name")
     PositionShortDto findPositionShortDtoByEmployeeId(@RequestParam("employeeId") long employeeId);
 
+    @GetMapping("/internal/structure/department/is-chief-or-io")
+    boolean isChiefOrIoChief(@RequestParam("employee_id") Long employeeId,
+                             @RequestParam("department_id") Long departmentId);
+
+    @GetMapping("/internal/structure/position/is-director-or-chief")
+    boolean isDirectorOrIODirector(@RequestParam("doctorId") long doctorId);
+
 }

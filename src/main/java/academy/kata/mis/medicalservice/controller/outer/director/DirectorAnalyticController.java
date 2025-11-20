@@ -1,18 +1,44 @@
 package academy.kata.mis.medicalservice.controller.outer.director;
 
+import academy.kata.mis.auditclient.annotation.AuditClient;
+import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.contract.director.GetOrganizationEmployeesInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.director.GetReportResp;
+import academy.kata.mis.medicalservice.dto.request.CreateReportForPatientsRequest;
+import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.ReportFormat;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
+import academy.kata.mis.medicalservice.service.DirectorBusinessService;
+import academy.kata.mis.medicalservice.service.DoctorService;
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
-//@PreAuthorize("hasAnyAuthority('DIRECTOR')")
+@PreAuthorize("hasAnyAuthority('DIRECTOR')")
+@Slf4j
+@AuditClient
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/medical/director/analytic")
 public class DirectorAnalyticController {
+    private final DoctorService doctorService;
+    private final DirectorBusinessService directorBusinessService;
+
+    @Value("${spring.application.name}")
+    private String appName;
 
     /*
      директор получает всех сотрудников своего учреждения сгруппированных по отделениям
@@ -107,11 +133,54 @@ public class DirectorAnalyticController {
       - на почту и в телеграмм главного врача необходимо отправить ссылку для скачивания отчета
       - необходимо вернуть редирект с ссылкой для скачивания отчета
      */
-    public GetReportResp createReportForPatients(long doctorId,
-                                                 ReportFormat reportFormat,
-                                                 List<Long> doctorsId,
-                                                 LocalDate dateStart,
-                                                 LocalDate dateEnd) {
-        return null;
+    @PostMapping("/visits-report")
+    @Operation(summary = "Создание отчета по посещениям пациентов к врачам",
+            description = "Создание отчета по количеству посещений пациентов к врачам в разрезе отделений.")
+    public GetReportResp createReportForPatients(@Valid @RequestBody CreateReportForPatientsRequest request) {
+        log.debug("[CreateReportForPatients request] doctorId={}", request.doctorsId());
+
+        validateDoctorExists(request.doctorId());
+
+        Doctor doctor = doctorService.findDoctorById(request.doctorId());
+        validateUserIsDoctor(doctor);
+
+        doctorService.validateEmployeeStatus(request.doctorId());
+
+        doctorService.validateDoctorPositionIsDirectorOrIODirector(request.doctorId());
+
+        validateStartEndDates(request.dateStart(), request.dateEnd());
+
+        return directorBusinessService.createReportDoctorVisitsDuringTimePeriod(request.doctorId(),
+                                                                        doctor.getUserId(),
+                                                                        doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(),
+                                                                        request.reportFormat(),
+                                                                        request.doctorsId(),
+                                                                        request.dateStart(),
+                                                                        request.dateEnd());
+
+    }
+
+    // ==========  VALIDATORS  ==========
+    private void validateDoctorExists(long doctorId) {
+        if (!doctorService.existByDoctorId(doctorId)) {
+            log.error("Doctor with ID - {} not found in DB.", doctorId);
+            throw new NotFoundException("Doctor with ID " + doctorId + " not found in DB.");
+        }
+    }
+
+    private void validateUserIsDoctor(Doctor doctor) {
+        JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
+        UUID authUserId = (UUID) authentication.getPrincipal();
+        if (!doctor.getUserId().equals(authUserId)) {
+            log.error("Access denied: user {} tried to access doctor {}", authUserId, doctor.getUserId());
+            throw new AccessDeniedException("Access denied to doctor data");
+        }
+    }
+
+    private void validateStartEndDates(LocalDate start, LocalDate end) {
+        if (start.isAfter(end)) {
+            log.error("Invalid date range: start date {} is after end date {}", start, end);
+            throw new IllegalArgumentException("Start date must be before or equal to end date");
+        }
     }
 }

@@ -71,4 +71,16 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
             "LEFT JOIN FETCH dep.medicalOrganization " +
             "WHERE d.employeeId = :doctorId")
     Optional<Doctor> findWithDepartmentAndMedicalOrganization(@Param("doctorId") Long doctorId);
+
+    boolean existsByEmployeeId(Long doctorId);
+
+
+    @Query("""
+       SELECT d
+       FROM Doctor d
+       JOIN FETCH d.department dep
+       JOIN FETCH dep.medicalOrganization
+       WHERE dep.departmentId = :departmentId
+       """)
+    List<Doctor> findAllByDepartmentId(@Param("departmentId") Long departmentId);
 }

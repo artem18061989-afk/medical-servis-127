@@ -37,6 +37,7 @@ kafka:
       send-email-message-topic: send-email-message-topic
       email-sender-dead-letter-topic: send-email-message-topic.dlt
       notification-topic: notification.save
+      report-topic: report-topic
   consumer:
     bootstrap-servers: 127.0.0.1:9092
     key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
@@ -47,6 +48,15 @@ kafka:
     retry:
       delay: 1000
       attempts: 3
+
+# для библиотеки report-client
+report-client:
+  host: 127.0.0.1:9092
+  report-topic-name: report-topic
+  dead-letter-topic-name: dead-letter-queue
+  application-name: medical-service
+  enable-report-client: true
+  enable-dead-letter-client: false
 
 springdoc:
   api-docs:

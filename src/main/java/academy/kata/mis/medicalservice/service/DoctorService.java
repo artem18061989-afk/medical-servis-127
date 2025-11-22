@@ -29,4 +29,10 @@ public interface DoctorService {
     Doctor getDoctorWithDepartmentAndMedicalOrganization(Long doctorId);
 
     List<DoctorShortInfoDto> getDoctorShortInfo (LocalDateTime start, LocalDateTime end);
+
+    List<Doctor> findAllByDepartmentId(Long departmentId);
+
+    boolean existByDoctorId(Long doctorId);
+
+    void validateDoctorPositionIsDirectorOrIODirector(long doctorId);
 }

@@ -78,4 +78,16 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     List<Doctor> getActiveDoctorsForPeriodWithVisits(
             @Param("startTime") LocalDateTime startTime,
             @Param("endTime") LocalDateTime endTime);
+
+    boolean existsByEmployeeId(Long doctorId);
+
+
+    @Query("""
+       SELECT d
+       FROM Doctor d
+       JOIN FETCH d.department dep
+       JOIN FETCH dep.medicalOrganization
+       WHERE dep.departmentId = :departmentId
+       """)
+    List<Doctor> findAllByDepartmentId(@Param("departmentId") Long departmentId);
 }

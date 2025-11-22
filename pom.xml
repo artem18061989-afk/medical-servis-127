@@ -140,6 +140,11 @@
             <artifactId>rbac-client</artifactId>
             <version>0.0.1-SNAPSHOT</version>
         </dependency>
+        <dependency>
+            <groupId>academy.kata.mis</groupId>
+            <artifactId>report-client</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
     </dependencies>
 
     <dependencyManagement>

@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -56,5 +57,57 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
     @Query("SELECT a FROM Appeal a WHERE a.id IN " +
             "(SELECT v.appeal.id FROM Visit v WHERE v.id IN :visitsId)")
     List<Appeal> findAppealsWithFullDetailsByVisitIds(@Param("visitsId") Set<Long> visitsId);
-}
 
+
+    // Считаем обращения, СОЗДАННЫЕ в периоде
+    @Query("""
+        SELECT a.patient.medicalOrganization.medicalOrganizationId, COUNT(a.id)
+        FROM Appeal a
+        WHERE EXISTS (
+            SELECT 1 FROM Visit v
+            WHERE v.appeal = a
+              AND v.doctor.employeeId IN :doctorsId
+              AND v.visitTime >= :startTime
+              AND v.visitTime < :endTime
+        )
+          AND a.createDate >= :startDate
+          AND a.createDate <= :endDate
+        GROUP BY a.patient.medicalOrganization.medicalOrganizationId
+    """)
+    List<Object[]> countCreatedByOrganization(
+            @Param("doctorsId") List<Long> doctorsId,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime")   LocalDateTime endTime,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate")   LocalDate endDate);
+
+    // Считаем обращения, ЗАКРЫТЫЕ в периоде
+    @Query("""
+        SELECT a.patient.medicalOrganization.medicalOrganizationId, COUNT(DISTINCT a.id)
+        FROM Appeal a
+        WHERE EXISTS (
+            SELECT 1 FROM Visit v
+            WHERE v.appeal = a
+              AND v.doctor.employeeId IN :doctorsId
+              AND v.visitTime >= :startTime
+              AND v.visitTime < :endTime
+        )
+          AND a.closeDate >= :startDate
+          AND a.closeDate <= :endDate
+        GROUP BY a.patient.medicalOrganization.medicalOrganizationId
+    """)
+    List<Object[]> countClosedByOrganization(
+            @Param("doctorsId") List<Long> doctorsId,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime")   LocalDateTime endTime,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate")   LocalDate endDate);
+
+
+    @Query("""
+            SELECT COUNT(a.id) > 0
+            FROM Appeal a
+            WHERE a.diseaseDep.id = :diseaseDepId
+            """)
+    boolean existsAnyAppealsByDiseaseDepId(@Param("diseaseDepId") Long diseaseDepId);
+}

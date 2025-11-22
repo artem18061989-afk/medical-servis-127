@@ -9,7 +9,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
+
 public interface DiseaseDepRepository extends JpaRepository<DiseaseDep, Long> {
+
     @Query("""
         SELECT NEW academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepDto(
             dd.id,
@@ -30,4 +33,31 @@ public interface DiseaseDepRepository extends JpaRepository<DiseaseDep, Long> {
                                       @Param("identifier") String identifier,
                                       @Param("usableStatus") UsableStatus usableStatus,
                                       Pageable pageable);
+
+    @Query("""
+        SELECT CASE WHEN COUNT(dd.id) > 0 THEN true ELSE false END
+        FROM DiseaseDep dd
+        WHERE dd.department.departmentId = :departmentId
+          AND dd.disease.diseaseId = :diseaseId
+        """)
+    boolean existsByDepartmentIdAndDiseaseId(@Param("departmentId") Long departmentId,
+                                             @Param("diseaseId") Long diseaseId);
+
+    @Query("""
+        SELECT dd
+        FROM DiseaseDep dd
+        WHERE dd.id = :id
+          AND dd.department.departmentId = :departmentId
+        """)
+    Optional<DiseaseDep> findByIdAndDepartmentId(@Param("id") Long id,
+                                                 @Param("departmentId") Long departmentId);
+
+    @Query("""
+        SELECT dd
+        FROM DiseaseDep dd
+        WHERE dd.department.departmentId = :departmentId
+          AND dd.disease.diseaseId = :diseaseId
+        """)
+    Optional<DiseaseDep> findByDepartmentIdAndDiseaseId(@Param("departmentId") Long departmentId,
+                                                        @Param("diseaseId") Long diseaseId);
 }

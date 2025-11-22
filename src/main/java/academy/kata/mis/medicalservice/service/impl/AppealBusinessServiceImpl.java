@@ -16,7 +16,7 @@ import academy.kata.mis.medicalservice.dto.kafka.GenerateDocument;
 import academy.kata.mis.medicalservice.feign.EconomicFeignClient;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
-import academy.kata.mis.medicalservice.kafka.service.impl.GenerateDocumentProduserImp;
+import academy.kata.mis.medicalservice.kafka.service.KafkaReportService;
 import academy.kata.mis.medicalservice.mapper.*;
 import academy.kata.mis.medicalservice.model.entity.*;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
@@ -44,7 +44,7 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     private final StructureFeignClient structureFeignClient;
     private final PersonFeignClient personFeignClient;
     private final ObjectMapper objectMapper;
-    private final GenerateDocumentProduserImp generateDocumentProduser;
+    private final KafkaReportService kafkaReportService;
 
     @Override
     public GetAppealInfoResp getAppealInfo(Doctor doctor, Patient patient, Appeal appeal, List<PersonShortDto> personShorts, GetEmployeeStatusAndPositionShortDtoResp statusAndPosition) {
@@ -85,7 +85,7 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
         if (generatePdf) {
             GenerateDocument generateDocument = getGenerateDocument(doctor.getUserId(),
                     doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId(), response);
-            generateDocumentProduser.sendDocument(generateDocument);
+            kafkaReportService.appealReportGeneration(generateDocument);
         }
 
         log.debug("[getAppealFullInfo] response: {}", response);
@@ -144,6 +144,7 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
                 .ownerUserId(uuid)
                 .organizationId(orgId)
                 .payload(payload)
+                .requestName("AppealFullInfoReport")
                 .build();
     }
 }

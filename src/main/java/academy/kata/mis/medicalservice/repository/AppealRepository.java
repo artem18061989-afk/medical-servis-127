@@ -46,5 +46,15 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
             "LEFT JOIN FETCH msd.medicalService ms " +
             "WHERE a.id = :id")
     Optional<Appeal> findByIdWithFullVisitDetails(@Param("id") Long appealId);
+
+    @EntityGraph(attributePaths = {
+            "visits",
+            "visits.doctor",
+            "visits.medicalServicesDep",
+            "visits.medicalServicesDep.medicalService"
+    })
+    @Query("SELECT a FROM Appeal a WHERE a.id IN " +
+            "(SELECT v.appeal.id FROM Visit v WHERE v.id IN :visitsId)")
+    List<Appeal> findAppealsWithFullDetailsByVisitIds(@Param("visitsId") Set<Long> visitsId);
 }
 

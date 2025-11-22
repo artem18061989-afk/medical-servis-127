@@ -71,4 +71,11 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
             "LEFT JOIN FETCH dep.medicalOrganization " +
             "WHERE d.employeeId = :doctorId")
     Optional<Doctor> findWithDepartmentAndMedicalOrganization(@Param("doctorId") Long doctorId);
+
+    @EntityGraph(attributePaths = {"department", "department.medicalOrganization", "visits"})
+    @Query("SELECT DISTINCT d FROM Doctor d JOIN d.visits v " +
+            "WHERE v.visitTime BETWEEN :startTime AND :endTime")
+    List<Doctor> getActiveDoctorsForPeriodWithVisits(
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime);
 }

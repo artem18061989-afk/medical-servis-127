@@ -1,9 +1,6 @@
 package academy.kata.mis.medicalservice.service;
 
-import academy.kata.mis.medicalservice.model.entity.Appeal;
-import academy.kata.mis.medicalservice.model.enums.AppealStatus;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import academy.kata.mis.medicalservice.dto.entity.appeal.AppealShortInfoDto;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import org.springframework.data.domain.Page;
@@ -25,4 +22,6 @@ public interface AppealService {
     List<Long> findAppealIdsNotBelongingToOrganization(Set<Long> appealIds, Long organizationId);
 
     Appeal getAppealByIdWithFullVisitDetails(Long appealId);
+
+    List<AppealShortInfoDto> getAppealShortInfo(Set<Long> visitIds);
 }

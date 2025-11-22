@@ -1,7 +1,9 @@
 package academy.kata.mis.medicalservice.controller.internal;
 
 import academy.kata.mis.medicalservice.dto.contract.appeal.AppealValidationRequest;
+import academy.kata.mis.medicalservice.dto.entity.appeal.AppealShortInfoDto;
 import academy.kata.mis.medicalservice.dto.entity.appeal.AppealValidationResult;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortInfoDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithVisitsFullInfo;
 import academy.kata.mis.medicalservice.dto.feign.GetVisitTomorrowInfoDto;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
@@ -74,5 +76,16 @@ public class MedicalServiceController {
             appeal_visitTimeToMedicalServiseMap.put(appeal.getId(), visitToServices);
         }
         return new AppealValidationResult(isValid, notFoundIds, invalidStatusIds, nonMatchingOrganization, appeal_visitTimeToMedicalServiseMap);
+    }
+
+    @GetMapping("/appeal/short-info")
+    List<AppealShortInfoDto> getAppealShortInfo(@RequestParam Set<Long> visitIds) {
+        return appealService.getAppealShortInfo(visitIds);
+    }
+
+    @GetMapping("doctors/short-info/for/period")
+    public List<DoctorShortInfoDto> getDoctorShortInfo(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startTime,
+                                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endTime) {
+        return doctorService.getDoctorShortInfo(startTime.atStartOfDay(), endTime.atTime(19, 59));
     }
 }

@@ -1,6 +1,10 @@
 package academy.kata.mis.medicalservice.service.impl;
 
+import academy.kata.mis.medicalservice.dto.entity.appeal.AppealShortInfoDto;
+import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceShortDto;
+import academy.kata.mis.medicalservice.dto.entity.visit.VisitWithServiсeDto;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
+import academy.kata.mis.medicalservice.model.entity.Visit;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
 import academy.kata.mis.medicalservice.repository.AppealRepository;
@@ -11,9 +15,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -49,5 +52,32 @@ public class AppealServiceImpl implements AppealService {
     public Appeal getAppealByIdWithFullVisitDetails(Long appealId) {
         return appealRepository.findByIdWithFullVisitDetails(appealId)
                 .orElseThrow(() -> new AppealNotFoundException("Appeal not found with id: " + appealId));
+    }
+
+    public List<AppealShortInfoDto> getAppealShortInfo(Set<Long> visitIds) {
+       List<Appeal> appeals = appealRepository.findAppealsWithFullDetailsByVisitIds(visitIds);
+        List<AppealShortInfoDto> result = new ArrayList<>();
+
+        for (Appeal appeal : appeals) {
+            for (Visit visit : appeal.getVisits()) {
+                if (!visitIds.contains(visit.getId())) continue;
+
+                result.add(new AppealShortInfoDto(
+                        visit.getDoctor().getEmployeeId(),
+                        List.of(new VisitWithServiсeDto(
+                                visit.getId(),
+                                visit.getMedicalServicesDep().stream()
+                                        .map(msd -> new MedicalServiceShortDto(
+                                                msd.getMedicalService().getMedicalServiceId(),
+                                                msd.getMedicalService().getName(),
+                                                msd.getMedicalService().getIdentifier()
+                                        ))
+                                        .collect(Collectors.toList())
+                        )),
+                        appeal.getOrderId()
+                ));
+            }
+        }
+        return result;
     }
 }

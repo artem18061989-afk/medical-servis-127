@@ -4,7 +4,9 @@ import academy.kata.mis.medicalservice.dto.entity.appeal.AppealShortInfoDto;
 import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceShortDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitWithServiсeDto;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
+import academy.kata.mis.medicalservice.model.entity.MedicalServiceDep;
 import academy.kata.mis.medicalservice.model.entity.Visit;
+import academy.kata.mis.medicalservice.model.entity.directory.MedicalService;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
 import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
 import academy.kata.mis.medicalservice.repository.AppealRepository;
@@ -54,30 +56,36 @@ public class AppealServiceImpl implements AppealService {
                 .orElseThrow(() -> new AppealNotFoundException("Appeal not found with id: " + appealId));
     }
 
+    @Override
     public List<AppealShortInfoDto> getAppealShortInfo(Set<Long> visitIds) {
-       List<Appeal> appeals = appealRepository.findAppealsWithFullDetailsByVisitIds(visitIds);
-        List<AppealShortInfoDto> result = new ArrayList<>();
+        List<Appeal> appeals = appealRepository.findAppealsWithFullDetailsByVisitIds(visitIds);
+        return appeals.stream()
+                .flatMap(appeal -> appeal.getVisits().stream()
+                        .map(visit -> createAppealShortInfoDto(appeal, visit)))
+                .collect(Collectors.toList());
+    }
 
-        for (Appeal appeal : appeals) {
-            for (Visit visit : appeal.getVisits()) {
-                if (!visitIds.contains(visit.getId())) continue;
+    private AppealShortInfoDto createAppealShortInfoDto(Appeal appeal, Visit visit) {
+        return new AppealShortInfoDto(
+                visit.getDoctor().getEmployeeId(),
+                List.of(createVisitWithServiceDto(visit)),
+                appeal.getOrderId()
+        );
+    }
 
-                result.add(new AppealShortInfoDto(
-                        visit.getDoctor().getEmployeeId(),
-                        List.of(new VisitWithServiсeDto(
-                                visit.getId(),
-                                visit.getMedicalServicesDep().stream()
-                                        .map(msd -> new MedicalServiceShortDto(
-                                                msd.getMedicalService().getMedicalServiceId(),
-                                                msd.getMedicalService().getName(),
-                                                msd.getMedicalService().getIdentifier()
-                                        ))
-                                        .collect(Collectors.toList())
-                        )),
-                        appeal.getOrderId()
-                ));
-            }
-        }
-        return result;
+    private VisitWithServiсeDto createVisitWithServiceDto(Visit visit) {
+        List<MedicalServiceShortDto> services = visit.getMedicalServicesDep().stream()
+                .map(this::createMedicalServiceShortDto)
+                .collect(Collectors.toList());
+        return new VisitWithServiсeDto(visit.getId(), services);
+    }
+
+    private MedicalServiceShortDto createMedicalServiceShortDto(MedicalServiceDep msd) {
+        MedicalService ms = msd.getMedicalService();
+        return new MedicalServiceShortDto(
+                ms.getMedicalServiceId(),
+                ms.getName(),
+                ms.getIdentifier()
+        );
     }
 }

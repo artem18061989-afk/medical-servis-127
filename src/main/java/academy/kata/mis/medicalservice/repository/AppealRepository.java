@@ -48,6 +48,16 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
             "WHERE a.id = :id")
     Optional<Appeal> findByIdWithFullVisitDetails(@Param("id") Long appealId);
 
+    @Query("""
+            SELECT DISTINCT a FROM Appeal a
+                        JOIN FETCH a.visits v
+                        JOIN FETCH v.doctor
+                        JOIN FETCH v.medicalServicesDep msd
+                        JOIN FETCH msd.medicalService
+                        WHERE v.id IN :visitsId
+            """)
+    List<Appeal> findAppealsWithFullDetailsByVisitIds(@Param("visitsId") Set<Long> visitsId);
+
     // Считаем обращения, СОЗДАННЫЕ в периоде
     @Query("""
         SELECT a.patient.medicalOrganization.medicalOrganizationId, COUNT(a.id)

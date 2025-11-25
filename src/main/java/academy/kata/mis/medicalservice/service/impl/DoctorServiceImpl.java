@@ -1,11 +1,13 @@
 package academy.kata.mis.medicalservice.service.impl;
 
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortInfoDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithVisitsFullInfo;
 import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceShortDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitTimeAndMedServices;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
+import academy.kata.mis.medicalservice.model.entity.Visit;
 import academy.kata.mis.medicalservice.model.enums.EmployeeStatus;
 import academy.kata.mis.medicalservice.model.exception.DoctorNotFoundException;
 import academy.kata.mis.medicalservice.model.exception.EmployeeStatusException;
@@ -17,10 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -123,6 +122,33 @@ public class DoctorServiceImpl implements DoctorService {
                     .visits(visitDtos)
                     .build();
         }).toList();
+    }
+
+    @Override
+    public List<DoctorShortInfoDto> getDoctorShortInfo(LocalDateTime startDate, LocalDateTime endDate) {
+
+        List<Doctor> doctors = doctorRepository.getActiveDoctorsForPeriodWithVisits(startDate, endDate);
+
+        return doctors.stream()
+                .map(this::convertToDoctorShortInfoDto)
+                .collect(Collectors.toList());
+    }
+
+    private DoctorShortInfoDto convertToDoctorShortInfoDto(Doctor doctor) {
+        Set<Long> visitIds = doctor.getVisits().stream()
+                .map(Visit::getId)
+                .collect(Collectors.toSet());
+
+        DoctorShortInfoDto doc = DoctorShortInfoDto.builder()
+                .uuid(doctor.getUserId())
+                .orgId(doctor.getDepartment().getMedicalOrganization().getMedicalOrganizationId())
+                .employeeId(doctor.getEmployeeId())
+                .personId(doctor.getPersonId())
+                .departmentId(doctor.getDepartment().getDepartmentId())
+                .visitsId(visitIds)
+                .build();
+        System.out.println(doc);
+        return doc;
     }
 
     @Override

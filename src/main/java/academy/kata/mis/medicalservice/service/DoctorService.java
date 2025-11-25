@@ -1,5 +1,6 @@
 package academy.kata.mis.medicalservice.service;
 
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortInfoDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorWithVisitsFullInfo;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 
@@ -26,6 +27,8 @@ public interface DoctorService {
     List<DoctorWithVisitsFullInfo> getActiveDoctorsForPeriod(LocalDateTime startInc, LocalDateTime endInc);
 
     Doctor getDoctorWithDepartmentAndMedicalOrganization(Long doctorId);
+
+    List<DoctorShortInfoDto> getDoctorShortInfo (LocalDateTime start, LocalDateTime end);
 
     List<Doctor> findAllByDepartmentId(Long departmentId);
 

@@ -1,6 +1,8 @@
 package academy.kata.mis.medicalservice.repository;
 
 import academy.kata.mis.medicalservice.model.entity.Visit;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -59,4 +61,22 @@ public interface VisitRepository extends JpaRepository<Visit, Long> {
                                             @Param("start") LocalDateTime start,
                                             @Param("end") LocalDateTime end);
 
+    @Query("""
+            SELECT DISTINCT v
+            FROM Visit v
+            JOIN FETCH v.doctor d
+            JOIN FETCH d.department ddep
+            JOIN FETCH ddep.medicalOrganization mo
+            JOIN FETCH v.medicalServicesDep msd
+            JOIN FETCH msd.medicalService ms
+            JOIN FETCH msd.department dep
+            JOIN FETCH dep.medicalOrganization
+            WHERE d.employeeId IN :doctorsId AND v.visitTime BETWEEN :startDate AND :endDate
+            """)
+    Slice<Visit> findVisitsByDate(
+            @Param("doctorsId") List<Long> doctorsId,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            Pageable pageable
+    );
 }

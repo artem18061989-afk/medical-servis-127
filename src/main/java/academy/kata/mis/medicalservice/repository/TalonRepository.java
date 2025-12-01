@@ -1,5 +1,6 @@
 package academy.kata.mis.medicalservice.repository;
 
+import academy.kata.mis.medicalservice.dto.feign.GetVisitTomorrowInfoDto;
 import academy.kata.mis.medicalservice.model.entity.Talon;
 import feign.Param;
 import org.springframework.data.domain.Sort;
@@ -64,4 +65,19 @@ public interface TalonRepository extends JpaRepository<Talon, Long> {
     List<Talon> findTalonsByDoctorWithDateAndSortDESC(@Param("doctorId") long doctorId,
                                                   @Param("start") LocalDateTime start,
                                                   @Param("end") LocalDateTime end, Sort sort);
+
+    @Query("""
+        SELECT new academy.kata.mis.medicalservice.dto.feign.GetVisitTomorrowInfoDto(
+            t.datetime,
+            t.patient.personId,
+            t.doctor.personId,
+            t.doctor.employeeId,
+            t.doctor.department.departmentId,
+            t.patient.medicalOrganization.medicalOrganizationId
+        )
+        FROM Talon t
+        WHERE t.datetime BETWEEN :start AND :end
+    """)
+    List<GetVisitTomorrowInfoDto> getTomorrowVisits(@org.springframework.data.repository.query.Param("start") LocalDateTime start,
+                                                    @org.springframework.data.repository.query.Param("end") LocalDateTime end);
 }

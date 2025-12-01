@@ -16,4 +16,10 @@ public interface DirectorBusinessService {
                                                            LocalDate dateStart,
                                                            LocalDate dateEnd);
 
+    public GetReportResp createDoctorsReportAndPutInDatabase(Long doctorId,
+                                                             List<Long> doctorsId,
+                                                             LocalDate startDate,
+                                                             LocalDate endDate,
+                                                             ReportFormat reportFormat);
+
 }

@@ -6,8 +6,14 @@ import academy.kata.mis.medicalservice.repository.MedicalServiceDepRepository;
 import academy.kata.mis.medicalservice.repository.VisitRepository;
 import academy.kata.mis.medicalservice.service.VisitService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,5 +40,15 @@ public class VisitServiceImpl implements VisitService {
     @Override
     public Visit saveVisit(Visit visit) {
         return visitRepository.save(visit);
+    }
+
+    @Override
+    public Slice<Visit> getVisitsPerTime(List<Long> doctorsId, LocalDate startDate, LocalDate endDate, int page) {
+
+        LocalDateTime startDateTime = startDate.atStartOfDay();
+        LocalDateTime endDateTime = endDate.atTime(LocalTime.MAX);
+        Pageable pageable = PageRequest.of(page, 200);
+
+        return visitRepository.findVisitsByDate(doctorsId, startDateTime, endDateTime, pageable);
     }
 }

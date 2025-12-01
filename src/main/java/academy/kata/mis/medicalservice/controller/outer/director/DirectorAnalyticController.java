@@ -5,8 +5,11 @@ import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.contract.director.GetOrganizationEmployeesInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.director.GetReportResp;
 import academy.kata.mis.medicalservice.dto.request.CreateReportForPatientsRequest;
+import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.enums.ReportFormat;
+import academy.kata.mis.medicalservice.model.exception.BadParamException;
+import academy.kata.mis.medicalservice.model.exception.DoctorStatusException;
 import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.DirectorBusinessService;
 import academy.kata.mis.medicalservice.service.DoctorService;
@@ -18,10 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -36,6 +36,8 @@ import java.util.UUID;
 public class DirectorAnalyticController {
     private final DoctorService doctorService;
     private final DirectorBusinessService directorBusinessService;
+    private final String employeeWorkStatus = "WORK";
+    private final StructureFeignClient structureFeignClient;
 
     @Value("${spring.application.name}")
     private String appName;
@@ -99,14 +101,48 @@ public class DirectorAnalyticController {
       - отчет необходимо сохранить в ms_file_api с uuid собственника - doctorId
       - на почту и в телеграмм главного врача необходимо отправить ссылку для скачивания отчета
       - необходимо отправить доктору в notification-service ссылку для скачивания отчета
-
      */
-    public GetReportResp createReportForJob(long doctorId,
-                                            ReportFormat reportFormat,
-                                            List<Long> doctorsId,
-                                            LocalDate dateStart,
-                                            LocalDate dateEnd) {
-        return null;
+    @GetMapping("/get-report")
+    public GetReportResp createReportForJob(@RequestParam long doctorId,
+                                            @RequestParam ReportFormat reportFormat,
+                                            @RequestParam List<Long> doctorsId,
+                                            @RequestParam LocalDate dateStart,
+                                            @RequestParam LocalDate dateEnd,
+                                            JwtAuthentication authentication) {
+
+        log.info("Creating report for doctor id: " + doctorId);
+
+        final Doctor currentDoctor = doctorService.findDoctorById(doctorId);
+
+        if (currentDoctor == null) {
+            log.error("Doctor not found");
+            throw new NotFoundException("Doctor not found");
+        }
+
+        if (!(authentication.getUserId().equals(currentDoctor.getUserId()))) {
+            log.error("Current user is not a doctor in request parameters");
+            throw new BadParamException("Current user is not a doctor in request parameters");
+        }
+
+        if (!(employeeWorkStatus.equals(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId).status()))) {
+            log.error("Current doctor dont work at now");
+            throw new DoctorStatusException("Current doctor dont work at now");
+        }
+
+        if (!(structureFeignClient.getDoctorInfo(doctorId).positionShortDto().name().contains("DIRECTOR"))) {
+            log.error("Doctor in request parameters is not a director");
+            throw new DoctorStatusException("Doctor in request parameters is not a director");
+        }
+
+        if (dateEnd.isBefore(dateStart)) {
+            log.error("EndDate cannot be before StartDate");
+            throw new BadParamException("EndDate cannot be before StartDate");
+        }
+
+        GetReportResp responseDto = directorBusinessService.createDoctorsReportAndPutInDatabase(doctorId, doctorsId, dateStart, dateEnd, reportFormat);
+
+        log.info("success created report for doctor id: " + doctorId);
+        return responseDto;
     }
 
     /* todo Алексей Блудин

@@ -3,6 +3,7 @@ package academy.kata.mis.medicalservice.mapper;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.price.PriceByServiceAndOrgShortDto;
 import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceDepFullDto;
+import academy.kata.mis.medicalservice.dto.entity.service.ServiceShortDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
 import academy.kata.mis.medicalservice.model.entity.MedicalServiceDep;
 import academy.kata.mis.medicalservice.model.entity.Visit;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -20,6 +22,24 @@ import java.util.Set;
 @Slf4j
 @Component
 public class VisitMapper {
+
+    public List<ServiceShortDto> getServicesFromVisits(List<Visit> visits) {
+        List<ServiceShortDto> result = new ArrayList<>();
+
+        for (Visit v : visits) {
+            for (MedicalServiceDep e : v.getMedicalServicesDep()) {
+                result.add(new ServiceShortDto(
+                        v.getDoctor().getEmployeeId(),
+                        v.getDoctor().getDepartment().getDepartmentId(),
+                        v.getDoctor().getDepartment().getMedicalOrganization().getMedicalOrganizationId(),
+                        e.getMedicalService().getMedicalServiceId(),
+                        v.getVisitTime().toLocalDate()
+                ));
+            }
+        }
+        return result;
+    }
+
     public List<VisitFullDto> getVisitsFullDto(Set<Visit> visits, DoctorShortDto doctorShortDto,
                                                List<PriceByServiceAndOrgShortDto> prices, Long orgId) {
 

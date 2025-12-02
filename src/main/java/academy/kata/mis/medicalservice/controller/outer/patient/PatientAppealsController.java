@@ -1,14 +1,35 @@
 package academy.kata.mis.medicalservice.controller.outer.patient;
 
+import academy.kata.mis.medicalservice.dto.auth.JwtAuthentication;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetAppealFullInfoForPatientResp;
 import academy.kata.mis.medicalservice.dto.contract.patient.GetAppealsByPatientResp;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import academy.kata.mis.medicalservice.model.entity.Appeal;
+import academy.kata.mis.medicalservice.model.entity.Patient;
+import academy.kata.mis.medicalservice.model.exception.AuthException;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
+import academy.kata.mis.medicalservice.service.AppealBusinessService;
+import academy.kata.mis.medicalservice.service.AppealService;
+import academy.kata.mis.medicalservice.service.PatientService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
 
-//@PreAuthorize("hasAuthority('PATIENT')")
+import java.security.Principal;
+import java.util.UUID;
+
+
+@Slf4j
+@PreAuthorize("hasAuthority('PATIENT')")
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/medical/patient/appeal")
 public class PatientAppealsController {
+
+    private final AppealService appealService;
+    private final PatientService patientService;
+    private final AppealBusinessService appealBusinessService;
 
     /*
     пациент получает все свои заболевания с пагинацией
@@ -43,9 +64,36 @@ public class PatientAppealsController {
      необходимо:
       - вернуть заболевание пациента с посещениями отсортированными в убывающем порядке по дате
      */
-    public GetAppealFullInfoForPatientResp getAppealFullInfo(Long patientId,
-                                                             Long appealId) {
-        return null;
+    @GetMapping("/by/{appealId}")
+    public GetAppealFullInfoForPatientResp getAppealFullInfo(@RequestParam Long patientId, @PathVariable Long appealId, Principal principal) {
+
+        log.debug("[getAppealFullInfo request] patientId={} appealId={} with principal={}", patientId, appealId, principal);
+
+        Patient patient = patientService.findOnlyPatientById(patientId);
+        if (patient == null) {
+            log.error("Not found patient with id: : {}", patientId);
+            throw new NotFoundException("Пациент не существует  0__о");
+        }
+
+        JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
+        UUID authUserId = (UUID) authentication.getPrincipal();
+        if (!patient.getUserId().equals(authUserId)) {
+            log.error("Not allowed information about patient {}", patient.getUserId());
+            throw new AuthException("Доступ запрещён >__<");
+        }
+
+
+        Appeal appeal = appealService.findAppealByPatientAndAppeal(patientId, appealId);
+        if (appeal == null) {
+            log.warn("Appeal with ID {} not found for current patient", appealId);
+            throw new NotFoundException("Обращение не найдено  :(");
+        }
+
+        GetAppealFullInfoForPatientResp response = appealBusinessService.getAppealFullInfoForPatient(appeal);
+
+        log.debug("[getAppealFullInfo] response={}", response);
+
+        return response;
     }
 }
 

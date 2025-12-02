@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.repository;
 
 import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.enums.AppealStatus;
+import org.apache.kafka.common.quota.ClientQuotaAlteration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -109,4 +110,18 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
             WHERE a.diseaseDep.id = :diseaseDepId
             """)
     boolean existsAnyAppealsByDiseaseDepId(@Param("diseaseDepId") Long diseaseDepId);
+
+    @Query("""
+            SELECT a FROM Appeal a 
+            LEFT JOIN FETCH a.visits v
+            LEFT JOIN FETCH v.medicalServicesDep msd
+            LEFT JOIN FETCH msd.medicalService ms
+            LEFT JOIN FETCH a.patient.personId p
+            LEFT JOIN FETCH a.diseaseDep.id ddi
+            LEFT JOIN FETCH a.diseaseDep.disease dd
+            WHERE a.id = :appealId
+            AND a.patient.personId = :personId
+            
+            """)
+    Optional<Appeal> findAppealByPatientAndAppeal(Long appealId, Long patientId);
 }

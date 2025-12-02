@@ -12,6 +12,7 @@ import academy.kata.mis.medicalservice.model.exception.AppealNotFoundException;
 import academy.kata.mis.medicalservice.repository.AppealRepository;
 import academy.kata.mis.medicalservice.service.AppealService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -19,11 +20,21 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+@Slf4j
 
 @Service
 @RequiredArgsConstructor
 public class AppealServiceImpl implements AppealService {
     private final AppealRepository appealRepository;
+
+    @Override
+    public Appeal findAppealByPatientAndAppeal(Long appealId, Long patientId) {
+        return appealRepository.findAppealByPatientAndAppeal(appealId, patientId)
+                .orElseThrow(() -> {
+                    log.warn("Appeal with ID {} not found for current patient", appealId);
+                    return new AppealNotFoundException("Обращение не найдено");
+                });
+    }
 
     @Override
     public Appeal getAppealById(Long appeal_id) {

@@ -3,6 +3,7 @@ package academy.kata.mis.medicalservice.service.impl;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetAppealFullInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetAppealInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
+import academy.kata.mis.medicalservice.dto.contract.patient.GetAppealFullInfoForPatientResp;
 import academy.kata.mis.medicalservice.dto.contract.service.MedicalServiceOrgRequest;
 import academy.kata.mis.medicalservice.dto.entity.appeal.AppealFullInfoDto;
 import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
@@ -28,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -45,6 +47,17 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     private final PersonFeignClient personFeignClient;
     private final ObjectMapper objectMapper;
     private final KafkaReportService kafkaReportService;
+
+    @Override
+    public GetAppealFullInfoForPatientResp getAppealFullInfoForPatient(Appeal appeal) {
+
+        PersonShortDto personShortDto = null;
+        List<Doctor> doctors = null;
+        List<BigDecimal> prices = null;
+
+
+        return patientMapper.getAppealFullInfoForPatientResp(personShortDto, doctors, prices, appeal);
+    }
 
     @Override
     public GetAppealInfoResp getAppealInfo(Doctor doctor, Patient patient, Appeal appeal, List<PersonShortDto> personShorts, GetEmployeeStatusAndPositionShortDtoResp statusAndPosition) {
@@ -147,4 +160,8 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
                 .requestName("AppealFullInfoReport")
                 .build();
     }
+
+
+
+
 }

@@ -24,4 +24,5 @@ public interface AppealService {
     Appeal getAppealByIdWithFullVisitDetails(Long appealId);
 
     List<AppealShortInfoDto> getAppealShortInfo(Set<Long> visitIds);
+    Appeal findAppealByPatientAndAppeal(Long appealId, Long patientId);
 }

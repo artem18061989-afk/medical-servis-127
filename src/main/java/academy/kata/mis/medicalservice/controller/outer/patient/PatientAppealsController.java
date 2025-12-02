@@ -83,7 +83,7 @@ public class PatientAppealsController {
         }
 
 
-        Appeal appeal = appealService.findAppealByPatientAndAppeal(patientId, appealId);
+        Appeal appeal = appealService.findAppealByPatientAndAppeal(appealId, patientId);
         if (appeal == null) {
             log.warn("Appeal with ID {} not found for current patient", appealId);
             throw new NotFoundException("Обращение не найдено  :(");

@@ -6,5 +6,5 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Builder
-public record VisitPriceDateDto(Long visitId, Long medicalService, LocalDate visitDate, BigDecimal price) {
+public record VisitPriceDateDto(Long visitId, Long medicalOrg, Long medicalService, LocalDate visitDate, BigDecimal price) {
 }

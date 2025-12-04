@@ -2,6 +2,7 @@ package academy.kata.mis.medicalservice.mapper;
 
 import academy.kata.mis.medicalservice.dto.contract.patient.GetAppealFullInfoForPatientResp;
 import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
+import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShortDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithPatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
@@ -9,13 +10,13 @@ import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceDepFullDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
 import academy.kata.mis.medicalservice.model.entity.Appeal;
-import academy.kata.mis.medicalservice.model.entity.Doctor;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.entity.Visit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -47,14 +48,17 @@ public class PatientMapper {
         return new PatientShortDto(patient.getPersonId(), person);
     }
 
-    public GetAppealFullInfoForPatientResp getAppealFullInfoForPatientResp(PersonShortDto personShortDto,
-                                                                           List<Doctor> doctors,
+    public GetAppealFullInfoForPatientResp getAppealFullInfoForPatientResp(List<PersonShortDto> people,
                                                                            List<BigDecimal> prices,
                                                                            Appeal appeal) {
 
+        HashMap<Long, PersonShortDto> peopleMap = new HashMap<>();
+        people.stream().map(a -> peopleMap.put(a.personId(), a)).toList();
+
+
         PatientShortDto patientShortDto = PatientShortDto.builder()
                 .patientId(appeal.getPatient().getPersonId())
-                .person(personShortDto)
+                .person(peopleMap.get(appeal.getPatient().getPersonId()))
                 .build();
 
         DiseaseDepShortDto diseaseDepShortDto = DiseaseDepShortDto.builder()
@@ -64,8 +68,13 @@ public class PatientMapper {
                 .identifier(appeal.getDiseaseDep().getDisease().getIdentifier())
                 .build();
 
+
+
         List<VisitFullDto> visitFullDtoList = appeal.getVisits().stream()
-                .map(this::toVisitFullDto)
+                .map((Visit visit) -> {
+                    PersonShortDto personShortDto = peopleMap.get(visit.getDoctor().getPersonId());
+                    return toVisitFullDto(visit, personShortDto);}
+                )
                 .toList();
 
 
@@ -78,7 +87,7 @@ public class PatientMapper {
                 .build();
     }
 
-    VisitFullDto toVisitFullDto(Visit visit) {
+    VisitFullDto toVisitFullDto(Visit visit, PersonShortDto personShortDto) {
         //без деняк в услугах и без врачей
 
         List<MedicalServiceDepFullDto> medicalServicesDepDtoList = visit.getMedicalServicesDep().stream()
@@ -93,11 +102,17 @@ public class PatientMapper {
                         .build())
                 .toList();
 
+        DoctorShortDto doctorShortDto = DoctorShortDto.builder()
+                .doctorId(personShortDto.personId())
+                .position(null)
+                .person(personShortDto)
+                .build();
+
 
         return VisitFullDto.builder()
                 .visitId(visit.getId())
                 .visitTime(visit.getVisitTime())
-                .doctor(null) //DoctorShortDto
+                .doctor(doctorShortDto) //DoctorShortDto
                 .medicalServicesDep(medicalServicesDepDtoList) // List<MedicalServiceDepFullDto> //
                 .build();
     }

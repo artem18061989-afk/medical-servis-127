@@ -2,7 +2,9 @@ package academy.kata.mis.medicalservice.feign;
 
 import academy.kata.mis.medicalservice.dto.contract.service.MedicalServiceOrgRequest;
 import academy.kata.mis.medicalservice.dto.entity.price.PriceByServiceAndOrgShortDto;
+import academy.kata.mis.medicalservice.dto.entity.visit.VisitPriceDateDto;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -14,5 +16,11 @@ public interface EconomicFeignClient {
     @PostMapping("/internal/economic/price/info-by/service-and-org")
     List<PriceByServiceAndOrgShortDto> getPricesByServiceAndOrg(
             @RequestBody MedicalServiceOrgRequest requests);
+
+
+    @GetMapping("/internal/economic/price/price-by-date")
+    List<VisitPriceDateDto> getPricesForVisits(
+            @RequestBody List<VisitPriceDateDto> visits);
+
 
 }

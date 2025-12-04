@@ -51,12 +51,19 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     @Override
     public GetAppealFullInfoForPatientResp getAppealFullInfoForPatient(Appeal appeal) {
 
-        PersonShortDto personShortDto = null;
-        List<Doctor> doctors = null;
         List<BigDecimal> prices = null;
 
+        Set<Long> ids = new HashSet<>();
+        ids.add(appeal.getPatient().getPersonId());
+        appeal.getVisits().stream().peek(visit -> ids.add(visit.getDoctor().getPersonId())).toList();
+        List<PersonShortDto> people = personFeignClient.getPersonShortDtos(ids);
 
-        return patientMapper.getAppealFullInfoForPatientResp(personShortDto, doctors, prices, appeal);
+
+        //надо еще запросить деняшки в экономик сервисе и позиции в структурном сервисе
+
+
+
+        return patientMapper.getAppealFullInfoForPatientResp(people, prices, appeal);
     }
 
     @Override

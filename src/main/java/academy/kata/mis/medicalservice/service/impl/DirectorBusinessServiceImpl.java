@@ -8,7 +8,7 @@ import academy.kata.mis.medicalservice.dto.entity.service.ServiceShortDto;
 import academy.kata.mis.medicalservice.dto.request.ReportGenerationRequest;
 import academy.kata.mis.medicalservice.feign.EconomicFeignClient;
 import academy.kata.mis.medicalservice.feign.ReportFeignClient;
-import academy.kata.mis.medicalservice.kafka.service.KafkaReportService;
+//import academy.kata.mis.medicalservice.kafka.service.KafkaReportService; todo mis-117
 import academy.kata.mis.medicalservice.mapper.VisitMapper;
 import academy.kata.mis.medicalservice.messaging.KafkaReportLinkConsumer;
 import academy.kata.mis.medicalservice.model.entity.Visit;
@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 public class DirectorBusinessServiceImpl implements DirectorBusinessService {
     private final VisitRepository visitRepository;
     private final AppealRepository appealRepository;
-    private final KafkaReportService kafkaReportService; //TODO: Сервис для генерации отчётов
+//    private final KafkaReportService kafkaReportService; todo mis-117
     private final KafkaReportLinkConsumer reportLinkConsumer;
     private final VisitService visitService;
     private final EconomicFeignClient economicFeignClient;
@@ -186,7 +186,7 @@ public class DirectorBusinessServiceImpl implements DirectorBusinessService {
                 .closedAppealsByOrg(closedAppealsByOrg)
                 .build();
         try {
-            kafkaReportService.requestReportGeneration(request);
+//            kafkaReportService.requestReportGeneration(request); todo mis-117
         } catch (Exception e) {
             log.error("Failed to generate report for the doctor with {}, error: ", doctorId, e);
             throw new RuntimeException("Report generation failed", e);

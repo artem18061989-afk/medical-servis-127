@@ -33,12 +33,11 @@
             <artifactId>rbac-client</artifactId>
             <version>0.0.1-SNAPSHOT</version>
         </dependency>
-<!--        todo mis-117 зависимость вызывает ошибку на маках (возможно еще где то)-->
-<!--        <dependency>-->
-<!--            <groupId>academy.kata.mis</groupId>-->
-<!--            <artifactId>report-client</artifactId>-->
-<!--            <version>0.0.1-SNAPSHOT</version>-->
-<!--        </dependency>-->
+        <dependency>
+            <groupId>academy.kata.mis</groupId>
+            <artifactId>report-client</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

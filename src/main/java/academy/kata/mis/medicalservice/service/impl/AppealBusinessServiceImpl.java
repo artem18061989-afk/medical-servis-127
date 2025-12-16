@@ -13,6 +13,7 @@ import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.entity.price.PriceByServiceAndOrgShortDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
+import academy.kata.mis.medicalservice.dto.entity.visit.VisitPriceDateDto;
 import academy.kata.mis.medicalservice.dto.kafka.GenerateDocument;
 import academy.kata.mis.medicalservice.feign.EconomicFeignClient;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
@@ -29,7 +30,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -51,20 +51,33 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     @Override
     public GetAppealFullInfoForPatientResp getAppealFullInfoForPatient(Appeal appeal) {
 
-        List<BigDecimal> prices = null;
+        List<VisitPriceDateDto> visits = new ArrayList<>();
+
 
         Set<Long> ids = new HashSet<>();
         ids.add(appeal.getPatient().getPersonId());
-        appeal.getVisits().stream().peek(visit -> ids.add(visit.getDoctor().getPersonId())).toList();
+        appeal.getVisits().forEach(visit -> {
+            ids.add(visit.getDoctor().getPersonId());
+            visit.getMedicalServicesDep().forEach(msd -> {
+                visits.add(VisitPriceDateDto.builder()
+                                .medicalService(msd.getMedicalService().getMedicalServiceId())
+                                .visitDate(LocalDate.from(visit.getVisitTime()))
+                                .visitId(visit.getId())
+                                .medicalOrg(msd.getDepartment().getMedicalOrganization().getMedicalOrganizationId())
+                        .build());
+            });
+        });
         List<PersonShortDto> people = personFeignClient.getPersonShortDtos(ids);
-
+        List<VisitPriceDateDto> visitsPrices = economicFeignClient.getPricesForVisits(visits);
 
         //надо еще запросить деняшки в экономик сервисе и позиции в структурном сервисе
 
 
 
-        return patientMapper.getAppealFullInfoForPatientResp(people, prices, appeal);
+        return patientMapper.getAppealFullInfoForPatientResp(people, visitsPrices, appeal);
     }
+
+
 
     @Override
     public GetAppealInfoResp getAppealInfo(Doctor doctor, Patient patient, Appeal appeal, List<PersonShortDto> personShorts, GetEmployeeStatusAndPositionShortDtoResp statusAndPosition) {

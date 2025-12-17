@@ -7,6 +7,8 @@ import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationShort
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationWithPatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonWithStructureDto;
+import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceDepFullDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitPriceDateDto;
@@ -52,11 +54,14 @@ public class PatientMapper {
     }
 
     public GetAppealFullInfoForPatientResp getAppealFullInfoForPatientResp(List<PersonShortDto> people,
+                                                                           List<PersonWithStructureDto> employees,
                                                                            List<VisitPriceDateDto> prices,
                                                                            Appeal appeal) {
 
         HashMap<Long, PersonShortDto> peopleMap = new HashMap<>();
-        people.stream().map(a -> peopleMap.put(a.personId(), a)).toList();
+        people.forEach(a -> peopleMap.put(a.personId(), a));
+        HashMap<Long, PersonWithStructureDto> employeesMap = new HashMap<>();
+        employees.forEach(e -> employeesMap.put(e.personId(), e));
 
 
         PatientShortDto patientShortDto = PatientShortDto.builder()
@@ -75,8 +80,9 @@ public class PatientMapper {
 
         List<VisitFullDto> visitFullDtoList = appeal.getVisits().stream()
                 .map((Visit visit) -> {
+                    PersonWithStructureDto employee = employeesMap.get(visit.getDoctor().getPersonId());
                     PersonShortDto personShortDto = peopleMap.get(visit.getDoctor().getPersonId());
-                    return toVisitFullDto(visit, personShortDto, prices);}
+                    return toVisitFullDto(visit, personShortDto, employee, prices);}
                 )
                 .toList();
 
@@ -90,7 +96,7 @@ public class PatientMapper {
                 .build();
     }
 
-    VisitFullDto toVisitFullDto(Visit visit, PersonShortDto personShortDto, List<VisitPriceDateDto> prices) {
+    VisitFullDto toVisitFullDto(Visit visit, PersonShortDto personShortDto, PersonWithStructureDto employee, List<VisitPriceDateDto> prices) {
         //без деняк в услугах и без врачей
 
         List<MedicalServiceDepFullDto> medicalServicesDepDtoList = visit.getMedicalServicesDep().stream()
@@ -107,7 +113,10 @@ public class PatientMapper {
 
         DoctorShortDto doctorShortDto = DoctorShortDto.builder()
                 .doctorId(personShortDto.personId())
-                .position(null)
+                .position(PositionShortDto.builder()
+                        .name(employee.structureName())
+                        .id(employee.structureId())
+                        .build()) //нужен лист позиций шорт дто
                 .person(personShortDto)
                 .build();
 

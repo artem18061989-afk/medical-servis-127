@@ -10,6 +10,7 @@ import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonWithStructureDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.entity.price.PriceByServiceAndOrgShortDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
@@ -69,12 +70,13 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
         });
         List<PersonShortDto> people = personFeignClient.getPersonShortDtos(ids);
         List<VisitPriceDateDto> visitsPrices = economicFeignClient.getPricesForVisits(visits);
+        List<PersonWithStructureDto> employees = structureFeignClient.getPositionsShortDto(people);
 
         //надо еще запросить деняшки в экономик сервисе и позиции в структурном сервисе
 
 
 
-        return patientMapper.getAppealFullInfoForPatientResp(people, visitsPrices, appeal);
+        return patientMapper.getAppealFullInfoForPatientResp(people, employees, visitsPrices, appeal);
     }
 
 

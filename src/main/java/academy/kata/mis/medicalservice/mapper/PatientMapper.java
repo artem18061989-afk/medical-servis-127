@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,6 +85,7 @@ public class PatientMapper {
                     PersonShortDto personShortDto = peopleMap.get(visit.getDoctor().getPersonId());
                     return toVisitFullDto(visit, personShortDto, employee, prices);}
                 )
+                .sorted(Comparator.comparing(VisitFullDto::visitTime).reversed())
                 .toList();
 
 
@@ -108,7 +110,9 @@ public class PatientMapper {
                         .name(medicalServiceDep.getMedicalService().getName())
                         .identifier(medicalServiceDep.getMedicalService().getIdentifier())
                         .money(findPrice(prices, visit, medicalServiceDep))
+                        //.money(BigDecimal.valueOf(34343434l))
                         .build())
+                .sorted(Comparator.comparing(MedicalServiceDepFullDto::money).reversed())
                 .toList();
 
         DoctorShortDto doctorShortDto = DoctorShortDto.builder()
@@ -131,11 +135,12 @@ public class PatientMapper {
 
     BigDecimal findPrice(List<VisitPriceDateDto> prices, Visit visit, MedicalServiceDep msd) {
         BigDecimal result = null;
+        result = BigDecimal.valueOf(222222222l);
         for (VisitPriceDateDto vpd : prices) {
             if ((vpd.visitId() == visit.getId()) &&
-                    (vpd.visitDate().equals(LocalDate.from(visit.getVisitTime()))) &&
-                    vpd.medicalService() == msd.getMedicalService().getMedicalServiceId() &&
-                    vpd.medicalOrg() == msd.getDepartment().getDepartmentId()
+                    (vpd.visitDate().equals(LocalDate.from(visit.getVisitTime())))
+                    && vpd.medicalService() == msd.getMedicalService().getMedicalServiceId()
+                    && vpd.medicalOrg() == msd.getDepartment().getMedicalOrganization().getMedicalOrganizationId()
             ) result = vpd.price();
         }
         return result;

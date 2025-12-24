@@ -14,7 +14,7 @@ import java.util.List;
 @RequestMapping("/api/medical/doctor/service/dep")
 public class DoctorMedicalServicesDepController {
 
-    /* todo Иван Левин
+    /* todo Близнюк Тарас
      доктор получает медицинские услуги своего отделения с пагинацией, с сортировкой, с параметрами
      делаешь задачу в 2 этапа
      1 этап

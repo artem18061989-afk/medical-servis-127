@@ -1,21 +1,33 @@
 package academy.kata.mis.medicalservice.service.impl;
 
 import academy.kata.mis.medicalservice.dto.contract.director.GetReportResp;
+import academy.kata.mis.medicalservice.dto.entity.service.ReportRequest;
+import academy.kata.mis.medicalservice.dto.entity.service.ReportServicesWithTime;
+import academy.kata.mis.medicalservice.dto.entity.service.ServiceReportDto;
+import academy.kata.mis.medicalservice.dto.entity.service.ServiceShortDto;
 import academy.kata.mis.medicalservice.dto.request.ReportGenerationRequest;
+import academy.kata.mis.medicalservice.feign.EconomicFeignClient;
+import academy.kata.mis.medicalservice.feign.ReportFeignClient;
 import academy.kata.mis.medicalservice.kafka.service.KafkaReportService;
+import academy.kata.mis.medicalservice.mapper.VisitMapper;
 import academy.kata.mis.medicalservice.messaging.KafkaReportLinkConsumer;
+import academy.kata.mis.medicalservice.model.entity.Visit;
 import academy.kata.mis.medicalservice.model.enums.ReportFormat;
+import academy.kata.mis.medicalservice.model.exception.BadParamException;
 import academy.kata.mis.medicalservice.repository.AppealRepository;
 import academy.kata.mis.medicalservice.repository.VisitRepository;
 import academy.kata.mis.medicalservice.service.DirectorBusinessService;
+import academy.kata.mis.medicalservice.service.VisitService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,8 +40,67 @@ import java.util.stream.Collectors;
 public class DirectorBusinessServiceImpl implements DirectorBusinessService {
     private final VisitRepository visitRepository;
     private final AppealRepository appealRepository;
-    private final KafkaReportService kafkaReportService; //TODO: Сервис для генерации отчётов
+    private final KafkaReportService kafkaReportService;
     private final KafkaReportLinkConsumer reportLinkConsumer;
+    private final VisitService visitService;
+    private final EconomicFeignClient economicFeignClient;
+    private final ReportFeignClient reportFeignClient;
+    private final VisitMapper visitMapper;
+
+    /*
+    Метод:
+    - Собирает посещения по заданным в параметрах запроса параметрам
+    - Посещения собираются с пагинацией по 200 штук за обращение в базу
+    - Маппит посещения до списка услуг
+    - Отправляет список услуг в экономический сервис для получения цен на момент оказания услуг
+    - Передает Дто услуг с ценами в репорт-сервис для формирования отчета и группировки по докторам/департаментам/организациям
+    - Возвращает ссылку из file-api service на документ в базе
+     */
+    @Override
+    public GetReportResp createDoctorsReportAndPutInDatabase(Long doctorId,
+                                                             List<Long> doctorsId,
+                                                             LocalDate startDate,
+                                                             LocalDate endDate,
+                                                             ReportFormat reportFormat) {
+
+
+        int pageCounter = 0;
+        Slice<Visit> visits;
+        List<ServiceReportDto> reportDto = new ArrayList<>();
+
+        do {
+
+            visits = visitService.getVisitsPerTime(doctorsId, startDate, endDate, pageCounter);
+            pageCounter++;
+            List<Visit> currentVisits = visits.toList();
+
+            if (currentVisits.isEmpty()) {
+                log.error("Не найдено визитов под заданные параметры");
+                throw new BadParamException("Не найдено визитов под заданные параметры");
+            }
+
+            List<ServiceShortDto> serviceShortDtos = visitMapper.getServicesFromVisits(currentVisits);
+            List<ServiceReportDto> servicesWithPrices = economicFeignClient.getServicesWithPrices(new ReportServicesWithTime(serviceShortDtos, startDate, endDate));
+            reportDto.addAll(servicesWithPrices);
+
+        } while (visits.hasNext());
+        String resultUrl = this.sendReportToReportService(new ReportRequest(reportDto, doctorId), reportFormat);
+        return new GetReportResp(URI.create(resultUrl));
+    }
+
+    /*
+    Метод:
+    Направляет дто из списка услуг с ценами и айди запрашивающего репорт в репорт-сервис на формирование
+     */
+    private String sendReportToReportService(ReportRequest requestData, ReportFormat reportFormat) {
+        if (reportFormat.equals(ReportFormat.EXCEL)) {
+            return reportFeignClient.createExcelReportAndSendToFileApiService(requestData);
+        } else if (reportFormat.equals(ReportFormat.PDF)) {
+            return reportFeignClient.createPdfReportAndSendToFileApiService(requestData);
+        } else {
+            return null;
+        }
+    }
 
     /*
     Метод:

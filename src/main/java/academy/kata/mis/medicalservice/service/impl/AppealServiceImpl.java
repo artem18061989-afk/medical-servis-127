@@ -32,7 +32,7 @@ public class AppealServiceImpl implements AppealService {
         return appealRepository.findAppealByPatientAndAppeal(appealId, patientId)
                 .orElseThrow(() -> {
                     log.warn("Appeal with ID {} not found for current patient", appealId);
-                    return new AppealNotFoundException("Обращение не найдено");
+                    return new AppealNotFoundException("Обращение не найдено :(");
                 });
     }
 

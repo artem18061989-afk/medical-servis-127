@@ -57,7 +57,6 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
         List<Long> visitOrgs = new ArrayList<>();
         List<LocalDate> visitDates = new ArrayList<>();
 
-
         Set<Long> ids = new HashSet<>();
         ids.add(appeal.getPatient().getPersonId());
         appeal.getVisits().forEach(visit -> {
@@ -72,17 +71,11 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
             });
         });
 
-
-
         List<PersonShortDto> people = personFeignClient.getPersonShortDtos(ids);
         List<VisitPriceDateDto> visitsPrices = economicFeignClient.getPricesForVisits(visitIds,
                 visitServices, visitOrgs, visitDates);
 
         List<PersonWithStructureDto> employees = structureFeignClient.getPositionsShortDto(ids.stream().toList());
-
-        //надо еще запросить деняшки в экономик сервисе и позиции в структурном сервисе
-
-
 
         return patientMapper.getAppealFullInfoForPatientResp(people, employees, visitsPrices, appeal);
     }

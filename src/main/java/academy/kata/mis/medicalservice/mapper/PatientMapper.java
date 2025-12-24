@@ -89,15 +89,14 @@ public class PatientMapper {
         return GetAppealFullInfoForPatientResp.builder()
                 .appealId(appeal.getId())
                 .appealStatus(appeal.getStatus())
-                .patient(patientShortDto) //PatientShortDto  , нужен PersonShortDto
-                .disease(diseaseDepShortDto) //DiseaseDepShortDto
-                .visits(visitFullDtoList) //List<VisitFullDto>
+                .patient(patientShortDto)
+                .disease(diseaseDepShortDto)
+                .visits(visitFullDtoList)
                 .build();
     }
 
     VisitFullDto toVisitFullDto(Visit visit, PersonShortDto personShortDto, PersonWithStructureDto employee, List<VisitPriceDateDto> prices) {
-        //проработка нулей:
-        //if (visit == null) visit = new Visit();
+
         if (personShortDto == null) personShortDto = PersonShortDto
                 .builder()
                 .personId(visit.getDoctor().getPersonId())
@@ -108,8 +107,6 @@ public class PatientMapper {
                 .structureId(0L)
                 .structureName("не найдено")
                 .build();
-
-
 
         List<MedicalServiceDepFullDto> medicalServicesDepDtoList = visit.getMedicalServicesDep().stream()
                 .map(medicalServiceDep ->

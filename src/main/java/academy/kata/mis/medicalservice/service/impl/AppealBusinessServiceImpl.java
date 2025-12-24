@@ -52,7 +52,10 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     @Override
     public GetAppealFullInfoForPatientResp getAppealFullInfoForPatient(Appeal appeal) {
 
-        List<VisitPriceDateDto> visits = new ArrayList<>();
+        List<Long> visitIds = new ArrayList<>();
+        List<Long> visitServices = new ArrayList<>();
+        List<Long> visitOrgs = new ArrayList<>();
+        List<LocalDate> visitDates = new ArrayList<>();
 
 
         Set<Long> ids = new HashSet<>();
@@ -60,17 +63,22 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
         appeal.getVisits().forEach(visit -> {
             ids.add(visit.getDoctor().getPersonId());
             visit.getMedicalServicesDep().forEach(msd -> {
-                visits.add(VisitPriceDateDto.builder()
-                                .medicalService(msd.getMedicalService().getMedicalServiceId())
-                                .visitDate(LocalDate.from(visit.getVisitTime()))
-                                .visitId(visit.getId())
-                                .medicalOrg(msd.getDepartment().getMedicalOrganization().getMedicalOrganizationId())
-                        .build());
+
+                visitIds.add(visit.getId());
+                visitServices.add(msd.getMedicalService().getMedicalServiceId());
+                visitOrgs.add(msd.getDepartment().getMedicalOrganization().getMedicalOrganizationId());
+                visitDates.add(LocalDate.from(visit.getVisitTime()));
+
             });
         });
+
+
+
         List<PersonShortDto> people = personFeignClient.getPersonShortDtos(ids);
-        List<VisitPriceDateDto> visitsPrices = economicFeignClient.getPricesForVisits(visits);
-        List<PersonWithStructureDto> employees = structureFeignClient.getPositionsShortDto(people);
+        List<VisitPriceDateDto> visitsPrices = economicFeignClient.getPricesForVisits(visitIds,
+                visitServices, visitOrgs, visitDates);
+
+        List<PersonWithStructureDto> employees = structureFeignClient.getPositionsShortDto(ids.stream().toList());
 
         //надо еще запросить деняшки в экономик сервисе и позиции в структурном сервисе
 

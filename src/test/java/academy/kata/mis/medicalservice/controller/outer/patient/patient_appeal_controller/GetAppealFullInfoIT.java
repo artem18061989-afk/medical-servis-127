@@ -11,9 +11,11 @@ import academy.kata.mis.medicalservice.feign.EconomicFeignClient;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.util.JwtProvider;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.jdbc.Sql;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -24,11 +26,17 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+
+@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
+        value = "/scripts/controller/outer/patient/patient_appeal_controller/GetAppealFullInfo.sql")
+@Sql(executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, value = "/scripts/clear.sql")
 
 public class GetAppealFullInfoIT extends ContextIT {
 
@@ -45,35 +53,121 @@ public class GetAppealFullInfoIT extends ContextIT {
 
 
     @Test
-    void getAppealTry() throws Exception {
-        Long patientId = 3L;
+    void patientNotFound() throws Exception {
         UUID userId = UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6");
-
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        jwtInfoToken.setUserId(userId);
-        jwtInfoToken.setRoles(Set.of(new Role("PATIENT")));
-        jwtInfoToken.setAuthenticated(true);
-
-        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
-        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
-
-
-
-
-
-        when(structureFeignClient.getPositionsShortDto(anyList()))
-                .thenReturn(fakeEmployees(2l));
-        when(economicFeignClient.getPricesForVisits(anyList()))
-                .thenReturn(fakeVisits(3l));
-        //when(personFeignClient.getPersonShortDtos(anySet()))
-        //        .thenReturn(fakePeople(5l));
-
-
+        testSettings(userId);
 
         mockMvc.perform(
                         get("/api/medical/patient/appeal/by/1")
-                                .param("patientId", patientId.toString())
+                                .param("patientId", String.valueOf(13L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andDo(print())
+                .andExpect(status().isNotFound());
+
+    }
+
+    @Test
+    void patientNotUser() throws Exception {
+        UUID userId = UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6");
+        testSettings(userId);
+
+        mockMvc.perform(
+                        get("/api/medical/patient/appeal/by/1")
+                                .param("patientId", String.valueOf(12L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andDo(print())
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void appealNotFound() throws Exception {
+        UUID userId = UUID.fromString("6829e2d3-0fd9-4005-9215-6a94a44cdcaa");
+        testSettings(userId);
+
+        mockMvc.perform(
+                        get("/api/medical/patient/appeal/by/5")
+                                .param("patientId", String.valueOf(12L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andDo(print())
+                .andExpect(status().isNotFound());
+    }
+
+
+
+    @Test
+    void getAppealWithOneVisit() throws Exception {
+
+        UUID userId = UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6");
+
+        testSettings(userId);
+
+        mockMvc.perform(
+                        get("/api/medical/patient/appeal/by/1")
+                                .param("patientId", String.valueOf(10L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+
+    }
+
+    //1 визит в отделении 1 организации 1, визиты 2-3 в отделении 2
+    @Test
+    void getAppealWithThreeVisits() throws Exception {
+
+        UUID userId = UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6");
+
+        testSettings(userId);
+
+        mockMvc.perform(
+                        get("/api/medical/patient/appeal/by/2")
+                                .param("patientId", String.valueOf(10L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+
+    }
+
+    @Test
+    void getAppealNoVisits() throws Exception {
+
+        UUID userId = UUID.fromString("780e70be-c901-4deb-8baa-9f58ba4a39d2");
+
+        testSettings(userId);
+
+        mockMvc.perform(
+                        get("/api/medical/patient/appeal/by/3")
+                                .param("patientId", String.valueOf(11L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+
+    }
+
+    @Test
+    void getAppealTwoVisitsDuplicateServices() throws Exception {
+
+        UUID userId = UUID.fromString("780e70be-c901-4deb-8baa-9f58ba4a39d2");
+
+        testSettings(userId);
+
+        mockMvc.perform(
+                        get("/api/medical/patient/appeal/by/4")
+                                .param("patientId", String.valueOf(11L))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Authorization", accessToken)
                 )
@@ -84,114 +178,194 @@ public class GetAppealFullInfoIT extends ContextIT {
     }
 
 
-    List<PersonWithStructureDto> fakeEmployees(Long num) {
+    List<PersonWithStructureDto> fakeEmployees() {
         List<PersonWithStructureDto> result = new ArrayList<>();
-        PersonWithStructureDto e1, e2, e3;
+        PersonWithStructureDto e1, e2, e3, e4, e5;
         e1 = PersonWithStructureDto.builder()
-                .personId(10l)
+                .personId(5001l)
                 .structureId(11l)
-                .structureName("hirurg")
+                .structureName("МЕД СТАФФ")
                 .build();
         e2 = PersonWithStructureDto.builder()
-                .personId(11l)
+                .personId(5002l)
                 .structureId(22l)
-                .structureName("vrach")
+                .structureName("ПОНАБРАЛИ ПО ОБЪЯВЛЕНИЮ")
                 .build();
         e3 = PersonWithStructureDto.builder()
-                .personId(3l)
+                .personId(5003l)
                 .structureId(33l)
-                .structureName("patologoanatom")
+                .structureName("ИНТЕРН НЕДОВРАЧ")
+                .build();
+        e4 = PersonWithStructureDto.builder()
+                .personId(5004l)
+                .structureId(33l)
+                .structureName("ГЕН ДИРЕКТОР")
+                .build();
+        e5 = PersonWithStructureDto.builder()
+                .personId(5005l)
+                .structureId(33l)
+                .structureName("ОТРАБАТЫВАЕТ ЦЕЛЕВОЕ")
                 .build();
 
         result.add(e1);
         result.add(e2);
         result.add(e3);
+        result.add(e4);
+        result.add(e5);
         return result;
     }
 
-    List<VisitPriceDateDto> fakeVisits(Long num) {
+    List<VisitPriceDateDto> fakeVisits() {
         List<VisitPriceDateDto> result = new ArrayList<>();
-        VisitPriceDateDto v1, v2, v3, v4, v5;
+        VisitPriceDateDto v00, v01,v1, v2, v3, v4, v50, v51;
 
-        LocalDate d1 = LocalDate.of(2025, Month.OCTOBER, 10);
-        LocalDate d2 = LocalDate.of(2025, Month.NOVEMBER, 07);
-        LocalDate d3 = LocalDate.of(2025, Month.NOVEMBER, 07);
-        LocalDate d4 = LocalDate.of(2025, Month.NOVEMBER, 13);
+        LocalDate d0 = LocalDate.of(2025, Month.JANUARY, 12);
+        LocalDate d1 = LocalDate.of(2025, Month.FEBRUARY, 12);
+        LocalDate d2 = LocalDate.of(2025, Month.MARCH, 12);
+        LocalDate d3 = LocalDate.of(2025, Month.APRIL, 12);
+        LocalDate d4 = LocalDate.of(2025, Month.MAY, 12);
+        LocalDate d5 = LocalDate.of(2025, Month.JUNE, 12);
 
+
+        v00 = VisitPriceDateDto.builder()
+                .visitId(300l)
+                .medicalOrg(1l)
+                .medicalService(500l)
+                .visitDate(d0)
+                .price(BigDecimal.valueOf(100500))
+                .build();
+        v01 = VisitPriceDateDto.builder()
+                .visitId(300l)
+                .medicalOrg(1l)
+                .medicalService(501l)
+                .visitDate(d0)
+                .price(BigDecimal.valueOf(100501))
+                .build();
 
         v1 = VisitPriceDateDto.builder()
-                .visitId(3l)
+                .visitId(301l)
                 .medicalOrg(1l)
-                .medicalService(9l)
+                .medicalService(500l)
                 .visitDate(d1)
-                .price(BigDecimal.valueOf(9999999))
+                .price(BigDecimal.valueOf(999999))
                 .build();
         v2 = VisitPriceDateDto.builder()
-                .visitId(4l)
-                .medicalOrg(10l)
-                .medicalService(8l)
+                .visitId(302l)
+                .medicalOrg(1l)
+                .medicalService(500l)
                 .visitDate(d2)
-                .price(BigDecimal.valueOf(888888888))
+                .price(BigDecimal.valueOf(777777))
                 .build();
         v3 = VisitPriceDateDto.builder()
-                .visitId(1l)
-                .medicalOrg(31l)
-                .medicalService(31l)
-                .visitDate(d3)
-                .price(BigDecimal.valueOf(777777777))
-                .build();
-        v4 = VisitPriceDateDto.builder()
-                .visitId(2l)
+                .visitId(303l)
                 .medicalOrg(1l)
-                .medicalService(6l)
-                .visitDate(d4)
-                .price(BigDecimal.valueOf(666666666))
+                .medicalService(501l)
+                .visitDate(d3)
+                .price(BigDecimal.valueOf(888888))
                 .build();
-        v5 = VisitPriceDateDto.builder()
-                .visitId(2l)
-                .medicalOrg(31l)
-                .medicalService(6l)
+
+        v4 = VisitPriceDateDto.builder()
+                .visitId(304l)
+                .medicalOrg(2l)
+                .medicalService(501l)
                 .visitDate(d4)
-                .price(BigDecimal.valueOf(555555555))
+                .price(BigDecimal.valueOf(666666))
                 .build();
+        v50 = VisitPriceDateDto.builder()
+                .visitId(305l)
+                .medicalOrg(2l)
+                .medicalService(500l)
+                .visitDate(d5)
+                .price(BigDecimal.valueOf(444444))
+                .build();
+        v51 = VisitPriceDateDto.builder()
+                .visitId(305l)
+                .medicalOrg(2l)
+                .medicalService(501l)
+                .visitDate(d5)
+                .price(BigDecimal.valueOf(555555))
+                .build();
+
+
+        result.add(v00);
+        result.add(v01);
 
         result.add(v1);
         result.add(v2);
         result.add(v3);
+
         result.add(v4);
+        result.add(v50);
+        result.add(v51);
+
 
         return result;
     }
 
-    List<PersonShortDto> fakePeople(Long num) {
+    List<PersonShortDto> fakePeople() {
         List<PersonShortDto> result = new ArrayList<>();
 
-        PersonShortDto p1, p2, p3, p4;
+        PersonShortDto p1, p2, p3, p4, p5, p6, p7;
 
         p1 = PersonShortDto.builder()
-                .personId(3l)
+                .personId(10l)
                 .firstName("PaTiEnT")
                 .build();
         p2 = PersonShortDto.builder()
-                .personId(10l)
-                .firstName("Doctor1")
+                .personId(11l)
+                .firstName("Скандальный пациент")
                 .build();
         p3 = PersonShortDto.builder()
-                .personId(11l)
-                .firstName("Doctor2")
+                .personId(5001l)
+                .firstName("Хирург")
                 .build();
         p4 = PersonShortDto.builder()
-                .personId(12l)
-                .firstName("Doctor3")
+                .personId(5002l)
+                .firstName("Патологоанатом")
+                .build();
+        p5 = PersonShortDto.builder()
+                .personId(5003l)
+                .firstName("Судмедэксперт")
+                .build();
+        p6 = PersonShortDto.builder()
+                .personId(5004l)
+                .firstName("Тайский массажист")
+                .build();
+        p7 = PersonShortDto.builder()
+                .personId(5005l)
+                .firstName("Ветеринар")
                 .build();
 
         result.add(p1);
         result.add(p2);
         result.add(p3);
         result.add(p4);
+        result.add(p5);
+        result.add(p6);
+        result.add(p7);
 
         return result;
 
+    }
+
+
+    void testSettings(UUID userId) throws JsonProcessingException {
+        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        jwtInfoToken.setUserId(userId);
+        jwtInfoToken.setRoles(Set.of(new Role("PATIENT")));
+        jwtInfoToken.setAuthenticated(true);
+
+        when(jwtProvider.getTokenFromRequest("Bearer token")).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+
+
+        when(structureFeignClient.getPositionsShortDto(anyList()))
+                .thenReturn(fakeEmployees());
+        when(economicFeignClient.getPricesForVisits(anyList(), anyList(), anyList(), anyList()))
+                .thenReturn(fakeVisits());
+        when(personFeignClient.getPersonShortDtos(anySet()))
+                .thenReturn(fakePeople());
     }
 
 

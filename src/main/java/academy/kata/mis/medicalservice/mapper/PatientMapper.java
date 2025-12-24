@@ -21,10 +21,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Component
@@ -99,28 +96,42 @@ public class PatientMapper {
     }
 
     VisitFullDto toVisitFullDto(Visit visit, PersonShortDto personShortDto, PersonWithStructureDto employee, List<VisitPriceDateDto> prices) {
-        //без деняк в услугах и без врачей
+        //проработка нулей:
+        //if (visit == null) visit = new Visit();
+        if (personShortDto == null) personShortDto = PersonShortDto
+                .builder()
+                .personId(visit.getDoctor().getPersonId())
+                .build();
+        if (employee == null) employee = PersonWithStructureDto
+                .builder()
+                .personId(visit.getDoctor().getEmployeeId())
+                .structureId(0L)
+                .structureName("не найдено")
+                .build();
+
+
 
         List<MedicalServiceDepFullDto> medicalServicesDepDtoList = visit.getMedicalServicesDep().stream()
-                .map(medicalServiceDep -> MedicalServiceDepFullDto
-                        .builder()
-                        .serviceDepId(medicalServiceDep.getId())
-                        .serviceId(medicalServiceDep.getMedicalService().getMedicalServiceId())
-                        .usableStatus(medicalServiceDep.getUsableStatus())
-                        .name(medicalServiceDep.getMedicalService().getName())
-                        .identifier(medicalServiceDep.getMedicalService().getIdentifier())
-                        .money(findPrice(prices, visit, medicalServiceDep))
-                        //.money(BigDecimal.valueOf(34343434l))
-                        .build())
+                .map(medicalServiceDep ->
+                     MedicalServiceDepFullDto
+                            .builder()
+                            .serviceDepId(medicalServiceDep.getId())
+                            .serviceId(medicalServiceDep.getMedicalService().getMedicalServiceId())
+                            .usableStatus(medicalServiceDep.getUsableStatus())
+                            .name(medicalServiceDep.getMedicalService().getName())
+                            .identifier(medicalServiceDep.getMedicalService().getIdentifier())
+                            .money(findPrice(prices, visit, medicalServiceDep))
+                            .build()
+                )
                 .sorted(Comparator.comparing(MedicalServiceDepFullDto::money).reversed())
                 .toList();
 
         DoctorShortDto doctorShortDto = DoctorShortDto.builder()
-                .doctorId(personShortDto.personId())
+                .doctorId(visit.getDoctor().getEmployeeId())
                 .position(PositionShortDto.builder()
                         .name(employee.structureName())
                         .id(employee.structureId())
-                        .build()) //нужен лист позиций шорт дто
+                        .build())
                 .person(personShortDto)
                 .build();
 
@@ -134,14 +145,17 @@ public class PatientMapper {
     }
 
     BigDecimal findPrice(List<VisitPriceDateDto> prices, Visit visit, MedicalServiceDep msd) {
-        BigDecimal result = null;
-        result = BigDecimal.valueOf(222222222l);
+        BigDecimal result = BigDecimal.valueOf(0L);
+
         for (VisitPriceDateDto vpd : prices) {
-            if ((vpd.visitId() == visit.getId()) &&
-                    (vpd.visitDate().equals(LocalDate.from(visit.getVisitTime())))
-                    && vpd.medicalService() == msd.getMedicalService().getMedicalServiceId()
-                    && vpd.medicalOrg() == msd.getDepartment().getMedicalOrganization().getMedicalOrganizationId()
-            ) result = vpd.price();
+            if ((Objects.equals(vpd.visitId(), visit.getId()))
+                    && (vpd.visitDate().equals(LocalDate.from(visit.getVisitTime())))
+                    && vpd.medicalService().equals(msd.getMedicalService().getMedicalServiceId())
+                    && vpd.medicalOrg().equals(msd.getDepartment().getMedicalOrganization().getMedicalOrganizationId())
+            ) {
+                result = vpd.price();
+                break;
+            }
         }
         return result;
     }

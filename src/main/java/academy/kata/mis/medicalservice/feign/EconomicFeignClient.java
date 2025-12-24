@@ -7,7 +7,9 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @FeignClient(name = "economic-service")
@@ -20,7 +22,10 @@ public interface EconomicFeignClient {
 
     @GetMapping("/internal/economic/price/price-by-date")
     List<VisitPriceDateDto> getPricesForVisits(
-            @RequestBody List<VisitPriceDateDto> visits);
+            @RequestParam("ids") List<Long> ids,
+            @RequestParam("services") List<Long> services,
+            @RequestParam("orgs") List<Long> orgs,
+            @RequestParam("dates") List<LocalDate> dates);
 
 
 }

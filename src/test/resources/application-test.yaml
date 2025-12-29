@@ -5,15 +5,15 @@ spring:
   jpa:
     properties:
       hibernate:
-        default_schema: public
+        default_schema: test
     show-sql: ${SHOW_SQL:true}
   datasource:
-    url: jdbc:postgresql://localhost:5432/mis_medical_service?currentSchema=public
+    url: jdbc:postgresql://localhost:5432/mis_medical_service?currentSchema=test
     username: postgres
     password: 123
   liquibase:
     #change-log: db/changelog/changelog-test.xml
-    default-schema: public
+    default-schema: test
     #drop-first: true
   application:
     name: medical-service-test

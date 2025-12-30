@@ -38,8 +38,6 @@ public class MedicalServiceDepServiceImpl implements MedicalServiceDepService {
         Pageable pageable = PageRequest.of(page - 1, size, sort);
 
         //Вынужденная мера, если оставлю null, то запрос к бд валится с ERROR: operator does not exist: text ~~ bytea
-        //идет попытка сравнения бинарных данных (bytea) с varchar в репозитории, '' - обход проблемы и вроде
-        //бы не криминал
         String normalizedIdentifier =
                 (identifier == null || identifier.isBlank()) ? "" : identifier.toLowerCase();
 

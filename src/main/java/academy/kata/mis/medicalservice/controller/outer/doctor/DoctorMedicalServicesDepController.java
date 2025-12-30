@@ -82,8 +82,8 @@ public class DoctorMedicalServicesDepController {
                                  JwtAuthentication jwtAuthentication) {
 
         validateDoctorExists(doctorId);
-        validateUserIsEconomist(doctorId, jwtAuthentication);
-        validateEconomistHasStatusWork(doctorId);
+        validateUserIsDoctor(doctorId, jwtAuthentication);
+        validateDoctorHasStatusWork(doctorId);
 
         return ResponseEntity.ok(medicalServiceDepService.getAllMedicalServiceByDepIdWithPagination(page, size,
                 doctorId, serviceName, identifier, order, usableStatus));
@@ -102,7 +102,7 @@ public class DoctorMedicalServicesDepController {
     }
 
     // переданный доктор имеет статус работающего в structure-service
-    public void validateEconomistHasStatusWork(Long doctorId) {
+    public void validateDoctorHasStatusWork(Long doctorId) {
         Optional<GetEmployeeStatusDto> employeeStatus = Optional.ofNullable(
                 structureFeignClient.getEmployeeStatusByEmployeeId(doctorId));
         if (employeeStatus.isEmpty()) {
@@ -112,13 +112,13 @@ public class DoctorMedicalServicesDepController {
 
         GetEmployeeStatusDto getEmployeeStatusDTO = employeeStatus.get();
         if (!getEmployeeStatusDTO.status().equals(EmployeeStatus.WORK.name())) {
-            log.error("Economist with ID {} have status {}", doctorId, getEmployeeStatusDTO.status());
+            log.error("Doctor with ID {} have status {}", doctorId, getEmployeeStatusDTO.status());
             throw new DoctorStatusException("Doctor had been fired");
         }
     }
 
     // авторизованный пользователь является переданным доктором
-    public void validateUserIsEconomist(Long doctorId, JwtAuthentication jwtAuthentication) {
+    public void validateUserIsDoctor(Long doctorId, JwtAuthentication jwtAuthentication) {
         Doctor doctor = doctorService.findDoctorById(doctorId);
         UUID uuid = jwtAuthentication.getUserId();
         if (!doctor.getUserId().equals(uuid)) {

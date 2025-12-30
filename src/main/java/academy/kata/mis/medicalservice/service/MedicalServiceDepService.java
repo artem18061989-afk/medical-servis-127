@@ -3,7 +3,6 @@ package academy.kata.mis.medicalservice.service;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetMedicalServicesDepByParamResp;
 import academy.kata.mis.medicalservice.model.enums.UsableStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.DirectoryOrder;
-import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 

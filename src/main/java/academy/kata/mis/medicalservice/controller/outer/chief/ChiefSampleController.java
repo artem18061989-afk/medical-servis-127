@@ -13,7 +13,7 @@ import java.util.List;
 @RequestMapping("/api/medical/chief/sample")
 public class ChiefSampleController {
 
-    /*
+    /* todo Бикметов Фаиль
     заведующий создает шаблон для конкретного заболевания
 
     необходимо проверить:

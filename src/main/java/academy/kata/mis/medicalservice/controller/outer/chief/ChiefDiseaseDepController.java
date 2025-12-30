@@ -49,7 +49,7 @@ public class ChiefDiseaseDepController {
     @Value("${spring.application.name}")
     private String appName;
 
-    /* todo Игорь Карунос
+    /*
      заведующий создает заболевание для отделения из справочника
      выполнить задачу в два этапа
      1 этап:

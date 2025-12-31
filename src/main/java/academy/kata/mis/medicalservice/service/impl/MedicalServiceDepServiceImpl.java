@@ -37,16 +37,14 @@ public class MedicalServiceDepServiceImpl implements MedicalServiceDepService {
 
         Pageable pageable = PageRequest.of(page - 1, size, sort);
 
-        //Вынужденная мера, если оставлю null, то запрос к бд валится с ERROR: operator does not exist: text ~~ bytea
-        String normalizedIdentifier =
-                (identifier == null || identifier.isBlank()) ? "" : identifier.toLowerCase();
-
-        String normalizedServiceName =
-                (serviceName == null || serviceName.isBlank()) ? "" : serviceName.toLowerCase();
+        //Вынужденная мера, если приводить к нижнему регистру на стороне репозитория,
+        // то запрос к бд валится с ERROR: operator does not exist: text ~~ bytea
+        String normalizedServiceName = (serviceName != null) ? "%" + serviceName.toLowerCase() + "%" : null;
+        String normalizedIdentifier = (identifier != null) ? identifier.toLowerCase() + "%" : null;
 
         Page<MedicalServiceDep> medicalServiceDepPage = medicalServiceDepRepository
-                .findAllMedServicesByDepartmentIdWithFilters(departmentId, normalizedServiceName, normalizedIdentifier,
-                        usableStatus, pageable);
+                .findAllMedServicesByDepartmentIdWithFilters(departmentId, normalizedServiceName,
+                        normalizedIdentifier, usableStatus, pageable);
 
         List<MedicalServiceDepDto> medicalServiceDepDtoList = medicalServiceDepPage.stream()
                 .map(medicalServiceDepMapper::getMedicalServiceDepDto)

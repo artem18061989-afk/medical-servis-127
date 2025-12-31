@@ -11,7 +11,6 @@ import academy.kata.mis.medicalservice.model.enums.ordering.DirectoryOrder;
 import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.DoctorNotFoundException;
 import academy.kata.mis.medicalservice.model.exception.DoctorStatusException;
-import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import academy.kata.mis.medicalservice.service.DoctorService;
 import academy.kata.mis.medicalservice.service.MedicalServiceDepService;
 import jakarta.validation.constraints.Max;
@@ -24,7 +23,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @PreAuthorize("hasAnyAuthority('DOCTOR', 'CHIEF_DOCTOR', 'DIRECTOR')")
@@ -96,23 +94,21 @@ public class DoctorMedicalServicesDepController {
     //  доктор существует
     public void validateDoctorExists(Long doctorId) {
         if (!doctorService.existByDoctorId(doctorId)) {
-            log.error("Doctor with ID - {} not found.", doctorId);
-            throw new NotFoundException("Doctor with ID " + doctorId + " not found.");
+            log.warn("Doctor with ID - {} not found.", doctorId);
+            throw new DoctorNotFoundException("Doctor with ID " + doctorId + " not found.");
         }
     }
 
     // переданный доктор имеет статус работающего в structure-service
     public void validateDoctorHasStatusWork(Long doctorId) {
-        Optional<GetEmployeeStatusDto> employeeStatus = Optional.ofNullable(
-                structureFeignClient.getEmployeeStatusByEmployeeId(doctorId));
-        if (employeeStatus.isEmpty()) {
-            log.error("Doctor with ID {} not found in structure-service", doctorId);
+        GetEmployeeStatusDto employeeStatus = structureFeignClient.getEmployeeStatusByEmployeeId(doctorId);
+        if (employeeStatus == null) {
+            log.warn("Doctor with ID {} not found in structure-service", doctorId);
             throw new DoctorNotFoundException("Doctor not found");
         }
 
-        GetEmployeeStatusDto getEmployeeStatusDTO = employeeStatus.get();
-        if (!getEmployeeStatusDTO.status().equals(EmployeeStatus.WORK.name())) {
-            log.error("Doctor with ID {} have status {}", doctorId, getEmployeeStatusDTO.status());
+        if (!employeeStatus.status().equals(EmployeeStatus.WORK.name())) {
+            log.warn("Doctor with ID {} have status {}", doctorId, employeeStatus.status());
             throw new DoctorStatusException("Doctor had been fired");
         }
     }
@@ -122,7 +118,7 @@ public class DoctorMedicalServicesDepController {
         Doctor doctor = doctorService.findDoctorById(doctorId);
         UUID uuid = jwtAuthentication.getUserId();
         if (!doctor.getUserId().equals(uuid)) {
-            log.error("User with ID {} is not authenticated as doctor", doctorId);
+            log.warn("User with ID {} is not authenticated as doctor", doctorId);
             throw new AuthException("Current user is not doctor.");
         }
     }

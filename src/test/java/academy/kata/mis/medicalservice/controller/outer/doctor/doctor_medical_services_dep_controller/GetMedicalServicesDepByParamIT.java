@@ -41,15 +41,8 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     @Test
     void getMedicalServicesDepByParam_success() throws Exception {
         long doctorId = 10L;
-        UUID doctorUuid = entityManager.find(Doctor.class, doctorId).getUserId();
 
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-
-        setJwtToken(doctorUuid, jwtInfoToken);
-
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
-                .thenReturn(new GetEmployeeStatusDto(doctorId, "WORK")
-                );
+        setSuccessAuthAndEmployeeStatus(doctorId, EmployeeStatus.WORK);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("page", "2")
@@ -80,15 +73,8 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     @Test
     void getMedicalServicesDepByParam_byServiceName_success() throws Exception {
         long doctorId = 10L;
-        UUID doctorUuid = entityManager.find(Doctor.class, doctorId).getUserId();
 
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-
-        setJwtToken(doctorUuid, jwtInfoToken);
-
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
-                .thenReturn(new GetEmployeeStatusDto(doctorId, "WORK")
-                );
+        setSuccessAuthAndEmployeeStatus(doctorId, EmployeeStatus.WORK);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("serviceName", "MEDICINE")
@@ -118,15 +104,8 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     @Test
     void getMedicalServicesDepByParam_byServiceIdentifier_success() throws Exception {
         long doctorId = 10L;
-        UUID doctorUuid = entityManager.find(Doctor.class, doctorId).getUserId();
 
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-
-        setJwtToken(doctorUuid, jwtInfoToken);
-
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
-                .thenReturn(new GetEmployeeStatusDto(doctorId, "WORK")
-                );
+        setSuccessAuthAndEmployeeStatus(doctorId, EmployeeStatus.WORK);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("serviceName", "")
@@ -149,15 +128,8 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     @Test
     void getMedicalServicesDepByParam_byServiceIdentifierAndName_success() throws Exception {
         long doctorId = 10L;
-        UUID doctorUuid = entityManager.find(Doctor.class, doctorId).getUserId();
 
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-
-        setJwtToken(doctorUuid, jwtInfoToken);
-
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
-                .thenReturn(new GetEmployeeStatusDto(doctorId, "WORK")
-                );
+        setSuccessAuthAndEmployeeStatus(doctorId, EmployeeStatus.WORK);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("serviceName", "mEDic")
@@ -181,12 +153,8 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     @Test
     void getMedicalServicesDepByParam_checkOrder_success() throws Exception {
         long doctorId = 11L;
-        UUID doctorUuid = entityManager.find(Doctor.class, doctorId).getUserId();
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-        setJwtToken(doctorUuid, jwtInfoToken);
 
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
-                .thenReturn(new GetEmployeeStatusDto(doctorId, "WORK"));
+        setSuccessAuthAndEmployeeStatus(doctorId, EmployeeStatus.WORK);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("order", "NAME_ASC")
@@ -213,15 +181,8 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     @Test
     void getMedicalServicesDepByParam_NoMedService_success() throws Exception {
         long doctorId = 1L;
-        UUID doctorUuid = entityManager.find(Doctor.class, doctorId).getUserId();
 
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-
-        setJwtToken(doctorUuid, jwtInfoToken);
-
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
-                .thenReturn(new GetEmployeeStatusDto(doctorId, "WORK")
-                );
+        setSuccessAuthAndEmployeeStatus(doctorId, EmployeeStatus.WORK);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("serviceName", "non-existent-name")
@@ -233,22 +194,15 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
                 .andExpect(jsonPath("$.count").value(0))
                 .andExpect(jsonPath("$.services").isEmpty());
 
-        verify(structureFeignClient, times(1)).getEmployeeStatusByEmployeeId(doctorId);
+        verify(structureFeignClient).getEmployeeStatusByEmployeeId(doctorId);
     }
 
     //дефолтные page и size
     @Test
     void getMedicalServicesDepByParam_defaultPageSize_success() throws Exception {
         long doctorId = 10L;
-        UUID doctorUuid = entityManager.find(Doctor.class, doctorId).getUserId();
 
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-
-        setJwtToken(doctorUuid, jwtInfoToken);
-
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
-                .thenReturn(new GetEmployeeStatusDto(doctorId, "WORK")
-                );
+        setSuccessAuthAndEmployeeStatus(doctorId, EmployeeStatus.WORK);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("usableStatus", "ENABLE")
@@ -259,7 +213,7 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
                 .andExpect(jsonPath("$").isMap())
                 .andExpect(jsonPath("$.services.length()").value(4));
 
-        verify(structureFeignClient, times(1)).getEmployeeStatusByEmployeeId(doctorId);
+        verify(structureFeignClient).getEmployeeStatusByEmployeeId(doctorId);
     }
 
     //некорректный параметр page и size
@@ -267,6 +221,8 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     @CsvSource({"0, 10", "-5, 10", "2, -1", "2, 200"})
     void getMedicalServicesDepByParam_wrongPageSize_failure(int page, int size) throws Exception {
         long doctorId = 1L;
+
+        setSuccessAuthAndEmployeeStatus(doctorId, EmployeeStatus.WORK);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("page", String.valueOf(page))
@@ -286,10 +242,17 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     @ParameterizedTest
     @ValueSource(longs = {10000L, 10001L})
     void doctorIsPresentInDb_failure(Long doctorId) throws Exception {
-        UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000000");
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        UUID doctorUuid = UUID.fromString("00000000-0000-0000-0000-000000000000");
 
-        setJwtToken(userId, jwtInfoToken);
+        JwtAuthentication authToken = new JwtAuthentication();
+
+        authToken.setUserId(doctorUuid);
+        authToken.setRoles(Set.of(new Role("DOCTOR")));
+        authToken.setAuthenticated(true);
+
+        when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(authToken);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("usableStatus", "ENABLE")
@@ -303,12 +266,19 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     //Авторизованный пользователь является переданным доктором
     @Test
     void getMedicalServicesDepByParam_isAuthUserDoctor_failure() throws Exception {
-        UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000000");
+        UUID doctorUuid = UUID.fromString("00000000-0000-0000-0000-000000000000");
         long doctorId = 1L;
 
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
+        JwtAuthentication authToken = new JwtAuthentication();
 
-        setJwtToken(userId, jwtInfoToken);
+        authToken.setUserId(doctorUuid);
+        authToken.setRoles(Set.of(new Role("DOCTOR")));
+        authToken.setAuthenticated(true);
+
+        when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
+        when(jwtProvider.validateAccessToken("token")).thenReturn(true);
+        when(jwtProvider.getAuthentication("token")).thenReturn(authToken);
+
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("usableStatus", "ENABLE")
@@ -323,14 +293,8 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
     @Test
     void getMedicalServicesDepByParam_hasDoctorStatusWork_failure() throws Exception {
         long doctorId = 1L;
-        Doctor doctor = entityManager.find(Doctor.class, doctorId);
 
-        JwtAuthentication jwtInfoToken = new JwtAuthentication();
-
-        setJwtToken(doctor.getUserId(), jwtInfoToken);
-
-        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
-                .thenReturn(new GetEmployeeStatusDto(1L, EmployeeStatus.FIRED.name()));
+        setSuccessAuthAndEmployeeStatus(doctorId, EmployeeStatus.FIRED);
 
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("usableStatus", "ENABLE")
@@ -341,13 +305,20 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
         verify(structureFeignClient).getEmployeeStatusByEmployeeId(doctorId);
     }
 
-    private void setJwtToken(UUID doctorId, JwtAuthentication jwtInfoToken) throws Exception {
-        jwtInfoToken.setUserId(doctorId);
-        jwtInfoToken.setRoles(Set.of(new Role("DOCTOR")));
-        jwtInfoToken.setAuthenticated(true);
+    private void setSuccessAuthAndEmployeeStatus(Long doctorId, EmployeeStatus status) throws Exception {
+        UUID doctorUuid = entityManager.find(Doctor.class, doctorId).getUserId();
+        JwtAuthentication authToken = new JwtAuthentication();
+
+        authToken.setUserId(doctorUuid);
+        authToken.setRoles(Set.of(new Role("DOCTOR")));
+        authToken.setAuthenticated(true);
 
         when(jwtProvider.getTokenFromRequest(accessToken)).thenReturn("token");
         when(jwtProvider.validateAccessToken("token")).thenReturn(true);
-        when(jwtProvider.getAuthentication("token")).thenReturn(jwtInfoToken);
+        when(jwtProvider.getAuthentication("token")).thenReturn(authToken);
+
+        when(structureFeignClient.getEmployeeStatusByEmployeeId(doctorId))
+                .thenReturn(new GetEmployeeStatusDto(1L, status.name()));
+
     }
 }

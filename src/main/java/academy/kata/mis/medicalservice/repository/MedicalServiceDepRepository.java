@@ -23,8 +23,8 @@ public interface MedicalServiceDepRepository extends JpaRepository<MedicalServic
     @Query("""
                  SELECT s FROM MedicalServiceDep s
                  WHERE s.department.departmentId = :depId
-                   AND (:serviceName = '' OR LOWER (s.medicalService.name) LIKE (CONCAT('%', :serviceName, '%')))
-                   AND (:identifier = '' OR LOWER (s.medicalService.identifier) LIKE (CONCAT(:identifier, '%')))
+                   AND (:serviceName is NULL OR LOWER (s.medicalService.name) LIKE :serviceName)
+                   AND (:identifier is NULL OR LOWER (s.medicalService.identifier) LIKE :identifier)
                    AND (s.medicalService.usableStatus = :usableStatus)
                    AND (s.usableStatus = :usableStatus)
             \s""")

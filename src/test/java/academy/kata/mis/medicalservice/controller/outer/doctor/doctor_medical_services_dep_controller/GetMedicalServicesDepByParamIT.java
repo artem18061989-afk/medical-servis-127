@@ -134,7 +134,6 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
         mockMvc.perform(get("/api/medical/doctor/service/dep/{doctorId}", doctorId)
                         .param("serviceName", "mEDic")
                         .param("identifier", "vAc")
-                        .param("order", "", "", "")
                         .param("usableStatus", "ENABLE")
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", accessToken))

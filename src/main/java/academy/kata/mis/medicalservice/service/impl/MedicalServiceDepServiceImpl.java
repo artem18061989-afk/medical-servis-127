@@ -61,10 +61,6 @@ public class MedicalServiceDepServiceImpl implements MedicalServiceDepService {
         List<Sort.Order> orders = new ArrayList<>(order.size());
         for (DirectoryOrder directoryOrder : order) {
 
-            if (directoryOrder == null) {
-                continue;
-            }
-
             switch (directoryOrder) {
                 case NAME_ASC -> orders.add(Sort.Order.asc("medicalService.name"));
                 case NAME_DESC -> orders.add(Sort.Order.desc("medicalService.name"));

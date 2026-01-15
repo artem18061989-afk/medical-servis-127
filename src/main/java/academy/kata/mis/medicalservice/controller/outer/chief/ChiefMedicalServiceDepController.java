@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/medical/chief/service/dep")
 public class ChiefMedicalServiceDepController {
 
-    /*
+    /* todo Антон Лощев
      заведующий создает медицинскую услугу для отделения из справочника
 
      необходимо проверить что:

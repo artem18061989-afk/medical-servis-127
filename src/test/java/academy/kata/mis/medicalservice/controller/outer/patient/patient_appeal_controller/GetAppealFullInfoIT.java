@@ -12,6 +12,7 @@ import academy.kata.mis.medicalservice.feign.PersonFeignClient;
 import academy.kata.mis.medicalservice.feign.StructureFeignClient;
 import academy.kata.mis.medicalservice.util.JwtProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import org.hamcrest.core.Is;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -30,8 +31,7 @@ import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
@@ -119,9 +119,72 @@ public class GetAppealFullInfoIT extends ContextIT {
 
     }
 
-    //1 визит в отделении 1 организации 1, визиты 2-3 в отделении 2
+    //если позиция не найдена в структурном сервисе, то ему присваивается значение не найдено
     @Test
-    void getAppealWithThreeVisits() throws Exception {
+    void getAppealWithOneVisitAllPersonsNotFoundInStructureService() throws Exception {
+
+        UUID userId = UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6");
+
+        testSettings(userId);
+        when(structureFeignClient.getPositionsShortDto(anyList()))
+                .thenReturn(new ArrayList<>());
+
+        mockMvc.perform(
+                        get("/api/medical/patient/appeal/by/1")
+                                .param("patientId", String.valueOf(10L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$", Is.is("Сотрудник не найден в базе, за дополнительными сведениями пожалуйста обратитесь к администратору.")));
+
+    }
+
+    //если цена не найдена в эконом сервисе, то ей присваивается значение ноль
+    @Test
+    void getAppealWithOneVisitAllPricesNotFoundInEconomicService() throws Exception {
+
+        UUID userId = UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6");
+
+        testSettings(userId);
+        when(economicFeignClient.getPricesForVisits(anyList(), anyList(), anyList(), anyList()))
+                .thenReturn(new ArrayList<>());
+
+        mockMvc.perform(
+                        get("/api/medical/patient/appeal/by/1")
+                                .param("patientId", String.valueOf(10L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andDo(print())
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$", Is.is("Невозможно определить цену, пожалуйста обратитесь к администратору.")));
+
+    }
+
+    @Test
+    void getAppealWithOneVisitAllPersonsNotFoundInPersonService() throws Exception {
+
+        UUID userId = UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6");
+
+        testSettings(userId);
+        when(personFeignClient.getPersonShortDtos(anySet()))
+                .thenReturn(new ArrayList<>());
+
+        mockMvc.perform(
+                        get("/api/medical/patient/appeal/by/1")
+                                .param("patientId", String.valueOf(10L))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Authorization", accessToken)
+                )
+                .andDo(print())
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$", Is.is("Личность не найдена в базе личностей, пожалуйста обратитесь к администратору.")));
+
+    }
+
+    //1 визит в отделении 1 организации 1, визиты 2-3 в отделении 2
+    @Test void getAppealWithThreeVisits() throws Exception {
 
         UUID userId = UUID.fromString("31c2cd49-939a-4227-ae8e-c95b0a4456b6");
 
@@ -135,8 +198,13 @@ public class GetAppealFullInfoIT extends ContextIT {
                 )
                 .andDo(print())
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.visits.length()", Is.is(3)))
+                .andExpect(jsonPath("$.visits[0].medicalServicesDep[0].serviceDepId", Is.is(203)))
+                .andExpect(jsonPath("$.visits[1].medicalServicesDep[0].serviceDepId", Is.is(202)))
+                .andExpect(jsonPath("$.visits[2].medicalServicesDep[0].serviceDepId", Is.is(200)))
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON));
 
+        //200 первая медорганизация, 202 и 203 - вторая
     }
 
     @Test

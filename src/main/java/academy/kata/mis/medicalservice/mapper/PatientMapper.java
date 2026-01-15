@@ -16,7 +16,9 @@ import academy.kata.mis.medicalservice.model.entity.Appeal;
 import academy.kata.mis.medicalservice.model.entity.MedicalServiceDep;
 import academy.kata.mis.medicalservice.model.entity.Patient;
 import academy.kata.mis.medicalservice.model.entity.Visit;
+import academy.kata.mis.medicalservice.model.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -26,6 +28,7 @@ import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class PatientMapper {
 
     public List<OrganizationWithPatientShortDto> toOrganizationWithPatientDtos(
@@ -97,29 +100,32 @@ public class PatientMapper {
 
     VisitFullDto toVisitFullDto(Visit visit, PersonShortDto personShortDto, PersonWithStructureDto employee, List<VisitPriceDateDto> prices) {
 
-        if (personShortDto == null) personShortDto = PersonShortDto
-                .builder()
-                .personId(visit.getDoctor().getPersonId())
-                .build();
-        if (employee == null) employee = PersonWithStructureDto
-                .builder()
-                .personId(visit.getDoctor().getEmployeeId())
-                .structureId(0L)
-                .structureName("не найдено")
-                .build();
+        if (personShortDto == null) {
+            log.warn("person not found in PersonService");
+            throw new NotFoundException("Личность не найдена в базе личностей, пожалуйста обратитесь к администратору.");
+        }
+        if (employee == null) {
+            log.warn("employee not found in EmployeeService");
+            throw new NotFoundException("Сотрудник не найден в базе, за дополнительными сведениями пожалуйста обратитесь к администратору.");
+        }
 
         List<MedicalServiceDepFullDto> medicalServicesDepDtoList = visit.getMedicalServicesDep().stream()
-                .map(medicalServiceDep ->
-                     MedicalServiceDepFullDto
+                .map(medicalServiceDep -> {
+                    BigDecimal price = findPrice(prices, visit, medicalServiceDep);
+                    if (price == null) {
+                        log.warn("price not found in EconomicService");
+                        throw new NotFoundException("Невозможно определить цену, пожалуйста обратитесь к администратору.");
+                    }
+                    return MedicalServiceDepFullDto
                             .builder()
                             .serviceDepId(medicalServiceDep.getId())
                             .serviceId(medicalServiceDep.getMedicalService().getMedicalServiceId())
                             .usableStatus(medicalServiceDep.getUsableStatus())
                             .name(medicalServiceDep.getMedicalService().getName())
                             .identifier(medicalServiceDep.getMedicalService().getIdentifier())
-                            .money(findPrice(prices, visit, medicalServiceDep))
-                            .build()
-                )
+                            .money(price)
+                            .build();
+                })
                 .sorted(Comparator.comparing(MedicalServiceDepFullDto::money).reversed())
                 .toList();
 
@@ -142,7 +148,7 @@ public class PatientMapper {
     }
 
     BigDecimal findPrice(List<VisitPriceDateDto> prices, Visit visit, MedicalServiceDep msd) {
-        BigDecimal result = BigDecimal.valueOf(0L);
+        BigDecimal result = null;
 
         for (VisitPriceDateDto vpd : prices) {
             if ((Objects.equals(vpd.visitId(), visit.getId()))

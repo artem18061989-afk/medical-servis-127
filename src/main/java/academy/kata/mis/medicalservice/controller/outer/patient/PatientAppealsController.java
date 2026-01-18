@@ -79,7 +79,8 @@ public class PatientAppealsController {
         UUID authUserId = (UUID) authentication.getPrincipal();
         if (!patient.getUserId().equals(authUserId)) {
             log.error("Not allowed information about patient {}", patient.getUserId());
-            throw new AuthException("Доступ запрещён >__<");
+            throw new AuthException("Доступ запрещён >__<\n" + patient.getUserId()
+                    + "\n" + authUserId);
         }
 
 

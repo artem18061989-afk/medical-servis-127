@@ -59,6 +59,12 @@ public class PatientMapper {
                                                                            List<VisitPriceDateDto> prices,
                                                                            Appeal appeal) {
 
+        if (employees == null) employees = new ArrayList<>();
+        if (people == null) {
+            log.warn("patient information not found in personService");
+            throw new NotFoundException("Вы не добавлены в базу данных, свяжитесь со службой поддержки");
+        }
+
         HashMap<Long, PersonShortDto> peopleMap = new HashMap<>();
         people.forEach(a -> peopleMap.put(a.personId(), a));
         HashMap<Long, PersonWithStructureDto> employeesMap = new HashMap<>();

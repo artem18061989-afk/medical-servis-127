@@ -72,8 +72,9 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
         });
 
         List<PersonShortDto> people = personFeignClient.getPersonShortDtos(ids);
-        List<VisitPriceDateDto> visitsPrices = economicFeignClient.getPricesForVisits(visitIds,
-                visitServices, visitOrgs, visitDates);
+        List<VisitPriceDateDto> visitsPrices = economicFeignClient.getPricesForVisits(
+                visitIds, visitServices, visitOrgs, visitDates);
+        if (visitsPrices == null) visitsPrices = new ArrayList<>();
 
         List<PersonWithStructureDto> employees = structureFeignClient.getPositionsShortDto(ids.stream().toList());
 

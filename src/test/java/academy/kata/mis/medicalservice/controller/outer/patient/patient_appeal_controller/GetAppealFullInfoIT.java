@@ -169,7 +169,6 @@ public class GetAppealFullInfoIT extends ContextIT {
 
     }
 
-    //если цена не найдена в эконом сервисе, то ей присваивается значение ноль
     @Test
     void getAppealWithOneVisitAllPricesNotFoundInEconomicService() throws Exception {
 
@@ -177,7 +176,7 @@ public class GetAppealFullInfoIT extends ContextIT {
 
         testSettings(userId);
         when(economicFeignClient.getPricesForVisits(anyList(), anyList(), anyList(), anyList()))
-                .thenReturn(new ArrayList<>());
+                .thenReturn(null);
 
         mockMvc.perform(
                         get("/api/medical/patient/appeal/by/1")

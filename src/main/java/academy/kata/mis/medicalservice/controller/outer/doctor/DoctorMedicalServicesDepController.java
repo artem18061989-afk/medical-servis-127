@@ -12,8 +12,8 @@ import academy.kata.mis.medicalservice.model.exception.AuthException;
 import academy.kata.mis.medicalservice.model.exception.DoctorNotFoundException;
 import academy.kata.mis.medicalservice.model.exception.DoctorStatusException;
 import academy.kata.mis.medicalservice.service.DoctorService;
-import academy.kata.mis.medicalservice.service.MedicalServiceDepService;
-import jakarta.validation.constraints.Max;
+import academy.kata.mis.medicalservice.service.MedicalServiceDepServiceBusiness;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +33,7 @@ import java.util.UUID;
 @RequestMapping("/api/medical/doctor/service/dep")
 public class DoctorMedicalServicesDepController {
     private final DoctorService doctorService;
-    private final MedicalServiceDepService medicalServiceDepService;
+    private final MedicalServiceDepServiceBusiness medServiceDepServiceBusiness;
     private final StructureFeignClient structureFeignClient;
 
     /*
@@ -68,9 +68,13 @@ public class DoctorMedicalServicesDepController {
       - вернуть общее количество элементов для текущей выборки
      */
     @GetMapping("/{doctorId}")
+    @Operation(summary = "Retrieve paginated medical services for doctor's department with" +
+            "optional filtering and sorting")
     public ResponseEntity<GetMedicalServicesDepByParamResp>
-    getMedicalServicesDepByParam(@RequestParam(defaultValue = "1") @Min(1) int page,
-                                 @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+    getMedicalServicesDepByParam(@RequestParam(defaultValue = "1")
+                                 @Min(value = 1, message = "Parameter \"page\" should be 1 or greater") int page,
+                                 @RequestParam(defaultValue = "20")
+                                 @Min(value = 1, message = "Parameter \"size\" should be 1 or greater") int size,
                                  @PathVariable Long doctorId,
                                  @RequestParam(required = false) String serviceName,
                                  @RequestParam(required = false) String identifier,
@@ -83,8 +87,16 @@ public class DoctorMedicalServicesDepController {
         validateUserIsDoctor(doctorId, jwtAuthentication);
         validateDoctorHasStatusWork(doctorId);
 
-        return ResponseEntity.ok(medicalServiceDepService.getAllMedicalServiceByDepIdWithPagination(page, size,
-                doctorId, serviceName, identifier, order, usableStatus));
+        log.debug("Get request with parameters: page = {}, size = {}, doctorId = {}, serviceName = {}, " +
+                        "identifier = {}, order = {}, usableStatus = {}", page, size, doctorId, serviceName, identifier,
+                order, usableStatus);
+
+        GetMedicalServicesDepByParamResp medServices = medServiceDepServiceBusiness
+                .getAllMedServiceByDepIdWithPagination(page, size, doctorId, serviceName, identifier, order, usableStatus);
+
+        log.debug("Response body: {}", medServices);
+
+        return ResponseEntity.ok(medServices);
     }
 
     /// ////////////////////////////////////////////

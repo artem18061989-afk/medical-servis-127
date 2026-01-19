@@ -217,7 +217,7 @@ public class GetMedicalServicesDepByParamIT extends ContextIT {
 
     //некорректный параметр page и size
     @ParameterizedTest
-    @CsvSource({"0, 10", "-5, 10", "2, -1", "2, 200"})
+    @CsvSource({"0, 10", "-5, 10", "2, -1"})
     void getMedicalServicesDepByParam_wrongPageSize_failure(int page, int size) throws Exception {
         long doctorId = 1L;
 

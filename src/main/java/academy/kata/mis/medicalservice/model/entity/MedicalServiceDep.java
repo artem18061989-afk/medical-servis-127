@@ -60,3 +60,5 @@ public class MedicalServiceDep {
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 }
+
+

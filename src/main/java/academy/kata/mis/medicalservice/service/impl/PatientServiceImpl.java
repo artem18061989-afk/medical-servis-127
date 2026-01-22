@@ -40,5 +40,10 @@ public class PatientServiceImpl implements PatientService {
     public Optional<Patient> findPatientByPersonId(Long personId) {
         return patientRepository.findPatientByPersonId(personId);
     }
+
+    @Override
+    public Patient findOnlyPatientById(Long patientId) {
+        return patientRepository.findOnlyPatientById(patientId);
+    }
 }
 

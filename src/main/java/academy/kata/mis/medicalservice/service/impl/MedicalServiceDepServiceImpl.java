@@ -4,14 +4,12 @@ import academy.kata.mis.medicalservice.model.entity.MedicalServiceDep;
 import academy.kata.mis.medicalservice.model.enums.UsableStatus;
 import academy.kata.mis.medicalservice.model.enums.ordering.DirectoryOrder;
 import academy.kata.mis.medicalservice.repository.MedicalServiceDepRepository;
-import academy.kata.mis.medicalservice.repository.specification.MedicalServiceDepSpecifications;
 import academy.kata.mis.medicalservice.service.MedicalServiceDepService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -30,10 +28,9 @@ public class MedicalServiceDepServiceImpl implements MedicalServiceDepService {
 
         Sort sort = createSort(order);
         Pageable pageable = PageRequest.of(page - 1, size, sort);
-        Specification<MedicalServiceDep> specification = MedicalServiceDepSpecifications.hasFilters(
-                departmentId, serviceName, identifier, usableStatus);
 
-        return medicalServiceDepRepository.findAll(specification, pageable);
+        return medicalServiceDepRepository.findAllMedServicesByDepartmentIdWithFilters(departmentId,
+                serviceName, identifier, usableStatus, pageable);
     }
 
     private Sort createSort(List<DirectoryOrder> order) {

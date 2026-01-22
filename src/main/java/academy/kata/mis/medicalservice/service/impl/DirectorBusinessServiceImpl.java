@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 public class DirectorBusinessServiceImpl implements DirectorBusinessService {
     private final VisitRepository visitRepository;
     private final AppealRepository appealRepository;
-    private final KafkaReportService kafkaReportService; //TODO: Сервис для генерации отчётов
+    private final KafkaReportService kafkaReportService;
     private final KafkaReportLinkConsumer reportLinkConsumer;
     private final VisitService visitService;
     private final EconomicFeignClient economicFeignClient;

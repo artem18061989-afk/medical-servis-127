@@ -3,15 +3,18 @@ package academy.kata.mis.medicalservice.service.impl;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetAppealFullInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetAppealInfoResp;
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
+import academy.kata.mis.medicalservice.dto.contract.patient.GetAppealFullInfoForPatientResp;
 import academy.kata.mis.medicalservice.dto.contract.service.MedicalServiceOrgRequest;
 import academy.kata.mis.medicalservice.dto.entity.appeal.AppealFullInfoDto;
 import academy.kata.mis.medicalservice.dto.entity.disease.DiseaseDepShortDto;
 import academy.kata.mis.medicalservice.dto.entity.doctor.DoctorShortDto;
 import academy.kata.mis.medicalservice.dto.entity.patient.PatientShortDto;
 import academy.kata.mis.medicalservice.dto.entity.person.PersonShortDto;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonWithStructureDto;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.entity.price.PriceByServiceAndOrgShortDto;
 import academy.kata.mis.medicalservice.dto.entity.visit.VisitFullDto;
+import academy.kata.mis.medicalservice.dto.entity.visit.VisitPriceDateDto;
 import academy.kata.mis.medicalservice.dto.kafka.GenerateDocument;
 import academy.kata.mis.medicalservice.feign.EconomicFeignClient;
 import academy.kata.mis.medicalservice.feign.PersonFeignClient;
@@ -45,6 +48,40 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
     private final PersonFeignClient personFeignClient;
     private final ObjectMapper objectMapper;
     private final KafkaReportService kafkaReportService;
+
+    @Override
+    public GetAppealFullInfoForPatientResp getAppealFullInfoForPatient(Appeal appeal) {
+
+        List<Long> visitIds = new ArrayList<>();
+        List<Long> visitServices = new ArrayList<>();
+        List<Long> visitOrgs = new ArrayList<>();
+        List<LocalDate> visitDates = new ArrayList<>();
+
+        Set<Long> ids = new HashSet<>();
+        ids.add(appeal.getPatient().getPersonId());
+        appeal.getVisits().forEach(visit -> {
+            ids.add(visit.getDoctor().getPersonId());
+            visit.getMedicalServicesDep().forEach(msd -> {
+
+                visitIds.add(visit.getId());
+                visitServices.add(msd.getMedicalService().getMedicalServiceId());
+                visitOrgs.add(msd.getDepartment().getMedicalOrganization().getMedicalOrganizationId());
+                visitDates.add(LocalDate.from(visit.getVisitTime()));
+
+            });
+        });
+
+        List<PersonShortDto> people = personFeignClient.getPersonShortDtos(ids);
+        List<VisitPriceDateDto> visitsPrices = economicFeignClient.getPricesForVisits(
+                visitIds, visitServices, visitOrgs, visitDates);
+        if (visitsPrices == null) visitsPrices = new ArrayList<>();
+
+        List<PersonWithStructureDto> employees = structureFeignClient.getPositionsShortDto(ids.stream().toList());
+
+        return patientMapper.getAppealFullInfoForPatientResp(people, employees, visitsPrices, appeal);
+    }
+
+
 
     @Override
     public GetAppealInfoResp getAppealInfo(Doctor doctor, Patient patient, Appeal appeal, List<PersonShortDto> personShorts, GetEmployeeStatusAndPositionShortDtoResp statusAndPosition) {
@@ -147,4 +184,8 @@ public class AppealBusinessServiceImpl implements AppealBusinessService {
                 .requestName("AppealFullInfoReport")
                 .build();
     }
+
+
+
+
 }

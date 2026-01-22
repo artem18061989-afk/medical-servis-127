@@ -4,15 +4,16 @@ import academy.kata.mis.medicalservice.dto.contract.doctor.GetDoctorInformationD
 import academy.kata.mis.medicalservice.dto.contract.doctor.GetEmployeeStatusAndPositionShortDtoResp;
 import academy.kata.mis.medicalservice.dto.entity.department.DepartmentDto;
 import academy.kata.mis.medicalservice.dto.entity.organization.OrganizationDto;
+import academy.kata.mis.medicalservice.dto.entity.person.PersonWithStructureDto;
 import academy.kata.mis.medicalservice.dto.entity.position.GetPositionOrganizationDepartmentShortsDtos;
 import academy.kata.mis.medicalservice.dto.entity.position.PositionShortDto;
 import academy.kata.mis.medicalservice.dto.feign.GetDepartmentNamesByIds;
 import academy.kata.mis.medicalservice.dto.feign.GetEmployeeStatusDto;
 import academy.kata.mis.medicalservice.dto.feign.GetPositionByEmployeeIds;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.data.repository.query.Param;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
 import java.util.List;
 import java.util.Set;
 
@@ -59,5 +60,8 @@ public interface StructureFeignClient {
 
     @GetMapping("/internal/structure/position/is-director-or-chief")
     boolean isDirectorOrIODirector(@RequestParam("doctorId") long doctorId);
+
+    @GetMapping("/internal/structure/position/list-positions")
+    List<PersonWithStructureDto> getPositionsShortDto(@RequestParam("ids") List<Long> ids);
 
 }

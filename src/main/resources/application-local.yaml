@@ -65,8 +65,6 @@ springdoc:
     path: /swagger-ui.html
 
 eureka:
-  instance:
-    instance-id: ${spring.application.name}:${random.value}
   client:
     service-url:
       defaultZone: http://localhost:8762/eureka

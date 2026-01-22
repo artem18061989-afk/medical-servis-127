@@ -33,4 +33,12 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
         WHERE p.personId = :personId
         """)
     Optional<Patient> findPatientByPersonId(@Param("personId") Long personId);
+
+
+
+    @Query("""
+    SELECT p FROM Patient p 
+    WHERE p.personId = :patientId
+    """)
+    Patient findOnlyPatientById(Long patientId);
 }

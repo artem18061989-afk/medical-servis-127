@@ -3,6 +3,7 @@ package academy.kata.mis.medicalservice.controller;
 import academy.kata.mis.medicalservice.model.exception.*;
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -90,6 +91,11 @@ public class ExceptionHandlerAdvice {
 
     @ExceptionHandler(BadParamException.class)
     public ResponseEntity<String> handleBadParamException(BadParamException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<String> handleConstraintViolationException(ConstraintViolationException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 }

@@ -1,7 +1,9 @@
 package academy.kata.mis.medicalservice.mapper;
 
+import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceDepDto;
 import academy.kata.mis.medicalservice.dto.entity.service.MedicalServiceDepShortDto;
 import academy.kata.mis.medicalservice.model.entity.MedicalServiceDep;
+import academy.kata.mis.medicalservice.model.entity.directory.MedicalService;
 import academy.kata.mis.medicalservice.model.enums.UsableStatus;
 import academy.kata.mis.medicalservice.model.exception.BusinessValidationException;
 import lombok.extern.slf4j.Slf4j;
@@ -49,5 +51,20 @@ public class MedicalServiceDepMapper {
                     log.error("MedicalServicesDep set null");
                     return new BusinessValidationException("Недопустимые данные шаблона: medicalServicesDep отсутствует");
                 });
+    }
+
+    public MedicalServiceDepDto getMedicalServiceDepDto(MedicalServiceDep medicalServiceDep) {
+        MedicalService medicalService = medicalServiceDep.getMedicalService();
+        if (medicalService == null) {
+            log.error("Медицинская услуга null для medicalServiceDep id={}", medicalServiceDep.getId());
+            throw new BusinessValidationException("Недопустимые данные medicalServiceDep: медицинская услуга отсутствует");
+        }
+        return MedicalServiceDepDto.builder()
+                .serviceDepId(medicalServiceDep.getId())
+                .serviceId(medicalService.getMedicalServiceId())
+                .name(medicalService.getName())
+                .identifier(medicalService.getIdentifier())
+                .usableStatus(medicalServiceDep.getUsableStatus())
+                .build();
     }
 }

@@ -11,5 +11,6 @@ public interface PatientService {
     Patient getByPatientIdWithOrgAndAppeals(Long patientId, Long appealId);
     Optional<Patient> findByUserId(UUID userId);
     Optional<Patient> findPatientByPersonId(Long personId);
+    Patient findOnlyPatientById(Long patientId);
 }
 

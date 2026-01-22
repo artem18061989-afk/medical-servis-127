@@ -109,4 +109,18 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
             WHERE a.diseaseDep.id = :diseaseDepId
             """)
     boolean existsAnyAppealsByDiseaseDepId(@Param("diseaseDepId") Long diseaseDepId);
+
+    @Query("""
+            SELECT a FROM Appeal a 
+            LEFT JOIN FETCH a.visits v
+            LEFT JOIN FETCH v.medicalServicesDep msd
+            LEFT JOIN FETCH msd.medicalService ms
+            LEFT JOIN FETCH a.patient p
+            LEFT JOIN FETCH a.diseaseDep ddi
+            LEFT JOIN FETCH a.diseaseDep.disease dd
+            WHERE a.id = :appealId
+            AND a.patient.personId = :patientId
+            
+            """)
+    Optional<Appeal> findAppealByPatientAndAppeal(Long appealId, Long patientId);
 }

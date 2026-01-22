@@ -12,9 +12,9 @@ spring:
     username: postgres
     password: 123
   liquibase:
-    #change-log: db/changelog/changelog-test.xml
+    change-log: db/changelog/changelog-test.xml
     default-schema: test
-    #drop-first: true
+    drop-first: true
   application:
     name: medical-service-test
   kafka:

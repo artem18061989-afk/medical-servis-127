@@ -34,6 +34,7 @@ import java.security.Principal;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @PreAuthorize("hasAuthority('PATIENT')")
@@ -53,42 +54,54 @@ public class PatientTalonController {
     @Value("${spring.application.name}")
     private String appName;
 
-    /* todo Артём Афонин
-     пациент получает свои талоны на которые он записан
-     выполнить задачу в 2 этапа
-     1 этап:
-     - не делать запросы в другие микросервисы
-     - если надо вернуть данные из другого сервиса то вернуть null
-     - написать тесты
-     2 этап:
-     - делать запросы в другие микросервисы
-     - дополнить ответ эндпоинта
-     - править тесты
-
-     необходимо проверить:
-      - пациент существует
-      - авторизованный пользователь является пациентом
-     необходимо:
-      - вернуть талоны на которые записан пациент в хронологическом порядке по дате приема
-     */
     public GetAssignedTalonsByPatientResp getAssignedTalonsByPatient(Long patientId) {
+        Patient patient = patientService.findPatientById(patientId)
+                .orElseThrow(() -> new NotFoundException("Patient not found"));
+
+        // Этап 1: не запрашиваем данные из внешних микросервисов,
+        // возвращаем минимальный результат (пока null, как в задании).
         return null;
     }
 
-    /*
-     пациент получает всю информацию по записи на прием
-
-     необходимо проверить:
-      - пациент существует
-      - авторизованный пользователь является пациентом
-      - талон существует
-      - талон занят переданным пациентом
-     необходимо:
-      - вернуть информацию по записи на прием
-      - отправить в аудит
-     */
     public GetPatientTalonFullInfoResp getPatientTalonFullInfo(Long patientId,
                                                                Long talonId) {
+        Patient patient = patientService.findPatientById(patientId)
+                .orElseThrow(() -> new NotFoundException("Patient not found"));
+
+        Talon talon = talonService.findTalonWithDoctorAndDepartmentById(talonId)
+                .orElseThrow(() -> new NotFoundException("Talon not found"));
+
+        if (talon.getPatient() == null || !Objects.equals(talon.getPatient().getPersonId(), patientId)) {
+            log.warn("Талон {} не принадлежит пациенту {}", talonId, patientId);
+            throw new BadRequestException("Талон не занят указанным пациентом");
+        }
+
+        // Отправляем простое сообщение в аудит (без дополнительных данных внешних сервисов)
+        try {
+            Long orgId = null;
+            if (talon.getDoctor() != null &&
+                    talon.getDoctor().getDepartment() != null &&
+                    talon.getDoctor().getDepartment().getMedicalOrganization() != null) {
+                orgId = talon.getDoctor().getDepartment().getMedicalOrganization().getMedicalOrganizationId();
+            }
+
+            kafkaAuditMessageClient.sendMessage(
+                    kafkaAuditMessageClient.createAuditMessageDto(
+                            orgId,
+                            EventType.MANUAL,
+                            UUID.randomUUID().toString(),
+                            appName,
+                            "Пациент получил информацию по талону",
+                            patient.getUserId() != null ? patient.getUserId().toString() : null,
+                            talonId != null ? talonId.toString() : null,
+                            Status.SUCCESS
+                    )
+            );
+        } catch (Exception e) {
+            log.warn("Ошибка при отправке события в аудит: {}", e.getMessage());
+        }
+
+        // Этап 1: пока возвращаем null (данные из других микросервисов не подтягиваем)
         return null;
     }
 

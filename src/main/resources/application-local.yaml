@@ -74,7 +74,7 @@ jwt:
     secret: 9CeoZ+XP0l4Bc+nHo9zZEM2Fv6vXby2WtptPE6XZVEoEQAieZK0r+ns3eiho7uu9j3mUv3gSeW+pCXKvBcq5ng==
 
 app:
-  init-fake-data: ${INIT_FAKE_DATA:false}
+  init-fake-data: ${INIT_FAKE_DATA:true}
   registrar-talon-delay-minutes: ${REGISTRAR_TALON_DELAY_MINUTES:5}
 
 patient:
